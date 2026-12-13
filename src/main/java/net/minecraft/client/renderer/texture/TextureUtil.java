@@ -19,10 +19,12 @@ import org.lwjgl.opengl.GL11;
 
 public class TextureUtil {
    private static final Logger LOGGER = LogManager.getLogger();
-   private static final IntBuffer dataBuffer = GLAllocation.createDirectIntBuffer(4194304);
-   public static final DynamicTexture missingTexture = new DynamicTexture(16, 16);
-   public static final int[] missingTextureData = missingTexture.getTextureData();
-   private static final int[] mipmapBuffer;
+   public static final int[] missingTextureData = new int[16 * 16];
+   private static DynamicTexture missingTexture;
+
+   private static final class Upload {
+      static final IntBuffer pixels = GLAllocation.createDirectIntBuffer(4194304);
+   }
    private static int[] dataArray = new int[4194304];
 
    public static int glGenTextures() {
@@ -62,7 +64,7 @@ public class TextureUtil {
          int n8 = n7 / n2;
          int n9 = Math.min(n6, n3 - n8);
          copyToBufferPos(ints, n7, n2 * n9);
-         GL11.glTexSubImage2D(3553, n, n4, n5 + n8, n2, n9, 32993, 33639, dataBuffer);
+         GL11.glTexSubImage2D(3553, n, n4, n5 + n8, n2, n9, 32993, 33639, Upload.pixels);
          n7 += n2 * n9;
       }
    }
@@ -114,7 +116,7 @@ public class TextureUtil {
          int n6 = width * n5;
          image.getRGB(0, n4, width, n5, ints, 0, width);
          copyToBuffer(ints, n6);
-         GL11.glTexSubImage2D(3553, 0, n, n2 + n4, width, n5, 32993, 33639, dataBuffer);
+         GL11.glTexSubImage2D(3553, 0, n, n2 + n4, width, n5, 32993, 33639, Upload.pixels);
       }
    }
 
@@ -153,9 +155,9 @@ public class TextureUtil {
          ints2 = updateAnaglyph(ints);
       }
 
-      ((Buffer)dataBuffer).clear();
-      dataBuffer.put(ints2, n, n2);
-      ((Buffer)dataBuffer).position(0).limit(n2);
+      ((Buffer)Upload.pixels).clear();
+      Upload.pixels.put(ints2, n, n2);
+      ((Buffer)Upload.pixels).position(0).limit(n2);
    }
 
    public static void bindTexture(int n) {
@@ -220,16 +222,24 @@ public class TextureUtil {
    }
 
    static {
-      int[] ints = new int[]{-524040, -524040, -524040, -524040, -524040, -524040, -524040, -524040};
-      int[] ints2 = new int[]{-16777216, -16777216, -16777216, -16777216, -16777216, -16777216, -16777216, -16777216};
-      int length = ints.length;
-
-      for (int i = 0; i < 16; i++) {
-         System.arraycopy(i < length ? ints : ints2, 0, missingTextureData, 16 * i, length);
-         System.arraycopy(i < length ? ints2 : ints, 0, missingTextureData, 16 * i + length, length);
+      for (int y = 0; y < 16; y++) {
+         for (int x = 0; x < 16; x++) {
+            missingTextureData[y * 16 + x] = ((x ^ y) & 8) == 0 ? 0xfff800f8 : 0xff000000;
+         }
       }
+   }
 
-      missingTexture.updateDynamicTexture();
-      mipmapBuffer = new int[4];
+   public static DynamicTexture getMissingTexture() {
+      if (missingTexture == null) {
+         DynamicTexture texture = new DynamicTexture(16, 16);
+         System.arraycopy(missingTextureData, 0, texture.getTextureData(), 0, missingTextureData.length);
+         texture.updateDynamicTexture();
+         missingTexture = texture;
+      }
+      return missingTexture;
+   }
+
+   static boolean isMissingTexture(ITextureObject texture) {
+      return texture != null && texture == missingTexture;
    }
 }

@@ -46,7 +46,7 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
          this.boundTextureLocation = null;
       }
       this.listTickables.remove(texture);
-      if (texture instanceof AbstractTexture && texture != TextureUtil.missingTexture) {
+      if (texture instanceof AbstractTexture && !TextureUtil.isMissingTexture(texture)) {
          ((AbstractTexture)texture).deleteGlTexture();
       } else if (!(texture instanceof AbstractTexture)) {
          TextureUtil.deleteTexture(texture.getGlTextureId());
@@ -95,7 +95,7 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
       if (obj == null) {
          obj = new SimpleTexture(location, flag);
          if (!this.loadTexture(location, (ITextureObject)obj)) {
-            obj = TextureUtil.missingTexture;
+            obj = TextureUtil.getMissingTexture();
          }
       }
       if (EmissiveTextures.isActive()) {
@@ -146,7 +146,7 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
          textureObject.loadTexture(this.theResourceManager);
       } catch (IOException e) {
          LOGGER.warn("Failed to load texture: " + location, e);
-         obj = TextureUtil.missingTexture;
+         obj = TextureUtil.getMissingTexture();
          flag = false;
       } catch (Throwable e2) {
          CrashReport crashReport = CrashReport.makeCrashReport(e2, "Registering texture");
@@ -189,7 +189,7 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
          Entry<ResourceLocation, ITextureObject> entry = it.next();
          ResourceLocation location = entry.getKey();
          String path = location.getResourcePath();
-         if (entry.getValue() == TextureUtil.missingTexture || path.startsWith("mcpatcher/") || path.startsWith("optifine/")
+         if (TextureUtil.isMissingTexture((ITextureObject)entry.getValue()) || path.startsWith("mcpatcher/") || path.startsWith("optifine/")
             || EmissiveTextures.isEmissive(location)) {
             removed.add(entry.getValue());
             it.remove();

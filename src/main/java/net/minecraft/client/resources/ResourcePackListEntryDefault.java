@@ -28,7 +28,7 @@ public class ResourcePackListEntryDefault extends ResourcePackListEntry {
       try {
          dynamicTexture = new DynamicTexture(this.defaultResourcePack.getPackImage());
       } catch (IOException e) {
-         dynamicTexture = TextureUtil.missingTexture;
+         dynamicTexture = TextureUtil.getMissingTexture();
       }
 
       this.resourcePackIcon = this.mc.getTextureManager().getDynamicTextureLocation("texturepackicon", dynamicTexture);
