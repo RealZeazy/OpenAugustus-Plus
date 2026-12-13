@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
@@ -33,12 +32,6 @@ public class ShadersRender {
 
    public static void beaconBeamDraw2() {
       GlStateManager.disableBlend();
-   }
-
-   public static void beginTerrainCutoutMipped() {
-      if (Shaders.isRenderingWorld) {
-         Shaders.useProgram(Shaders.ProgramTerrain);
-      }
    }
 
    public static void endBlockDamage() {
@@ -102,16 +95,6 @@ public class ShadersRender {
          entityRenderer.renderHand(f, n, false, true, false);
          Shaders.endFPOverlay();
       }
-   }
-
-   public static void beginTerrainCutout() {
-      if (Shaders.isRenderingWorld) {
-         Shaders.useProgram(Shaders.ProgramTerrain);
-      }
-   }
-
-   public static void setFrustrumPosition(ICamera camera, double d, double d2, double d3) {
-      camera.setPosition(d, d2, d3);
    }
 
    public static void renderShadowMap(EntityRenderer entityRenderer, int n, float f, long l) {
@@ -280,17 +263,6 @@ public class ShadersRender {
       }
    }
 
-   public static void setupTerrain(RenderGlobal renderGlobal, Entity entity, double d, ICamera camera, int n, boolean flag) {
-      renderGlobal.setupTerrain(entity, d, camera, n, flag);
-   }
-
-   public static void beginTerrainSolid() {
-      if (Shaders.isRenderingWorld) {
-         Shaders.fogEnabled = true;
-         Shaders.useProgram(Shaders.ProgramTerrain);
-      }
-   }
-
    public static void renderHand1(EntityRenderer entityRenderer, float f, int n) {
       if (!Shaders.isShadowPass && !Shaders.isBothHandsRendered()) {
          Shaders.readCenterDepth();
@@ -306,12 +278,6 @@ public class ShadersRender {
    }
 
    public static void beaconBeamStartQuad1() {
-   }
-
-   public static void endTerrain() {
-      if (Shaders.isRenderingWorld) {
-         Shaders.useProgram(Shaders.ProgramTexturedLit);
-      }
    }
 
    public static void preRenderChunkLayer(EnumWorldBlockLayer enumWorldBlockLayer) {

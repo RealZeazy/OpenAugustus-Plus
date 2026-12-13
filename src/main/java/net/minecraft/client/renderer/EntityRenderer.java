@@ -70,6 +70,7 @@ import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -351,6 +352,39 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       }
    }
 
+   private void drawOpaqueTerrain(RenderGlobal world, Entity camera, float partialTicks, int pass, boolean shaders) {
+      boolean bindTerrain = shaders && Shaders.isRenderingWorld;
+      GlStateManager.disableAlpha();
+      if (bindTerrain) {
+         Shaders.fogEnabled = true;
+         Shaders.useProgram(Shaders.ProgramTerrain);
+      }
+      try {
+         world.renderBlockLayer(EnumWorldBlockLayer.SOLID, partialTicks, pass, camera);
+         GlStateManager.enableAlpha();
+         ITextureObject atlas = this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture);
+         this.drawCutoutLayer(world, camera, partialTicks, pass, bindTerrain, atlas, EnumWorldBlockLayer.CUTOUT_MIPPED);
+         this.drawCutoutLayer(world, camera, partialTicks, pass, bindTerrain, atlas, EnumWorldBlockLayer.CUTOUT);
+      } finally {
+         if (bindTerrain) {
+            Shaders.useProgram(Shaders.ProgramTexturedLit);
+         }
+      }
+   }
+
+   private void drawCutoutLayer(RenderGlobal world, Entity camera, float partialTicks, int pass,
+      boolean shaders, ITextureObject atlas, EnumWorldBlockLayer layer) {
+      if (shaders) {
+         Shaders.useProgram(Shaders.ProgramTerrain);
+      }
+      atlas.setBlurMipmap(false, layer == EnumWorldBlockLayer.CUTOUT_MIPPED && this.mc.gameSettings.mipmapLevels > 0);
+      try {
+         world.renderBlockLayer(layer, partialTicks, pass, camera);
+      } finally {
+         atlas.restoreLastBlurMipmap();
+      }
+   }
+
    private void renderWorldPass(int n, float f, long l, long l2) {
       boolean flag = Config.isShaderPackLoaded() && Display.isVisible();
       if (flag) {
@@ -390,11 +424,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       double d = renderViewEntity.lastTickPosX + (renderViewEntity.posX - renderViewEntity.lastTickPosX) * (double)f;
       double d2 = renderViewEntity.lastTickPosY + (renderViewEntity.posY - renderViewEntity.lastTickPosY) * (double)f;
       double d3 = renderViewEntity.lastTickPosZ + (renderViewEntity.posZ - renderViewEntity.lastTickPosZ) * (double)f;
-      if (flag) {
-         ShadersRender.setFrustrumPosition(frustum, d, d2, d3);
-      } else {
-         frustum.setPosition(d, d2, d3);
-      }
+      frustum.setPosition(d, d2, d3);
 
       if ((Config.isSkyEnabled() || Config.isSunMoonEnabled() || Config.isStarsEnabled()) && !Shaders.isShadowPass) {
          this.setupFog(-1, f);
@@ -434,11 +464,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       this.mc.mcProfiler.endStartSection("terrain_setup");
       this.checkLoadVisibleChunks(renderViewEntity, f, frustum, this.mc.thePlayer.isSpectator());
       FreeCam freeCam = Augustus.getInstance().getModuleManager().freeCam;
-      if (flag) {
-         ShadersRender.setupTerrain(renderGlobal, renderViewEntity, (double)f, frustum, this.frameCount++, this.mc.thePlayer.isSpectator() || freeCam.isToggled() && freeCam.spectatorRender.getValue());
-      } else {
-         renderGlobal.setupTerrain(renderViewEntity, (double)f, frustum, this.frameCount++, this.mc.thePlayer.isSpectator() || freeCam.isToggled() && freeCam.spectatorRender.getValue());
-      }
+      boolean spectator = this.mc.thePlayer.isSpectator() || freeCam.isToggled() && freeCam.spectatorRender.getValue();
+      renderGlobal.setupTerrain(renderViewEntity, f, frustum, this.frameCount++, spectator);
 
       if (n == 0 || n == 2) {
          this.mc.mcProfiler.endStartSection("updatechunks");
@@ -457,31 +484,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
       GlStateManager.matrixMode(5888);
       GlStateManager.pushMatrix();
-      GlStateManager.disableAlpha();
-      if (flag) {
-         ShadersRender.beginTerrainSolid();
-      }
-
-      renderGlobal.renderBlockLayer(EnumWorldBlockLayer.SOLID, (double)f, n, renderViewEntity);
-      GlStateManager.enableAlpha();
-      if (flag) {
-         ShadersRender.beginTerrainCutoutMipped();
-      }
-
-      this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, this.mc.gameSettings.mipmapLevels > 0);
-      renderGlobal.renderBlockLayer(EnumWorldBlockLayer.CUTOUT_MIPPED, (double)f, n, renderViewEntity);
-      this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
-      this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, false);
-      if (flag) {
-         ShadersRender.beginTerrainCutout();
-      }
-
-      renderGlobal.renderBlockLayer(EnumWorldBlockLayer.CUTOUT, (double)f, n, renderViewEntity);
-      this.mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
-      if (flag) {
-         ShadersRender.endTerrain();
-      }
-
+      this.drawOpaqueTerrain(renderGlobal, renderViewEntity, f, n, flag);
       Lagometer.timerTerrain.end();
       GlStateManager.shadeModel(7424);
       GlStateManager.alphaFunc(516, 0.1F);
