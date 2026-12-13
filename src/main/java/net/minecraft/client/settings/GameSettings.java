@@ -1,7 +1,5 @@
 package net.minecraft.client.settings;
 
-import java.lang.reflect.Type;
-import net.minecraft.entity.player.EntityPlayer;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -15,30 +13,34 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.ClientRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.renderer.block.model.NaturalTextures;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.color.CustomSky;
+import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.renderer.texture.RandomEntities;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.resources.CustomGuis;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EnumPlayerModelParts;
 import net.minecraft.network.play.client.C15PacketClientSettings;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.EnumDifficulty;
 import net.optifine.ClearWater;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.minecraft.client.resources.CustomGuis;
-import net.minecraft.client.renderer.color.CustomSky;
-import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.Lang;
-import net.minecraft.client.renderer.block.model.NaturalTextures;
-import net.minecraft.client.renderer.texture.RandomEntities;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.KeyUtils;
 import org.apache.commons.io.IOUtils;
@@ -190,8 +192,8 @@ public class GameSettings {
    public int ofMipmapType = 0;
    public boolean ofOcclusionFancy = false;
    public boolean ofSmoothFps = false;
-   public boolean ofSmoothWorld = Config.isSingleProcessor();
-   public boolean ofLazyChunkLoading = Config.isSingleProcessor();
+   public boolean ofSmoothWorld = RenderDevice.isSingleProcessor();
+   public boolean ofLazyChunkLoading = RenderDevice.isSingleProcessor();
    public boolean ofRenderRegions = false;
    public boolean ofSmartAnimations = false;
    public float ofAoLevel = 1.0F;
@@ -283,7 +285,7 @@ public class GameSettings {
             this.guiScale = 0;
          }
 
-         DisplayMode largestDisplayMode = Config.getLargestDisplayMode();
+         DisplayMode largestDisplayMode = RenderDevice.getLargestDisplayMode();
          int n4 = Math.min(largestDisplayMode.getWidth() / 320, largestDisplayMode.getHeight() / 240);
          if (this.guiScale < 0) {
             this.guiScale = n4 - 1;
@@ -320,8 +322,8 @@ public class GameSettings {
       }
 
       if (options == GameSettings.Options.ANAGLYPH) {
-         if (!this.anaglyph && Config.isShaderPackLoaded()) {
-            Config.showGuiMessage(Lang.get("of.message.an.shaders1"), Lang.get("of.message.an.shaders2"));
+         if (!this.anaglyph && Shaders.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(Lang.get("of.message.an.shaders1"), Lang.get("of.message.an.shaders2"));
             return;
          }
 
@@ -480,7 +482,7 @@ public class GameSettings {
       KeyUtils.fixKeyConflicts(this.keyBindings, new KeyBinding[]{this.ofKeyBindZoom});
       this.renderDistanceChunks = 8;
       this.loadOptions();
-      Config.initGameSettings(this);
+      VideoSettings.init(this);
    }
 
    public static boolean isKeyDown(KeyBinding keyBinding) {
@@ -858,8 +860,8 @@ public class GameSettings {
       this.ofOcclusionFancy = false;
       this.ofSmartAnimations = false;
       this.ofSmoothFps = false;
-      Config.updateAvailableProcessors();
-      this.ofSmoothWorld = Config.isSingleProcessor();
+      RenderDevice.updateAvailableProcessors();
+      this.ofSmoothWorld = RenderDevice.isSingleProcessor();
       this.ofLazyChunkLoading = false;
       this.ofRenderRegions = false;
       this.ofFastMath = false;
@@ -1354,7 +1356,7 @@ public class GameSettings {
          return this.ofClearWater ? str + Lang.getOn() : str + Lang.getOff();
       } else if (options == GameSettings.Options.AA_LEVEL) {
          String str4 = "";
-         if (this.ofAaLevel != Config.getAntialiasingLevel()) {
+         if (this.ofAaLevel != RenderDevice.getAntialiasingLevel()) {
             str4 = " (" + Lang.get("of.general.restart") + ")";
          }
 
@@ -1548,8 +1550,8 @@ public class GameSettings {
 
       if (options == GameSettings.Options.AA_LEVEL) {
          int n = (int)f;
-         if (n > 0 && Config.isShaderPackLoaded()) {
-            Config.showGuiMessage(Lang.get("of.message.aa.shaders1"), Lang.get("of.message.aa.shaders2"));
+         if (n > 0 && Shaders.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(Lang.get("of.message.aa.shaders1"), Lang.get("of.message.aa.shaders2"));
             return;
          }
 
@@ -1562,13 +1564,13 @@ public class GameSettings {
             }
          }
 
-         this.ofAaLevel = Config.limit(this.ofAaLevel, 0, 16);
+         this.ofAaLevel = PackValues.clamp(this.ofAaLevel, 0, 16);
       }
 
       if (options == GameSettings.Options.AF_LEVEL) {
          int n2 = (int)f;
-         if (n2 > 1 && Config.isShaderPackLoaded()) {
-            Config.showGuiMessage(Lang.get("of.message.af.shaders1"), Lang.get("of.message.af.shaders2"));
+         if (n2 > 1 && Shaders.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(Lang.get("of.message.af.shaders1"), Lang.get("of.message.af.shaders2"));
             return;
          }
 
@@ -1578,18 +1580,18 @@ public class GameSettings {
             this.ofAfLevel *= 2;
          }
 
-         this.ofAfLevel = Config.limit(this.ofAfLevel, 1, 16);
+         this.ofAfLevel = PackValues.clamp(this.ofAfLevel, 1, 16);
          this.mc.refreshResources();
       }
 
       if (options == GameSettings.Options.MIPMAP_TYPE) {
-         this.ofMipmapType = Config.limit((int)f, 0, 3);
+         this.ofMipmapType = PackValues.clamp((int)f, 0, 3);
          this.mc.refreshResources();
       }
 
       if (options == GameSettings.Options.FULLSCREEN_MODE) {
          int n4 = (int)f - 1;
-         String[] fullscreenModes = Config.getFullscreenModes();
+         String[] fullscreenModes = RenderDevice.getFullscreenModes();
          if (n4 < 0 || n4 >= fullscreenModes.length) {
             this.ofFullscreenMode = "Default";
             return;
@@ -1611,8 +1613,8 @@ public class GameSettings {
       if (this.mc == null) {
          return;
       }
-      if (Config.isIntegratedServerRunning()) {
-         Config.waterOpacityChanged = true;
+      if (ClientRuntime.isIntegratedServerRunning()) {
+         VideoSettings.waterOpacityChanged = true;
       }
 
       ClearWater.updateWaterOpacity(this, this.mc.theWorld);
@@ -1718,7 +1720,7 @@ public class GameSettings {
             if (this.ofFullscreenMode.equals("Default")) {
                return 0.0F;
             } else {
-               List list = Arrays.asList(Config.getFullscreenModes());
+               List list = Arrays.asList(RenderDevice.getFullscreenModes());
                int n = list.indexOf(this.ofFullscreenMode);
                return n < 0 ? 0.0F : (float)(n + 1);
             }
@@ -1910,7 +1912,7 @@ public class GameSettings {
          switch (this.ofFogType) {
             case 1:
                this.ofFogType = 2;
-               if (!Config.isFancyFogAvailable()) {
+               if (!RenderDevice.isFancyFogAvailable()) {
                   this.ofFogType = 3;
                }
                break;
@@ -1938,7 +1940,7 @@ public class GameSettings {
 
       if (options == GameSettings.Options.SMOOTH_WORLD) {
          this.ofSmoothWorld = !this.ofSmoothWorld;
-         Config.updateThreadPriorities();
+         RenderDevice.updateThreadPriorities();
       }
 
       if (options == GameSettings.Options.CLOUDS) {
@@ -2165,8 +2167,8 @@ public class GameSettings {
 
       if (options == GameSettings.Options.CUSTOM_FONTS) {
          this.ofCustomFonts = !this.ofCustomFonts;
-         this.mc.fontRendererObj.onResourceManagerReload(Config.getResourceManager());
-         this.mc.standardGalacticFontRenderer.onResourceManagerReload(Config.getResourceManager());
+         this.mc.fontRendererObj.onResourceManagerReload(Minecraft.getMinecraft().getResourceManager());
+         this.mc.standardGalacticFontRenderer.onResourceManagerReload(Minecraft.getMinecraft().getResourceManager());
       }
 
       if (options == GameSettings.Options.CUSTOM_COLORS) {
@@ -2206,8 +2208,8 @@ public class GameSettings {
       }
 
       if (options == GameSettings.Options.FAST_RENDER) {
-         if (!this.ofFastRender && Config.isShaderPackLoaded()) {
-            Config.showGuiMessage(Lang.get("of.message.fr.shaders1"), Lang.get("of.message.fr.shaders2"));
+         if (!this.ofFastRender && Shaders.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(Lang.get("of.message.fr.shaders1"), Lang.get("of.message.fr.shaders2"));
             return;
          }
 
@@ -2216,7 +2218,7 @@ public class GameSettings {
             this.mc.entityRenderer.stopUseShader();
          }
 
-         Config.updateFramebufferSize();
+         RenderDevice.updateFramebufferSize();
       }
 
       if (options == GameSettings.Options.TRANSLUCENT_BLOCKS) {
@@ -2325,7 +2327,6 @@ public class GameSettings {
 
       return I18n.format(strings[n], new Object[0]);
    }
-
 
    public static final class DefaultParameterizedType implements ParameterizedType {
       @Override
@@ -2520,7 +2521,7 @@ public class GameSettings {
       PROFILER("of.options.PROFILER", false, false),
       DRIPPING_WATER_LAVA("of.options.DRIPPING_WATER_LAVA", false, false),
       BETTER_SNOW("of.options.BETTER_SNOW", false, false),
-      FULLSCREEN_MODE("of.options.FULLSCREEN_MODE", true, false, 0.0F, (float)Config.getDisplayModes().length, 1.0F),
+      FULLSCREEN_MODE("of.options.FULLSCREEN_MODE", true, false, 0.0F, (float)RenderDevice.getDisplayModes().length, 1.0F),
       ANIMATED_TERRAIN("of.options.ANIMATED_TERRAIN", false, false),
       SWAMP_COLORS("of.options.SWAMP_COLORS", false, false),
       RANDOM_ENTITIES("of.options.RANDOM_ENTITIES", false, false),

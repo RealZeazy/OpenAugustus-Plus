@@ -1,6 +1,7 @@
 package net.optifine.shaders.config;
 
-import net.optifine.config.Config;
+import net.minecraft.client.resources.PackValues;
+
 
 public class PropertyDefaultFastFancyOff extends Property {
    public static final String[] PROPERTY_VALUES = new String[]{"default", "fast", "fancy", "off"};
@@ -24,7 +25,7 @@ public class PropertyDefaultFastFancyOff extends Property {
 
    @Override
    public boolean setPropertyValue(String str) {
-      if (Config.equals(str, "none")) {
+      if (PackValues.equals(str, "none")) {
          str = "off";
       }
 

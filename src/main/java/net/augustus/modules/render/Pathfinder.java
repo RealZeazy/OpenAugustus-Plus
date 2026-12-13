@@ -41,7 +41,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.util.Vec3i;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -372,7 +371,7 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       GlStateManager.disableDepth();
       GlStateManager.disableTexture2D();
       GlStateManager.disableAlpha();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.disableTexture2D();
       }
 
@@ -474,7 +473,7 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       GlStateManager.depthMask(true);
       GlStateManager.enableCull();
       GlStateManager.enableTexture2D();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.enableTexture2D();
       }
 

@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import net.optifine.shaders.Shaders;
 import net.augustus.modules.render.XRay;
 import net.augustus.modules.render.helper.XRayRenderMode;
 import net.minecraft.block.BlockLiquid;
@@ -14,7 +15,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;
 
@@ -35,7 +35,7 @@ public class BlockFluidRenderer {
          return false;
       } else {
          try {
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                SVertexBuilder.pushEntity(state, pos, world, worldRenderer);
             }
 
@@ -302,7 +302,7 @@ public class BlockFluidRenderer {
                return flag3;
             }
          } finally {
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                SVertexBuilder.popEntity(worldRenderer);
             }
          }

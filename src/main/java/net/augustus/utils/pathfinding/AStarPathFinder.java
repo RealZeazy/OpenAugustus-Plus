@@ -28,7 +28,6 @@ import net.minecraft.util.Vec3;
 import net.minecraft.util.Vec3i;
 import net.minecraft.world.border.WorldBorder;
 import net.minecraft.world.chunk.Chunk;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -225,7 +224,7 @@ public class AStarPathFinder implements MC, RenderListener {
       GL11.glEnable(2848);
       GlStateManager.disableTexture2D();
       GlStateManager.disableAlpha();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.disableTexture2D();
       }
 

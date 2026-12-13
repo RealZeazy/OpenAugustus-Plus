@@ -2,7 +2,6 @@ package net.optifine.shaders;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -19,13 +18,10 @@ import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.LayeredTexture;
 import net.minecraft.client.renderer.texture.Stitcher;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.texture.TextureUtil;
-import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -176,25 +172,6 @@ public class ShadersTex {
       GlStateManager.bindTexture(n);
    }
 
-   public static BufferedImage readImage(ResourceLocation location) {
-      try {
-         if (!Config.hasResource(location)) {
-            return null;
-         } else {
-            InputStream resourceStream = Config.getResourceStream(location);
-            if (resourceStream == null) {
-               return null;
-            } else {
-               BufferedImage image = ImageIO.read(resourceStream);
-               resourceStream.close();
-               return image;
-            }
-         }
-      } catch (IOException e) {
-         return null;
-      }
-   }
-
    public static int blend4Alpha(int n, int n2, int n3, int n4) {
       int n5 = n >>> 24 & 0xFF;
       int n6 = n2 >>> 24 & 0xFF;
@@ -247,30 +224,6 @@ public class ShadersTex {
 
          return false;
       }
-   }
-
-   public static int[][] readImageAndMipmaps(TextureMap textureMap, String str, int n, int n2, int n3, boolean flag, int n4) {
-      MultiTexID multiTex = textureMap.multiTex;
-      int[][] intsArr = new int[n3][];
-      int[] ints;
-      intsArr[0] = ints = new int[n * n2];
-      boolean flag2 = false;
-      BufferedImage image = readImage(textureMap.completeResourceLocation(new ResourceLocation(str)));
-      if (image != null) {
-         int width = image.getWidth();
-         image.getHeight();
-         if (width + (flag ? 16 : 0) == n) {
-            flag2 = true;
-            image.getRGB(0, 0, width, width, ints, 0, width);
-         }
-      }
-
-      if (!flag2) {
-         Arrays.fill(ints, n4);
-      }
-
-      GlStateManager.bindTexture(multiTex.spec);
-      return genMipmapsSimple(intsArr.length - 1, n, intsArr);
    }
 
    public static void bindNSTextures(MultiTexID multiTexID) {

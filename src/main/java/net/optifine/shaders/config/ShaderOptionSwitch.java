@@ -1,9 +1,9 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.resources.PackValues;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 import net.optifine.util.StrUtils;
 
 public class ShaderOptionSwitch extends ShaderOption {
@@ -70,7 +70,7 @@ public class ShaderOptionSwitch extends ShaderOption {
          String str4 = matcher.group(2);
          String str5 = matcher.group(3);
          if (str4 != null && !str4.isEmpty()) {
-            boolean flag2 = !Config.equals(str3, "//");
+            boolean flag2 = !PackValues.equals(str3, "//");
             str2 = StrUtils.removePrefix(str2, "/shaders/");
             return new ShaderOptionSwitch(str4, str5, String.valueOf(flag2), str2);
          } else {

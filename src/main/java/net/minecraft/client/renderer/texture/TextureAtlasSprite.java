@@ -1,19 +1,20 @@
 package net.minecraft.client.renderer.texture;
 
-import java.util.concurrent.Callable;
 import com.google.common.collect.Lists;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.data.AnimationFrame;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;
 import net.optifine.util.CounterInt;
 
@@ -155,7 +156,7 @@ public class TextureAtlasSprite {
       this.maxU = textureAtlasSprite.maxU;
       this.minV = textureAtlasSprite.minV;
       this.maxV = textureAtlasSprite.maxV;
-      if (textureAtlasSprite != Config.getTextureMap().getMissingSprite()) {
+      if (textureAtlasSprite != Minecraft.getMinecraft().getTextureMapBlocks().getMissingSprite()) {
          this.indexInMap = textureAtlasSprite.indexInMap;
       }
 
@@ -218,7 +219,7 @@ public class TextureAtlasSprite {
 
    public TextureAtlasSprite(String str) {
       this.iconName = str;
-      if (Config.getGameSettings() != null && Config.isMultiTexture()) {
+      if (VideoSettings.current() != null && VideoSettings.isMultiTexture()) {
          this.getOrCreateSpriteSingle();
       }
    }
@@ -664,7 +665,6 @@ public class TextureAtlasSprite {
          this.spriteSpecular.copyFrom(this);
       }
    }
-
 
    public static class ValueCallable implements Callable {
       public final int[][] frameData;

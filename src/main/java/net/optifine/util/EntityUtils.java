@@ -1,10 +1,10 @@
 package net.optifine.util;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
-import net.optifine.config.Config;
 
 public class EntityUtils {
    private static final Map mapIdByClass = new HashMap();
@@ -18,15 +18,15 @@ public class EntityUtils {
             String stringFromID = EntityList.getStringFromID(i);
             if (stringFromID != null) {
                if (mapIdByClass.containsKey(classFromID)) {
-                  Config.warn("Duplicate entity class: " + classFromID + ", id1: " + mapIdByClass.get(classFromID) + ", id2: " + i);
+                  RenderLog.warn("Duplicate entity class: " + classFromID + ", id1: " + mapIdByClass.get(classFromID) + ", id2: " + i);
                }
 
                if (mapIdByName.containsKey(stringFromID)) {
-                  Config.warn("Duplicate entity name: " + stringFromID + ", id1: " + mapIdByName.get(stringFromID) + ", id2: " + i);
+                  RenderLog.warn("Duplicate entity name: " + stringFromID + ", id1: " + mapIdByName.get(stringFromID) + ", id2: " + i);
                }
 
                if (mapClassByName.containsKey(stringFromID)) {
-                  Config.warn("Duplicate entity name: " + stringFromID + ", class1: " + mapClassByName.get(stringFromID) + ", class2: " + classFromID);
+                  RenderLog.warn("Duplicate entity name: " + stringFromID + ", class1: " + mapClassByName.get(stringFromID) + ", class2: " + classFromID);
                }
 
                mapIdByClass.put(classFromID, i);

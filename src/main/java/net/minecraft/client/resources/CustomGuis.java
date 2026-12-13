@@ -1,7 +1,5 @@
 package net.minecraft.client.resources;
 
-import net.optifine.EnumGuiContainer;
-
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -25,18 +23,18 @@ import net.minecraft.client.gui.inventory.GuiFurnace;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.gui.inventory.GuiScreenHorseInventory;
 import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.config.Config;
+import net.optifine.EnumGuiContainer;
 import net.optifine.override.PlayerControllerOF;
 import net.optifine.util.PropertiesOrdered;
-import net.minecraft.client.resources.PackIndex;
 
 public class CustomGuis {
-   private static Minecraft mc = Config.getMc();
+   private static Minecraft mc = Minecraft.getMinecraft();
    private static PlayerControllerOF playerControllerOF = null;
    private static CustomGuiProperties[][] guiProperties = (CustomGuiProperties[][])null;
    public static boolean isChristmas = isChristmas();
@@ -173,7 +171,7 @@ public class CustomGuis {
 
          try (InputStream inputStream = resourcePack.getInputStream(new ResourceLocation(str))) {
             if (inputStream == null) {
-               Config.warn("CustomGuis file not found: " + str);
+               RenderLog.warn("CustomGuis file not found: " + str);
             } else {
                PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
                propertiesOrdered.load(inputStream);
@@ -183,7 +181,7 @@ public class CustomGuis {
                }
             }
          } catch (FileNotFoundException e) {
-            Config.warn("CustomGuis file not found: " + str);
+            RenderLog.warn("CustomGuis file not found: " + str);
          } catch (Exception e2) {
             e2.printStackTrace();
          }
@@ -196,7 +194,7 @@ public class CustomGuis {
 
    public static void update() {
       guiProperties = (CustomGuiProperties[][])null;
-      if (Config.isCustomGuis()) {
+      if (VideoSettings.current().ofCustomGuis) {
          ArrayList list = new ArrayList();
          java.util.Set<String> claimed = new java.util.HashSet<>();
          IResourcePack[] resourcePacks = PackIndex.current().getPacks();
@@ -246,6 +244,6 @@ public class CustomGuis {
    }
 
    private static void warn(String str) {
-      Config.warn("[CustomGuis] " + str);
+      RenderLog.warn("[CustomGuis] " + str);
    }
 }

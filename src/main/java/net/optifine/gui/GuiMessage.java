@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiOptionButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
-import net.optifine.config.Config;
 
 public class GuiMessage extends GuiScreen {
    private GuiScreen parentScreen2;
@@ -37,7 +36,7 @@ public class GuiMessage extends GuiScreen {
 
    @Override
    public void actionPerformed(GuiButton button) throws IOException {
-      Config.getMc().displayGuiScreen(this.parentScreen2);
+      Minecraft.getMinecraft().displayGuiScreen(this.parentScreen2);
    }
 
    @Override

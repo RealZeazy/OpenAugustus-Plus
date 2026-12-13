@@ -1,5 +1,6 @@
 package net.augustus.modules.render;
 
+import net.optifine.shaders.Shaders;
 import net.augustus.utils.render.ShaderRenderPass;
 import com.google.gson.JsonObject;
 import java.awt.Color;
@@ -33,7 +34,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.entity.EntityLivingBase;
-import net.optifine.config.Config;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -174,7 +174,7 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    }
 
    public void bindShadowMaskFramebuffer() {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          FramebufferStack.pushFramebuffer();
       }
 
@@ -182,7 +182,7 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    }
 
    public void unbindShadowMaskFramebuffer() {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          FramebufferStack.popFramebuffer();
       } else {
          mc.getFramebuffer().bindFramebuffer(true);

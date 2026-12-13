@@ -1,7 +1,5 @@
 package net.minecraft.client.renderer;
 
-import java.util.concurrent.Callable;
-import net.minecraft.world.WorldSettings;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.event.events.RenderEvent;
@@ -16,42 +14,41 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.Callable;
+import net.augustus.Augustus;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventMouseMove;
+import net.augustus.events.EventNightVision;
+import net.augustus.events.EventOrientCamera;
+import net.augustus.events.EventPerspective;
+import net.augustus.events.EventWorldColor;
+import net.augustus.events.EventZoom;
+import net.augustus.events.NightVisionPhase;
+import net.augustus.events.RenderPassType;
+import net.augustus.events.WorldColorType;
+import net.augustus.events.listeners.BlockOverlayListener;
+import net.augustus.events.listeners.MouseMoveListener;
+import net.augustus.events.listeners.NightVisionListener;
+import net.augustus.events.listeners.OrientCameraListener;
+import net.augustus.events.listeners.PerspectiveListener;
+import net.augustus.events.listeners.RenderListener;
+import net.augustus.events.listeners.WorldColorListener;
+import net.augustus.events.listeners.ZoomListener;
 import net.augustus.modules.Module;
-import net.augustus.modules.legit.Range;
 import net.augustus.modules.movement.FreeCam;
 import net.augustus.modules.render.CustomZoom;
 import net.augustus.modules.render.FovModifier;
 import net.augustus.modules.render.XRay;
 import net.augustus.utils.EntityCollidablePredicate;
-import net.augustus.events.listeners.RenderListener;
-import net.augustus.events.EventBlockOverlay;
-import net.augustus.events.EventOrientCamera;
-import net.augustus.events.EventPerspective;
-import net.augustus.events.listeners.MouseMoveListener;
-import net.augustus.events.EventWorldColor;
-import net.augustus.ClientManagers;
-import net.augustus.events.EventZoom;
-import net.augustus.events.listeners.WorldColorListener;
-import net.augustus.utils.input.MouseInputUtil;
 import net.augustus.utils.MoveUtil;
-import net.augustus.events.listeners.ZoomListener;
-import net.augustus.events.listeners.PerspectiveListener;
-import net.augustus.events.listeners.BlockOverlayListener;
-import net.augustus.events.listeners.NightVisionListener;
-import net.augustus.events.WorldColorType;
-import net.augustus.events.EventMouseMove;
-import net.optifine.GlErrors;
-import net.augustus.events.EventNightVision;
-import net.augustus.utils.render.BlurShadowManager;
-import net.augustus.events.listeners.OrientCameraListener;
-import net.augustus.Augustus;
-import net.augustus.events.RenderPassType;
-import net.augustus.events.NightVisionPhase;
 import net.augustus.utils.animation.AnimationUtil;
+import net.augustus.utils.input.MouseInputUtil;
+import net.augustus.utils.render.BlurShadowManager;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.ClientRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -62,19 +59,24 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.particle.EffectRenderer;
 import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.RandomEntities;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.texture.TextureUtils;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.client.shader.ShaderGroup;
 import net.minecraft.client.shader.ShaderLinkHelper;
 import net.minecraft.crash.CrashReport;
@@ -108,23 +110,21 @@ import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldSettings;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.minecraft.client.renderer.color.CustomColors;
+import net.optifine.GlErrors;
 import net.optifine.Lagometer;
-import net.minecraft.client.renderer.texture.RandomEntities;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;
 import net.optifine.util.MemoryMonitor;
-import net.minecraft.client.renderer.texture.TextureUtils;
 import net.optifine.util.TimedEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.glu.Project;
 
 public class EntityRenderer implements IResourceManagerReloadListener {
@@ -276,11 +276,11 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       this.farPlaneDistance = ClientManagers.moduleManager.ambiance.isToggled() && ClientManagers.moduleManager.ambiance.customFogDistance.getValue()
          ? (float)ClientManagers.moduleManager.ambiance.fogDistance.getValue()
          : (float)(this.mc.gameSettings.renderDistanceChunks * 16);
-      if (Config.isFogFancy()) {
+      if (VideoSettings.isFogFancy()) {
          this.farPlaneDistance *= 0.95F;
       }
 
-      if (Config.isFogFast()) {
+      if (VideoSettings.isFogFast()) {
          this.farPlaneDistance *= 0.83F;
       }
 
@@ -383,7 +383,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private void renderWorldPass(int n, float f, long l, long l2) {
-      boolean flag = Config.isShaderPackLoaded() && Display.isVisible();
+      boolean flag = Shaders.shaderPackLoaded && Display.isVisible();
       if (flag) {
          Shaders.beginRenderPass(n, f, l);
       }
@@ -415,7 +415,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       this.mc.mcProfiler.endStartSection("frustum");
       ClippingHelper instance = ClippingHelperImpl.getInstance();
       this.mc.mcProfiler.endStartSection("culling");
-      instance.disabled = Config.isShaderPackLoaded() && !Shaders.isFrustumCulling();
+      instance.disabled = Shaders.shaderPackLoaded && !Shaders.isFrustumCulling();
       Frustum frustum = new Frustum(instance);
       Entity renderViewEntity = this.mc.getRenderViewEntity();
       double d = renderViewEntity.lastTickPosX + (renderViewEntity.posX - renderViewEntity.lastTickPosX) * (double)f;
@@ -423,7 +423,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       double d3 = renderViewEntity.lastTickPosZ + (renderViewEntity.posZ - renderViewEntity.lastTickPosZ) * (double)f;
       frustum.setPosition(d, d2, d3);
 
-      if ((Config.isSkyEnabled() || Config.isSunMoonEnabled() || Config.isStarsEnabled()) && !Shaders.isShadowPass) {
+      if ((VideoSettings.current().ofSky || VideoSettings.current().ofSunMoon || VideoSettings.current().ofStars) && !Shaders.isShadowPass) {
          this.setupFog(-1, f);
          this.mc.mcProfiler.endStartSection("sky");
          GlStateManager.matrixMode(5889);
@@ -560,7 +560,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       }
 
       GlStateManager.depthMask(false);
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          GlStateManager.depthMask(Shaders.isRainDepth());
       }
 
@@ -657,7 +657,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          GlStateManager.clear(256);
       }
 
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.endRender();
       }
    }
@@ -729,7 +729,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.fogColorBlue = (float)cloudColour.zCoord;
       } else if (blockAtEntityViewpoint.getMaterial() == Material.water) {
          float f7 = (float)EnchantmentHelper.getRespiration(renderViewEntity) * 0.2F;
-         f7 = Config.limit3(f7, 0.0F, 0.6F);
+         f7 = PackValues.clamp(f7, 0.0F, 0.6F);
          if (renderViewEntity instanceof EntityLivingBase && ((EntityLivingBase)renderViewEntity).isPotionActive(Potion.waterBreathing)) {
             f7 = f7 * 0.3F + 0.6F;
          }
@@ -850,7 +850,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             GlStateManager.setFogEnd(f2);
          }
 
-         if (GL.getCapabilities().GL_NV_fog_distance && Config.isFogFancy()) {
+         if (GL.getCapabilities().GL_NV_fog_distance && VideoSettings.isFogFancy()) {
             GL11.glFogi(34138, 34139);
          }
       } else if (this.cloudFog) {
@@ -858,11 +858,11 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          GlStateManager.setFogDensity(0.1F);
       } else if (blockAtEntityViewpoint.getMaterial() == Material.water) {
          GlStateManager.setFog(2048);
-         float f3 = Config.isClearWater() ? 0.02F : 0.1F;
+         float f3 = VideoSettings.current().ofClearWater ? 0.02F : 0.1F;
          if (renderViewEntity instanceof EntityLivingBase && ((EntityLivingBase)renderViewEntity).isPotionActive(Potion.waterBreathing)) {
             GlStateManager.setFogDensity(0.01F);
          } else {
-            GlStateManager.setFogDensity(Config.limit3(0.1F - (float)EnchantmentHelper.getRespiration(renderViewEntity) * 0.03F, 0.0F, f3));
+            GlStateManager.setFogDensity(PackValues.clamp(0.1F - (float)EnchantmentHelper.getRespiration(renderViewEntity) * 0.03F, 0.0F, f3));
          }
       } else if (blockAtEntityViewpoint.getMaterial() == Material.lava) {
          GlStateManager.setFog(2048);
@@ -875,16 +875,16 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             GlStateManager.setFogStart(0.0F);
             GlStateManager.setFogEnd(farPlaneDistance2);
          } else {
-            GlStateManager.setFogStart(farPlaneDistance2 * Config.getFogStart());
+            GlStateManager.setFogStart(farPlaneDistance2 * VideoSettings.current().ofFogStart);
             GlStateManager.setFogEnd(farPlaneDistance2);
          }
 
          if (GL.getCapabilities().GL_NV_fog_distance) {
-            if (Config.isFogFancy()) {
+            if (VideoSettings.isFogFancy()) {
                GL11.glFogi(34138, 34139);
             }
 
-            if (Config.isFogFast()) {
+            if (VideoSettings.isFogFast()) {
                GL11.glFogi(34138, 34140);
             }
          }
@@ -918,7 +918,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.mc.mcProfiler.startSection("lightTex");
          WorldClient theWorld = this.mc.theWorld;
          if (theWorld != null) {
-            if (Config.isCustomColors()
+            if (VideoSettings.current().ofCustomColors
                && !ClientManagers.moduleManager.fullBright.isToggled()
                && !XRay.enabled
                && (!ClientManagers.moduleManager.ambiance.customWorldColor.getValue() || !ClientManagers.moduleManager.ambiance.isToggled())
@@ -1213,7 +1213,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private FloatBuffer setFogColorBuffer(float f, float f2, float f3, float f4) {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.setFogColor(f, f2, f3);
       }
 
@@ -1239,7 +1239,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             GlStateManager.translate((float)(-(n * 2 - 1)) * f2, 0.0F, 0.0F);
          }
 
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.applyHandDepth();
          }
 
@@ -1262,7 +1262,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             flag4 = this.mc.getRenderViewEntity() instanceof EntityLivingBase && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping();
             if (this.mc.gameSettings.thirdPersonView == 0 && !flag4 && !this.mc.gameSettings.hideGUI && !this.mc.playerController.isSpectator()) {
                this.enableLightmap();
-               if (Config.isShaderPackLoaded()) {
+               if (Shaders.shaderPackLoaded) {
                   ShadersRender.renderItemFP(this.itemRenderer, f, flag3);
                } else {
                   this.itemRenderer.renderItemInFirstPerson(f);
@@ -1352,7 +1352,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          renderViewEntity.prevPosZ = freeCam.prevCameraPos.zCoord;
       }
 
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.beginRender(this.mc, f, l);
       }
 
@@ -1388,7 +1388,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private void renderCloudsCheck(RenderGlobal renderGlobal, float f, int n) {
-      if (this.mc.gameSettings.renderDistanceChunks >= 4 && !Config.isCloudsOff() && Shaders.shouldRenderClouds(this.mc.gameSettings)) {
+      if (this.mc.gameSettings.renderDistanceChunks >= 4 && !VideoSettings.isCloudsOff() && Shaders.shouldRenderClouds(this.mc.gameSettings)) {
          this.mc.mcProfiler.endStartSection("clouds");
          GlStateManager.matrixMode(5889);
          GlStateManager.loadIdentity();
@@ -1491,14 +1491,14 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager.enableTexture2D();
       GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.enableLightmap();
       }
    }
 
    private void waitForServerThread() {
       this.serverWaitTimeCurrent = 0;
-      if (!Config.isSmoothWorld() || !Config.isSingleProcessor()) {
+      if (!VideoSettings.current().ofSmoothWorld || !RenderDevice.isSingleProcessor()) {
          this.lastServerTime = 0L;
          this.lastServerTicks = 0;
       } else if (this.mc.isIntegratedServerRunning()) {
@@ -1507,7 +1507,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             if (!this.mc.isGamePaused() && !(this.mc.currentScreen instanceof GuiDownloadTerrain)) {
                if (this.serverWaitTime > 0) {
                   Lagometer.timerServer.start();
-                  Config.sleep((long)this.serverWaitTime);
+                  ClientRuntime.sleep((long)this.serverWaitTime);
                   Lagometer.timerServer.end();
                   this.serverWaitTimeCurrent = this.serverWaitTime;
                }
@@ -1547,7 +1547,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                }
             } else {
                if (this.mc.currentScreen instanceof GuiDownloadTerrain) {
-                  Config.sleep(20L);
+                  ClientRuntime.sleep(20L);
                }
 
                this.lastServerTime = 0L;
@@ -1607,7 +1607,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
       GlStateManager.disableTexture2D();
       GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.disableLightmap();
       }
    }
@@ -1736,10 +1736,10 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private void frameFinish() {
-      if (this.mc.theWorld != null && Config.isShowGlErrors() && TimedEvent.isActive("CheckGlErrorFrameFinish", 10000L)) {
+      if (this.mc.theWorld != null && VideoSettings.current().ofShowGlErrors && TimedEvent.isActive("CheckGlErrorFrameFinish", 10000L)) {
          int n = GlStateManager.glGetError();
          if (n != 0 && GlErrors.isEnabled(n)) {
-            String glErrorString = Config.getGlErrorString(n);
+            String glErrorString = RenderDevice.getGlErrorString(n);
             ChatComponentText chatComponentText = new ChatComponentText(I18n.format("of.message.openglError", new Object[]{n, glErrorString}));
             this.mc.ingameGUI.getChatGUI().printChatMessage(chatComponentText);
          }
@@ -1778,7 +1778,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                fovModifier.wasSpeedActive = flag2;
             }
 
-            if (Config.isDynamicFov() && (!ClientManagers.moduleManager.fovModifier.isToggled() || !ClientManagers.moduleManager.fovModifier.ignoreDynamicFov.getValue())) {
+            if (VideoSettings.current().ofDynamicFov && (!ClientManagers.moduleManager.fovModifier.isToggled() || !ClientManagers.moduleManager.fovModifier.ignoreDynamicFov.getValue())) {
                f2 *= this.fovModifierHandPrev + (this.fovModifierHand - this.fovModifierHandPrev) * f;
             }
          }
@@ -1798,26 +1798,26 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                zoomAnimation.start(value, AnimationUtil.parseEasingType(customZoom.animationModes.getSelectedValue()), flag3 ? 1 : 0, true);
             }
 
-            if (!flag3 && customZoom.getZoomAnimation().getLinearProgress() < 1.0 && Config.zoomMode && !customZoom.animationModes.getSelectedValue().equals("None")) {
+            if (!flag3 && customZoom.getZoomAnimation().getLinearProgress() < 1.0 && VideoSettings.zoomMode && !customZoom.animationModes.getSelectedValue().equals("None")) {
                flag3 = true;
             }
          }
 
          this.wasZooming = flag4;
          if (flag3) {
-            if (!Config.zoomMode) {
-               Config.zoomMode = true;
-               Config.zoomSmoothCamera = this.mc.gameSettings.smoothCamera;
+            if (!VideoSettings.zoomMode) {
+               VideoSettings.zoomMode = true;
+               VideoSettings.zoomSmoothCamera = this.mc.gameSettings.smoothCamera;
                this.mc.gameSettings.smoothCamera = true;
                this.mc.renderGlobal.displayListEntitiesDirty = true;
             }
 
-            if (Config.zoomMode) {
+            if (VideoSettings.zoomMode) {
                EventZoom event = ZoomListener.onZoom2(4.0F);
                f2 /= event.getFovMultiplier();
             }
-         } else if (Config.zoomMode) {
-            Config.zoomMode = false;
+         } else if (VideoSettings.zoomMode) {
+            VideoSettings.zoomMode = false;
             this.mc.gameSettings.smoothCamera = false;
             this.mouseFilterXAxis = new MouseFilter();
             this.mouseFilterYAxis = new MouseFilter();
@@ -1844,10 +1844,10 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       try {
          this.mc.gameSettings.ofChunkUpdates = 1000;
          this.mc.gameSettings.ofLazyChunkLoading = false;
-         RenderGlobal renderGlobal = Config.getRenderGlobal();
+         RenderGlobal renderGlobal = Minecraft.getMinecraft().renderGlobal;
          int countLoadedChunks = renderGlobal.getCountLoadedChunks();
          System.currentTimeMillis();
-         Config.dbg("Loading visible chunks");
+         RenderLog.debug("Loading visible chunks");
          long l = System.currentTimeMillis() + 5000L;
          int n = 0;
          boolean flag2 = false;
@@ -1880,13 +1880,13 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             }
 
             if (System.currentTimeMillis() > l) {
-               Config.log("Chunks loaded: " + n);
+               RenderLog.log("Chunks loaded: " + n);
                l = System.currentTimeMillis() + 5000L;
             }
          } while (flag2);
 
-         Config.log("Chunks loaded: " + n);
-         Config.log("Finished loading visible chunks");
+         RenderLog.log("Chunks loaded: " + n);
+         RenderLog.log("Finished loading visible chunks");
          RenderChunk.renderChunksUpdated = 0;
       } finally {
          this.mc.gameSettings.ofChunkUpdates = ofChunkUpdates;
@@ -1897,7 +1897,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    public void renderRainSnow(float f) {
       float rainStrength = this.mc.theWorld.getRainStrength(f);
       if (rainStrength > 0.0F) {
-         if (Config.isRainOff()) {
+         if (VideoSettings.isRainOff()) {
             return;
          }
 
@@ -1919,14 +1919,14 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          double d3 = renderViewEntity.lastTickPosZ + (renderViewEntity.posZ - renderViewEntity.lastTickPosZ) * (double)f;
          int n4 = MathHelper.floor_double(d2);
          byte b = 5;
-         if (Config.isRainFancy()) {
+         if (VideoSettings.isRainFancy()) {
             b = 10;
          }
 
          byte b2 = -1;
          float f2 = (float)this.rendererUpdateCount + f;
          worldRenderer.setTranslation(-d, -d2, -d3);
-         if (Config.isRainFancy()) {
+         if (VideoSettings.isRainFancy()) {
             b = 10;
          }
 
@@ -2085,7 +2085,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    public void updateCameraAndRender(float f, long l, long l2) {
       boolean flag;
       exitBlock: {
-         Config.renderPartialTicks = f;
+         VideoSettings.renderPartialTicks = f;
          this.frameInit();
          flag = Display.isActive();
          if (!flag && this.mc.gameSettings.pauseOnLostFocus && (!this.mc.gameSettings.touchscreen || !MouseInputUtil.isButtonDown(1))) {
@@ -2205,7 +2205,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                GlStateManager.alphaFunc(516, 0.1F);
                this.mc.ingameGUI.renderGameOverlay(f);
                if (this.mc.gameSettings.ofShowFps && !this.mc.gameSettings.showDebugInfo) {
-                  Config.drawFps();
+                  FrameMetrics.drawFps();
                }
 
                if (this.mc.gameSettings.showDebugInfo) {
@@ -2270,18 +2270,18 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlErrors.frameStart();
       if (!this.initialized) {
          TextureUtils.registerResourceListener();
-         if (Config.getBitsOs() == 64 && Config.getBitsJre() == 32) {
-            Config.setNotify64BitJava(true);
+         if (RenderDevice.getBitsOs() == 64 && RenderDevice.getBitsJre() == 32) {
+            RenderDevice.setNotify64BitJava(true);
          }
 
          this.initialized = true;
       }
 
-      Config.checkDisplayMode();
+      RenderDevice.checkDisplayMode();
       WorldClient theWorld = this.mc.theWorld;
       if (theWorld != null) {
-         if (Config.isNotify64BitJava()) {
-            Config.setNotify64BitJava(false);
+         if (RenderDevice.isNotify64BitJava()) {
+            RenderDevice.setNotify64BitJava(false);
             ChatComponentText chatComponentText2 = new ChatComponentText(I18n.format("of.message.java64Bit", new Object[0]));
             this.mc.ingameGUI.getChatGUI().printChatMessage(chatComponentText2);
          }
@@ -2293,7 +2293,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
       if (this.updatedWorld != theWorld) {
          RandomEntities.worldChanged(this.updatedWorld, theWorld);
-         Config.updateThreadPriorities();
+         RenderDevice.updateThreadPriorities();
          this.lastServerTime = 0L;
          this.lastServerTicks = 0;
          this.updatedWorld = theWorld;
@@ -2437,11 +2437,11 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
    private void addRainParticles() {
       float rainStrength = this.mc.theWorld.getRainStrength(1.0F);
-      if (!Config.isRainFancy()) {
+      if (!VideoSettings.isRainFancy()) {
          rainStrength /= 2.0F;
       }
 
-      if (rainStrength != 0.0F && Config.isRainSplash()) {
+      if (rainStrength != 0.0F && VideoSettings.current().ofRainSplash) {
          this.random.setSeed((long)this.rendererUpdateCount * 312987231L);
          Entity renderViewEntity = this.mc.getRenderViewEntity();
          WorldClient theWorld = this.mc.theWorld;
@@ -2518,7 +2518,6 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          }
       }
    }
-
 
    public static class ValueCallable implements Callable {
       public final int mouseX;

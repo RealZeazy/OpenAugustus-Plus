@@ -1,11 +1,13 @@
 package net.minecraft.client.renderer.texture;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.Properties;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 
 public class RandomEntityProperties {
@@ -26,7 +28,7 @@ public class RandomEntityProperties {
    }
 
    public RandomEntityProperties(Properties properties, String str, ResourceLocation location) {
-      this(properties, str, location, Config.getResourceManager());
+      this(properties, str, location, Minecraft.getMinecraft().getResourceManager());
    }
 
    RandomEntityProperties(Properties properties, String str, ResourceLocation location, IResourceManager resources) {
@@ -38,7 +40,7 @@ public class RandomEntityProperties {
 
    public boolean isValid(String str) {
       if (this.resourceLocations == null && this.rules == null) {
-         Config.warn("No skins specified: " + str);
+         RenderLog.warn("No skins specified: " + str);
          return false;
       } else {
          if (this.rules != null) {
@@ -52,8 +54,8 @@ public class RandomEntityProperties {
          if (this.resourceLocations != null) {
             for (int j = 0; j < this.resourceLocations.length; j++) {
                ResourceLocation location = this.resourceLocations[j];
-               if (!PackIndex.contains(Config.getResourceManager(), location)) {
-                  Config.warn("Texture not found: " + location.getResourcePath());
+               if (!PackIndex.contains(Minecraft.getMinecraft().getResourceManager(), location)) {
+                  RenderLog.warn("Texture not found: " + location.getResourcePath());
                   return false;
                }
             }
@@ -85,7 +87,7 @@ public class RandomEntityProperties {
       java.util.TreeSet<Integer> ids = new java.util.TreeSet<>();
       for (String key : options.stringPropertyNames()) {
          if (key.startsWith("textures.") || key.startsWith("skins.")) {
-            int id = Config.parseInt(key.substring(key.indexOf('.') + 1), -1);
+            int id = PackValues.parseInt(key.substring(key.indexOf('.') + 1), -1);
             if (id > 0) {
                ids.add(id);
             }

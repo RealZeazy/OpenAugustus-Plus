@@ -1,5 +1,6 @@
 package net.optifine.http;
 
+import net.minecraft.client.resources.PackValues;
 import java.io.BufferedOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
@@ -10,7 +11,6 @@ import java.net.Socket;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.regex.Pattern;
-import net.optifine.config.Config;
 
 public class HttpPipelineConnection {
    private String host = null;
@@ -156,20 +156,20 @@ public class HttpPipelineConnection {
 
       String header2 = httpResponse.getHeader("Keep-Alive");
       if (header2 != null) {
-         String[] strings = Config.tokenize(header2, ",;");
+         String[] strings = PackValues.tokenize(header2, ",;");
 
          for (int i = 0; i < strings.length; i++) {
             String[] strings2 = this.split(strings[i], '=');
             if (strings2.length >= 2) {
                if (strings2[0].equals("timeout")) {
-                  int n = Config.parseInt(strings2[1], -1);
+                  int n = PackValues.parseInt(strings2[1], -1);
                   if (n > 0) {
                      this.keepaliveTimeoutMs = (long)(n * 1000);
                   }
                }
 
                if (strings2[0].equals("max")) {
-                  int n2 = Config.parseInt(strings2[1], -1);
+                  int n2 = PackValues.parseInt(strings2[1], -1);
                   if (n2 > 0) {
                      this.keepaliveMaxCount = n2;
                   }

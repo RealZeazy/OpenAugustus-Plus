@@ -1,7 +1,7 @@
 package net.minecraft.client.renderer.texture;
 
 import java.util.BitSet;
-import net.optifine.config.Config;
+import net.minecraft.client.settings.VideoSettings;
 import net.optifine.shaders.Shaders;
 
 public class SmartAnimations {
@@ -31,7 +31,7 @@ public class SmartAnimations {
    }
 
    public static void update() {
-      boolean enabled = Config.getGameSettings().ofSmartAnimations;
+      boolean enabled = VideoSettings.current().ofSmartAnimations;
       if (enabled != active) {
          resetSpritesRendered();
          resetTexturesRendered();

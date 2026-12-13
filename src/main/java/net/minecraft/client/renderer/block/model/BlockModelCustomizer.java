@@ -3,13 +3,12 @@ package net.minecraft.client.renderer.block.model;
 import com.google.common.collect.ImmutableList;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.IBakedModel;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.config.Config;
 import net.optifine.render.RenderEnv;
 
 public class BlockModelCustomizer {
@@ -21,7 +20,7 @@ public class BlockModelCustomizer {
             return NO_QUADS;
          }
 
-         if (!renderEnv.isBreakingAnimation2(list) && Config.isBetterGrass()) {
+         if (!renderEnv.isBreakingAnimation2(list) && VideoSettings.isBetterGrass()) {
             list = BetterGrass.getFaceQuads(world, state, pos, facing, list);
          }
       }
@@ -68,14 +67,14 @@ public class BlockModelCustomizer {
          return renderEnv.getArrayQuadsCtm(bakedQuad);
       } else {
          BakedQuad bakedQuad2 = bakedQuad;
-         if (Config.isConnectedTextures()) {
+         if (VideoSettings.isConnectedTextures()) {
             BakedQuad[] connectedTexture = ConnectedTextures.getConnectedTexture(world, state, pos, bakedQuad, renderEnv);
             if (connectedTexture.length != 1 || connectedTexture[0] != bakedQuad) {
                return connectedTexture;
             }
          }
 
-         if (Config.isNaturalTextures()) {
+         if (VideoSettings.current().ofNaturalTextures) {
             bakedQuad = NaturalTextures.getNaturalTexture(pos, bakedQuad);
             if (bakedQuad != bakedQuad2) {
                return renderEnv.getArrayQuadsCtm(bakedQuad);

@@ -1,6 +1,6 @@
 package net.optifine.shaders;
 
-import net.optifine.config.Config;
+import net.minecraft.client.resources.PackValues;
 import net.optifine.shaders.config.ShaderOption;
 import net.optifine.shaders.config.ShaderProfile;
 
@@ -32,7 +32,7 @@ public class ShaderUtils {
             String str = options[i];
             ShaderOption shaderOption = getShaderOption(str, shaderOptions);
             if (shaderOption != null) {
-               if (!Config.equals(flag ? shaderOption.getValueDefault() : shaderOption.getValue(), shaderProfile.getValue(str))) {
+               if (!PackValues.equals(flag ? shaderOption.getValueDefault() : shaderOption.getValue(), shaderProfile.getValue(str))) {
                   return false;
                }
             }

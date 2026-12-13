@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -14,7 +16,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.MatchBlock;
 import net.optifine.config.NbtTagValue;
@@ -94,10 +95,10 @@ public class ConnectedProperties {
 
    private boolean isValidVerticalHorizontal(String str) {
       if (this.tiles == null) {
-         Config.warn("No tiles defined for vertical+horizontal: " + str);
+         RenderLog.warn("No tiles defined for vertical+horizontal: " + str);
          return false;
       } else if (this.tiles.length != 7) {
-         Config.warn("Invalid tiles, must be exactly 7: " + str);
+         RenderLog.warn("Invalid tiles, must be exactly 7: " + str);
          return false;
       } else {
          return true;
@@ -110,12 +111,12 @@ public class ConnectedProperties {
       }
 
       if (this.tiles.length < 17) {
-         Config.warn("Invalid tiles, must be at least 17: " + str);
+         RenderLog.warn("Invalid tiles, must be at least 17: " + str);
          return false;
       } else if (this.layer != null && this.layer != EnumWorldBlockLayer.SOLID) {
          return true;
       } else {
-         Config.warn("Invalid overlay layer: " + this.layer);
+         RenderLog.warn("Invalid overlay layer: " + this.layer);
          return false;
       }
    }
@@ -125,18 +126,18 @@ public class ConnectedProperties {
          return null;
       } else {
          ArrayList list = new ArrayList();
-         String[] strings = Config.tokenize(str, " ,");
+         String[] strings = PackValues.tokenize(str, " ,");
 
          for (int i = 0; i < strings.length; i++) {
             String str2 = strings[i];
             if (str2.contains("-")) {
-               String[] strings2 = Config.tokenize(str2, "-");
+               String[] strings2 = PackValues.tokenize(str2, "-");
                if (strings2.length == 2) {
-                  int n = Config.parseInt(strings2[0], -1);
-                  int n2 = Config.parseInt(strings2[1], -1);
+                  int n = PackValues.parseInt(strings2[0], -1);
+                  int n2 = PackValues.parseInt(strings2[1], -1);
                   if (n >= 0 && n2 >= 0) {
                      if (n > n2) {
-                        Config.warn("Invalid interval: " + str2 + ", when parsing: " + str);
+                        RenderLog.warn("Invalid interval: " + str2 + ", when parsing: " + str);
                         continue;
                      }
 
@@ -181,7 +182,7 @@ public class ConnectedProperties {
       }
 
       if (this.tiles.length < 47) {
-         Config.warn("Invalid tiles, must be at least 47: " + str);
+         RenderLog.warn("Invalid tiles, must be at least 47: " + str);
          return false;
       } else {
          return true;
@@ -190,10 +191,10 @@ public class ConnectedProperties {
 
    public boolean isValid(String str) {
       if (this.name == null || this.name.length() <= 0) {
-         Config.warn("No name found: " + str);
+         RenderLog.warn("No name found: " + str);
          return false;
       } else if (this.basePath == null) {
-         Config.warn("No base path found: " + str);
+         RenderLog.warn("No base path found: " + str);
          return false;
       } else {
          if (this.matchBlocks == null) {
@@ -205,10 +206,10 @@ public class ConnectedProperties {
          }
 
          if (this.matchBlocks == null && this.matchTiles == null) {
-            Config.warn("No matchBlocks or matchTiles specified: " + str);
+            RenderLog.warn("No matchBlocks or matchTiles specified: " + str);
             return false;
          } else if (this.method == 0) {
-            Config.warn("No method: " + str);
+            RenderLog.warn("No method: " + str);
             return false;
          } else if (this.tiles != null && this.tiles.length > 0) {
             if (this.connect == 0) {
@@ -216,16 +217,16 @@ public class ConnectedProperties {
             }
 
             if (this.connect == 128) {
-               Config.warn("Invalid connect in: " + str);
+               RenderLog.warn("Invalid connect in: " + str);
                return false;
             } else if (this.renderPass > 0) {
-               Config.warn("Render pass not supported: " + this.renderPass);
+               RenderLog.warn("Render pass not supported: " + this.renderPass);
                return false;
             } else if ((this.faces & 128) != 0) {
-               Config.warn("Invalid faces in: " + str);
+               RenderLog.warn("Invalid faces in: " + str);
                return false;
             } else if ((this.symmetry & 128) != 0) {
-               Config.warn("Invalid symmetry in: " + str);
+               RenderLog.warn("Invalid symmetry in: " + str);
                return false;
             } else {
                switch (this.method) {
@@ -260,12 +261,12 @@ public class ConnectedProperties {
                   case 15:
                      return this.isValidOverlayCtm(str);
                   default:
-                     Config.warn("Unknown method: " + str);
+                     RenderLog.warn("Unknown method: " + str);
                      return false;
                }
             }
          } else {
-            Config.warn("No tiles specified: " + str);
+            RenderLog.warn("No tiles specified: " + str);
             return false;
          }
       }
@@ -277,7 +278,7 @@ public class ConnectedProperties {
       } else if (this.layer != null && this.layer != EnumWorldBlockLayer.SOLID) {
          return true;
       } else {
-         Config.warn("Invalid overlay layer: " + this.layer);
+         RenderLog.warn("Invalid overlay layer: " + this.layer);
          return false;
       }
    }
@@ -307,7 +308,7 @@ public class ConnectedProperties {
          } else if (str.equals("all")) {
             return 6;
          } else {
-            Config.warn("Unknown symmetry: " + str);
+            RenderLog.warn("Unknown symmetry: " + str);
             return 1;
          }
       }
@@ -330,7 +331,7 @@ public class ConnectedProperties {
          if (n == length) {
             return null;
          } else {
-            int n2 = Config.parseInt(this.name.substring(length, n), -1);
+            int n2 = PackValues.parseInt(this.name.substring(length, n), -1);
             return n2 < 0 ? null : new int[]{n2};
          }
       }
@@ -355,17 +356,17 @@ public class ConnectedProperties {
       } else if (str.equals("all")) {
          return 63;
       } else {
-         Config.warn("Unknown face: " + str);
+         RenderLog.warn("Unknown face: " + str);
          return 128;
       }
    }
 
    private boolean isValidFixed(String str) {
       if (this.tiles == null) {
-         Config.warn("Tiles not defined: " + str);
+         RenderLog.warn("Tiles not defined: " + str);
          return false;
       } else if (this.tiles.length != 1) {
-         Config.warn("Number of tiles should be 1 for method: fixed.");
+         RenderLog.warn("Number of tiles should be 1 for method: fixed.");
          return false;
       } else {
          return true;
@@ -378,7 +379,7 @@ public class ConnectedProperties {
       } else if (this.layer != null && this.layer != EnumWorldBlockLayer.SOLID) {
          return true;
       } else {
-         Config.warn("Invalid overlay layer: " + this.layer);
+         RenderLog.warn("Invalid overlay layer: " + this.layer);
          return false;
       }
    }
@@ -441,7 +442,7 @@ public class ConnectedProperties {
       }
 
       if (this.tiles.length < 5) {
-         Config.warn("Invalid tiles, must be at least 5: " + str);
+         RenderLog.warn("Invalid tiles, must be at least 5: " + str);
          return false;
       } else {
          return true;
@@ -484,7 +485,7 @@ public class ConnectedProperties {
          } else if (str.equals("overlay_ctm")) {
             return 15;
          } else {
-            Config.warn("Unknown method: " + str);
+            RenderLog.warn("Unknown method: " + str);
             return 0;
          }
       }
@@ -502,7 +503,7 @@ public class ConnectedProperties {
       }
 
       if (this.tiles.length != 4) {
-         Config.warn("Invalid tiles, must be exactly 4: " + str);
+         RenderLog.warn("Invalid tiles, must be exactly 4: " + str);
          return false;
       } else {
          return true;
@@ -531,14 +532,14 @@ public class ConnectedProperties {
       if (this.tiles != null && this.tiles.length > 0) {
          if (this.weights != null) {
             if (this.weights.length > this.tiles.length) {
-               Config.warn("More weights defined than tiles, trimming weights: " + str);
+               RenderLog.warn("More weights defined than tiles, trimming weights: " + str);
                int[] ints = new int[this.tiles.length];
                System.arraycopy(this.weights, 0, ints, 0, ints.length);
                this.weights = ints;
             }
 
             if (this.weights.length < this.tiles.length) {
-               Config.warn("Less weights defined than tiles, expanding weights: " + str);
+               RenderLog.warn("Less weights defined than tiles, expanding weights: " + str);
                int[] ints2 = new int[this.tiles.length];
                System.arraycopy(this.weights, 0, ints2, 0, this.weights.length);
                int average = MathUtils.getAverage(this.weights);
@@ -560,7 +561,7 @@ public class ConnectedProperties {
 
             this.sumAllWeights = n;
             if (this.sumAllWeights <= 0) {
-               Config.warn("Invalid sum of all weights: " + n);
+               RenderLog.warn("Invalid sum of all weights: " + n);
                this.sumAllWeights = 1;
             }
          }
@@ -568,11 +569,11 @@ public class ConnectedProperties {
          if (this.randomLoops >= 0 && this.randomLoops <= 9) {
             return true;
          } else {
-            Config.warn("Invalid randomLoops: " + this.randomLoops);
+            RenderLog.warn("Invalid randomLoops: " + this.randomLoops);
             return false;
          }
       } else {
-         Config.warn("Tiles not defined: " + str);
+         RenderLog.warn("Tiles not defined: " + str);
          return false;
       }
    }
@@ -589,7 +590,7 @@ public class ConnectedProperties {
          } else if (str.equals("material")) {
             return 3;
          } else {
-            Config.warn("Unknown connect: " + str);
+            RenderLog.warn("Unknown connect: " + str);
             return 128;
          }
       }
@@ -644,16 +645,16 @@ public class ConnectedProperties {
                   String property = properties.getProperty(str);
                   if (property != null) {
                      property = property.trim();
-                     int n = Config.parseInt(str3, -1);
+                     int n = PackValues.parseInt(str3, -1);
                      if (n >= 0 && n <= 46) {
-                        int n2 = Config.parseInt(property, -1);
+                        int n2 = PackValues.parseInt(property, -1);
                         if (n2 >= 0 && n2 < this.tiles.length) {
                            map.put(n, n2);
                         } else {
-                           Config.warn("Invalid CTM tile index: " + property);
+                           RenderLog.warn("Invalid CTM tile index: " + property);
                         }
                      } else {
-                        Config.warn("Invalid CTM index: " + str3);
+                        RenderLog.warn("Invalid CTM index: " + str3);
                      }
                   }
                }
@@ -679,10 +680,10 @@ public class ConnectedProperties {
 
    private boolean isValidVertical(String str) {
       if (this.tiles == null) {
-         Config.warn("No tiles defined for vertical: " + str);
+         RenderLog.warn("No tiles defined for vertical: " + str);
          return false;
       } else if (this.tiles.length != 4) {
-         Config.warn("Invalid tiles, must be exactly 4: " + str);
+         RenderLog.warn("Invalid tiles, must be exactly 4: " + str);
          return false;
       } else {
          return true;
@@ -698,7 +699,7 @@ public class ConnectedProperties {
       if (str == null) {
          return null;
       } else {
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
 
          for (int i = 0; i < strings.length; i++) {
             String str2 = strings[i];
@@ -732,23 +733,23 @@ public class ConnectedProperties {
       } else if (this.layer != null && this.layer != EnumWorldBlockLayer.SOLID) {
          return true;
       } else {
-         Config.warn("Invalid overlay layer: " + this.layer);
+         RenderLog.warn("Invalid overlay layer: " + this.layer);
          return false;
       }
    }
 
    private boolean isValidRepeat(String str) {
       if (this.tiles == null) {
-         Config.warn("Tiles not defined: " + str);
+         RenderLog.warn("Tiles not defined: " + str);
          return false;
       } else if (this.width <= 0) {
-         Config.warn("Invalid width: " + str);
+         RenderLog.warn("Invalid width: " + str);
          return false;
       } else if (this.height <= 0) {
-         Config.warn("Invalid height: " + str);
+         RenderLog.warn("Invalid height: " + str);
          return false;
       } else if (this.tiles.length != this.width * this.height) {
-         Config.warn("Number of tiles does not equal width x height: " + str);
+         RenderLog.warn("Number of tiles does not equal width x height: " + str);
          return false;
       } else {
          return true;
@@ -759,7 +760,7 @@ public class ConnectedProperties {
       if (str == null) {
          return 63;
       } else {
-         String[] strings = Config.tokenize(str, " ,");
+         String[] strings = PackValues.tokenize(str, " ,");
          int n = 0;
 
          for (int i = 0; i < strings.length; i++) {
@@ -815,7 +816,7 @@ public class ConnectedProperties {
 
    @Override
    public String toString() {
-      return "CTM name: " + this.name + ", basePath: " + this.basePath + ", matchBlocks: " + Config.arrayToString3(this.matchBlocks) + ", matchTiles: " + Config.arrayToString3(this.matchTiles);
+      return "CTM name: " + this.name + ", basePath: " + this.basePath + ", matchBlocks: " + PackValues.arrayToString(this.matchBlocks) + ", matchTiles: " + PackValues.arrayToString(this.matchTiles);
    }
 
    public boolean matchesBiome(BiomeGenBase biomeGenBase) {
@@ -824,10 +825,10 @@ public class ConnectedProperties {
 
    private boolean isValidHorizontalVertical(String str) {
       if (this.tiles == null) {
-         Config.warn("No tiles defined for horizontal+vertical: " + str);
+         RenderLog.warn("No tiles defined for horizontal+vertical: " + str);
          return false;
       } else if (this.tiles.length != 7) {
-         Config.warn("Invalid tiles, must be exactly 7: " + str);
+         RenderLog.warn("Invalid tiles, must be exactly 7: " + str);
          return false;
       } else {
          return true;
@@ -840,7 +841,7 @@ public class ConnectedProperties {
       } else if (this.layer != null && this.layer != EnumWorldBlockLayer.SOLID) {
          return true;
       } else {
-         Config.warn("Invalid overlay layer: " + this.layer);
+         RenderLog.warn("Invalid overlay layer: " + this.layer);
          return false;
       }
    }
@@ -851,7 +852,7 @@ public class ConnectedProperties {
       }
 
       if (this.tiles.length != 1) {
-         Config.warn("Invalid tiles, must be exactly 1: " + str);
+         RenderLog.warn("Invalid tiles, must be exactly 1: " + str);
          return false;
       } else {
          return true;

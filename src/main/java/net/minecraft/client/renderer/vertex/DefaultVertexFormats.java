@@ -1,6 +1,6 @@
 package net.minecraft.client.renderer.vertex;
 
-import net.optifine.config.Config;
+import net.optifine.shaders.Shaders;
 import net.optifine.shaders.SVertexFormat;
 
 public class DefaultVertexFormats {
@@ -28,7 +28,7 @@ public class DefaultVertexFormats {
    public static final VertexFormatElement PADDING_1B = new VertexFormatElement(0, VertexFormatElement.EnumType.BYTE, VertexFormatElement.EnumUsage.PADDING, 1);
 
    public static void updateVertexFormats() {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          BLOCK = SVertexFormat.makeDefVertexFormatBlock();
          ITEM = SVertexFormat.makeDefVertexFormatItem();
       } else {

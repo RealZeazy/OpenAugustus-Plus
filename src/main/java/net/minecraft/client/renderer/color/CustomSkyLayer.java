@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer.color;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -15,7 +17,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.RangeListInt;
 import net.optifine.render.Blender;
@@ -52,22 +53,22 @@ public class CustomSkyLayer {
       if (str == null) {
          return floats;
       } else {
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
          if (strings.length != 3) {
-            Config.warn("Invalid axis: " + str);
+            RenderLog.warn("Invalid axis: " + str);
             return floats;
          } else {
             float[] floats2 = new float[3];
 
             for (int i = 0; i < strings.length; i++) {
-               floats2[i] = Config.parseFloat(strings[i], Float.MIN_VALUE);
+               floats2[i] = PackValues.parseFloat(strings[i], Float.MIN_VALUE);
                if (floats2[i] == Float.MIN_VALUE) {
-                  Config.warn("Invalid axis: " + str);
+                  RenderLog.warn("Invalid axis: " + str);
                   return floats;
                }
 
                if (floats2[i] < -1.0F || floats2[i] > 1.0F) {
-                  Config.warn("Invalid axis values: " + str);
+                  RenderLog.warn("Invalid axis values: " + str);
                   return floats;
                }
             }
@@ -76,7 +77,7 @@ public class CustomSkyLayer {
             float f2 = floats2[1];
             float f3 = floats2[2];
             if (f * f + f2 * f2 + f3 * f3 < 1.0E-5F) {
-               Config.warn("Invalid axis values: " + str);
+               RenderLog.warn("Invalid axis values: " + str);
                return floats;
             } else {
                return new float[]{f3, f2, -f};
@@ -115,9 +116,9 @@ public class CustomSkyLayer {
       if (str == null) {
          return f;
       } else {
-         float f2 = Config.parseFloat(str, Float.MIN_VALUE);
+         float f2 = PackValues.parseFloat(str, Float.MIN_VALUE);
          if (f2 == Float.MIN_VALUE) {
-            Config.warn("Invalid value: " + str);
+            RenderLog.warn("Invalid value: " + str);
             return f;
          } else {
             return f2;
@@ -162,12 +163,12 @@ public class CustomSkyLayer {
    private List parseWeatherList(String str) {
       List list = Arrays.asList("clear", "rain", "thunder");
       ArrayList list2 = new ArrayList();
-      String[] strings = Config.tokenize(str, " ");
+      String[] strings = PackValues.tokenize(str, " ");
 
       for (int i = 0; i < strings.length; i++) {
          String str2 = strings[i];
          if (!list.contains(str2)) {
-            Config.warn("Unknown weather: " + str2);
+            RenderLog.warn("Unknown weather: " + str2);
          } else {
             list2.add(str2);
          }
@@ -201,15 +202,15 @@ public class CustomSkyLayer {
       if (str == null) {
          return -1;
       } else {
-         String[] strings = Config.tokenize(str, ":");
+         String[] strings = PackValues.tokenize(str, ":");
          if (strings.length != 2) {
-            Config.warn("Invalid time: " + str);
+            RenderLog.warn("Invalid time: " + str);
             return -1;
          } else {
             String str2 = strings[0];
             String str3 = strings[1];
-            int n = Config.parseInt(str2, -1);
-            int n2 = Config.parseInt(str3, -1);
+            int n = PackValues.parseInt(str2, -1);
+            int n2 = PackValues.parseInt(str3, -1);
             if (n >= 0 && n <= 23 && n2 >= 0 && n2 <= 59) {
                n -= 6;
                if (n < 0) {
@@ -218,7 +219,7 @@ public class CustomSkyLayer {
 
                return n * 1000 + (int)((double)n2 / 60.0 * 1000.0);
             } else {
-               Config.warn("Invalid time: " + str);
+               RenderLog.warn("Invalid time: " + str);
                return -1;
             }
          }
@@ -230,7 +231,7 @@ public class CustomSkyLayer {
       float weatherBrightness = this.getWeatherBrightness(f2, f3);
       float fadeBrightness = this.getFadeBrightness(n);
       float f4 = positionBrightness * weatherBrightness * fadeBrightness;
-      f4 = Config.limit3(f4, 0.0F, 1.0F);
+      f4 = PackValues.clamp(f4, 0.0F, 1.0F);
       if (f4 >= 1.0E-4F) {
          GlStateManager.bindTexture(this.textureId);
          Blender.setupBlend(this.blend, f4);
@@ -317,7 +318,7 @@ public class CustomSkyLayer {
       } else if (str.toLowerCase().equals("false")) {
          return false;
       } else {
-         Config.warn("Unknown boolean: " + str);
+         RenderLog.warn("Unknown boolean: " + str);
          return flag;
       }
    }
@@ -375,7 +376,7 @@ public class CustomSkyLayer {
 
    public boolean isValid(String str) {
       if (this.source == null) {
-         Config.warn("No source texture: " + str);
+         RenderLog.warn("No source texture: " + str);
          return false;
       } else {
          this.source = TextureUtils.fixResourcePath(this.source, TextureUtils.getBasePath(str));
@@ -390,19 +391,19 @@ public class CustomSkyLayer {
 
             int n5 = n + this.normalizeTime(this.startFadeOut - this.endFadeIn) + this.normalizeTime(this.endFadeOut - this.startFadeOut) + this.normalizeTime(this.startFadeIn - this.endFadeOut);
             if (n5 != 24000) {
-               Config.warn("Invalid fadeIn/fadeOut times, sum is not 24h: " + n5);
+               RenderLog.warn("Invalid fadeIn/fadeOut times, sum is not 24h: " + n5);
                return false;
             } else if (this.speed < 0.0F) {
-               Config.warn("Invalid speed: " + this.speed);
+               RenderLog.warn("Invalid speed: " + this.speed);
                return false;
             } else if (this.daysLoop <= 0) {
-               Config.warn("Invalid daysLoop: " + this.daysLoop);
+               RenderLog.warn("Invalid daysLoop: " + this.daysLoop);
                return false;
             } else {
                return true;
             }
          } else {
-            Config.warn("Invalid times, required are: startFadeIn, endFadeIn and endFadeOut.");
+            RenderLog.warn("Invalid times, required are: startFadeIn, endFadeIn and endFadeOut.");
             return false;
          }
       }

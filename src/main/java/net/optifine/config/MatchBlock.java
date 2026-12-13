@@ -1,5 +1,6 @@
 package net.optifine.config;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.block.state.BlockStateBase;
 
 public class MatchBlock {
@@ -25,7 +26,7 @@ public class MatchBlock {
             }
          }
 
-         this.metadatas = Config.addIntToArray(this.metadatas, n);
+         this.metadatas = PackValues.addIntToArray(this.metadatas, n);
       }
    }
 
@@ -43,7 +44,7 @@ public class MatchBlock {
 
    @Override
    public String toString() {
-      return "" + this.blockId + ":" + Config.arrayToString(this.metadatas);
+      return "" + this.blockId + ":" + PackValues.arrayToString(this.metadatas);
    }
 
    public MatchBlock(int n, int[] ints) {

@@ -7,7 +7,8 @@ import net.augustus.render.RenderPassTask;
 import net.augustus.utils.ChatUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
-import net.optifine.config.Config;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.settings.VideoSettings;
 import net.optifine.shaders.Shaders;
 
 public final class BlurShadowManager {
@@ -60,7 +61,7 @@ public final class BlurShadowManager {
    }
 
    public static boolean isShadersCompatible() {
-      return !Config.isFastRender() && !Config.isAntialiasing() && !Config.isAnisotropicFiltering();
+      return !VideoSettings.current().ofFastRender && !RenderDevice.isAntialiasing() && !VideoSettings.isAnisotropicFiltering();
    }
 
    public static void submitRenderTask(boolean flag, RenderPassTask renderPassTask) {

@@ -1,13 +1,15 @@
 package net.minecraft.client.gui;
 
 import java.io.IOException;
-import net.augustus.modules.Module;
 import net.augustus.Augustus;
 import net.augustus.events.listeners.GuiScaleListener;
+import net.augustus.modules.Module;
+import net.minecraft.client.ClientRuntime;
+import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 import net.optifine.gui.GuiAnimationSettingsOF;
 import net.optifine.gui.GuiDetailSettingsOF;
 import net.optifine.gui.GuiOptionButtonOF;
@@ -128,23 +130,23 @@ public class GuiVideoSettings extends GuiScreen {
          }
 
          if (button.id == 231) {
-            if (Config.isAntialiasing() || Config.isAntialiasingConfigured()) {
-               Config.showGuiMessage(Lang.get("of.message.shaders.aa1"), Lang.get("of.message.shaders.aa2"));
+            if (RenderDevice.isAntialiasing() || RenderDevice.isAntialiasingConfigured()) {
+               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.aa1"), Lang.get("of.message.shaders.aa2"));
                return;
             }
 
-            if (Config.isAnisotropicFiltering()) {
-               Config.showGuiMessage(Lang.get("of.message.shaders.af1"), Lang.get("of.message.shaders.af2"));
+            if (VideoSettings.isAnisotropicFiltering()) {
+               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.af1"), Lang.get("of.message.shaders.af2"));
                return;
             }
 
-            if (Config.isFastRender()) {
-               Config.showGuiMessage(Lang.get("of.message.shaders.fr1"), Lang.get("of.message.shaders.fr2"));
+            if (VideoSettings.current().ofFastRender) {
+               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.fr1"), Lang.get("of.message.shaders.fr2"));
                return;
             }
 
-            if (Config.getGameSettings().anaglyph) {
-               Config.showGuiMessage(Lang.get("of.message.shaders.an1"), Lang.get("of.message.shaders.an2"));
+            if (VideoSettings.current().anaglyph) {
+               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.an1"), Lang.get("of.message.shaders.an2"));
                return;
             }
 

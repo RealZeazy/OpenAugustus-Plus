@@ -1,30 +1,26 @@
 package net.minecraft.client.renderer.entity;
 
+import java.util.List;
 import java.util.concurrent.Callable;
+import net.augustus.Augustus;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventItemGlint;
+import net.augustus.events.listeners.ItemGlintListener;
+import net.augustus.settings.options.BlurItemOption;
+import net.augustus.settings.options.CustomGlintFakeEnchantOption;
+import net.augustus.settings.options.ShadowItemOption;
+import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ItemModelListCache;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirt;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockFlower;
 import net.minecraft.block.BlockWall;
-import net.minecraft.client.renderer.ItemMeshDefinition;
-import net.minecraft.item.ItemFishFood;
-import net.minecraft.item.ItemPotion;
-import net.augustus.utils.render.ShaderRenderPass;
-import java.util.List;
-import net.augustus.ClientManagers;
-import net.augustus.events.EventItemGlint;
-import net.augustus.settings.options.CustomGlintFakeEnchantOption;
-import net.augustus.settings.options.ShadowItemOption;
-import net.augustus.settings.options.BlurItemOption;
-import net.augustus.utils.render.BlurShadowManager;
-import net.augustus.utils.render.ItemModelListCache;
-import net.minecraft.client.renderer.texture.SmartAnimations;
-import net.augustus.Augustus;
-import net.augustus.events.listeners.ItemGlintListener;
-import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.ItemMeshDefinition;
 import net.minecraft.client.renderer.ItemModelMesher;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -32,6 +28,8 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ItemTransformVec3f;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.texture.TextureUtil;
@@ -39,9 +37,11 @@ import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
+import net.minecraft.client.resources.model.CustomItems;
 import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.entity.EntityLivingBase;
@@ -51,6 +51,8 @@ import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemFishFood;
+import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
@@ -61,9 +63,6 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3i;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.minecraft.client.resources.model.CustomItems;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;
 import org.lwjgl.Sys;
@@ -172,7 +171,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    /** The colour a quad with this tint index gets from the item stack. */
    private static int tintColor(ItemStack stack, int tintIndex) {
       int color = stack.getItem().getColorFromItemStack(stack, tintIndex);
-      if (Config.isCustomColors()) {
+      if (VideoSettings.current().ofCustomColors) {
          color = CustomColors.getColorFromItemStack(stack, tintIndex, color);
       }
 
@@ -198,7 +197,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    }
 
    private void renderEffect(IBakedModel bakedModel, ItemStack stack) {
-      if ((!Config.isCustomItems() || CustomItems.isUseGlint()) && (!Config.isShaderPackLoaded() || !Shaders.isShadowPass)) {
+      if ((!VideoSettings.current().ofCustomItems || CustomItems.isUseGlint()) && (!Shaders.shaderPackLoaded || !Shaders.isShadowPass)) {
          EventItemGlint event = ItemGlintListener.onItemGlint(stack, -8372020, 1.0);
          GlStateManager.depthMask(false);
          GlStateManager.depthFunc(514);
@@ -206,7 +205,7 @@ public class RenderItem implements IResourceManagerReloadListener {
          GlStateManager.blendFunc(768, 1);
          GL11.glDisable(3008);
          this.textureManager.bindTexture(RES_ITEM_GLINT);
-         if (Config.isShaderPackLoaded() && !this.renderItemGui) {
+         if (Shaders.shaderPackLoaded && !this.renderItemGui) {
             ShadersRender.renderEnchantedGlintBegin();
          }
 
@@ -218,7 +217,7 @@ public class RenderItem implements IResourceManagerReloadListener {
          GlStateManager.depthFunc(515);
          GlStateManager.depthMask(true);
          this.textureManager.bindTexture(TextureMap.locationBlocksTexture);
-         if (Config.isShaderPackLoaded() && !this.renderItemGui) {
+         if (Shaders.shaderPackLoaded && !this.renderItemGui) {
             ShadersRender.renderEnchantedGlintEnd();
          }
 
@@ -379,13 +378,13 @@ public class RenderItem implements IResourceManagerReloadListener {
       Tessellator instance = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance.getWorldRenderer();
       boolean isBound = Minecraft.getMinecraft().getTextureMapBlocks().isBound();
-      boolean flag = Config.isMultiTexture() && isBound;
+      boolean flag = VideoSettings.isMultiTexture() && isBound;
       // A model always produces the same vertices for the same colours: replay them from a display list instead of re-tessellating.
       ItemModelListCache.Entry cached = null;
       int compileList = 0;
       long now = 0L;
       long cacheKey = ItemModelListCache.NO_KEY;
-      if (!flag && !this.renderModelEmissive && !Config.isShaderPackLoaded()) {
+      if (!flag && !this.renderModelEmissive && !Shaders.shaderPackLoaded) {
          cached = this.modelListCache.get(bakedModel);
          if (!cached.empty) {
             cacheKey = modelListKey(cached, n, stack);
@@ -487,7 +486,7 @@ public class RenderItem implements IResourceManagerReloadListener {
             TileEntityItemStackRenderer.instance.renderByItem(stack);
          } else {
             GlStateManager.translate(-0.5F, -0.5F, -0.5F);
-            if (Config.isCustomItems()) {
+            if (VideoSettings.current().ofCustomItems) {
                bakedModel = CustomItems.getCustomItemModel(stack, bakedModel, this.modelLocation, false);
             }
 
@@ -514,7 +513,7 @@ public class RenderItem implements IResourceManagerReloadListener {
                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
             }
 
-            if (!stack.hasEffect() || Config.isCustomItems() && CustomItems.renderCustomEffect(this, stack, bakedModel)) {
+            if (!stack.hasEffect() || VideoSettings.current().ofCustomItems && CustomItems.renderCustomEffect(this, stack, bakedModel)) {
                if (Augustus.getInstance().getModuleManager().customGlint.isToggled()) {
                   Item item = stack.getItem();
                   if (CustomGlintFakeEnchantOption.SWORDS.isSelected() && item instanceof ItemSword) {
@@ -601,7 +600,7 @@ public class RenderItem implements IResourceManagerReloadListener {
             int n5 = 255 - n4;
             int n6 = n4;
             int n7 = 0;
-            if (Config.isCustomColors()) {
+            if (VideoSettings.current().ofCustomColors) {
                int durabilityColor = CustomColors.getDurabilityColor(n4);
                if (durabilityColor >= 0) {
                   n5 = durabilityColor >> 16 & 0xFF;
@@ -1142,7 +1141,6 @@ public class RenderItem implements IResourceManagerReloadListener {
          this.renderItemModelTransform(stack, this.itemModelMesher.getItemModel(stack), transformType);
       }
    }
-
 
    public static class ValueCallable implements Callable {
       public final ItemStack itemStack;

@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBlaze;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.entity.RenderBlaze;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.monster.EntityBlaze;
-import net.optifine.config.Config;
 
 public class ModelAdapterBlaze extends ModelAdapter {
 
@@ -34,7 +34,7 @@ public class ModelAdapterBlaze extends ModelAdapter {
                return null;
             } else {
                ModelRenderer[] blazeSticks = modelBlaze.blazeSticks;
-               int n = Config.parseInt(str.substring(str2.length()), -1);
+               int n = PackValues.parseInt(str.substring(str2.length()), -1);
                n--;
                return n >= 0 && n < blazeSticks.length ? blazeSticks[n] : null;
             }

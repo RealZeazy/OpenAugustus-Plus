@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelGuardian;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.entity.RenderGuardian;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.monster.EntityGuardian;
-import net.optifine.config.Config;
 
 public class ModelAdapterGuardian extends ModelAdapter {
 
@@ -66,7 +66,7 @@ public class ModelAdapterGuardian extends ModelAdapter {
             String str2 = "spine";
             if (str.startsWith(str2)) {
                ModelRenderer[] guardianSpines = modelGuardian.guardianSpines;
-               int n = Config.parseInt(str.substring(str2.length()), -1);
+               int n = PackValues.parseInt(str.substring(str2.length()), -1);
                n--;
                return n >= 0 && n < guardianSpines.length ? guardianSpines[n] : null;
             } else {
@@ -75,7 +75,7 @@ public class ModelAdapterGuardian extends ModelAdapter {
                   return null;
                } else {
                   ModelRenderer[] guardianTail = modelGuardian.guardianTail;
-                  int n2 = Config.parseInt(str.substring(str4.length()), -1);
+                  int n2 = PackValues.parseInt(str.substring(str4.length()), -1);
                   n2--;
                   return n2 >= 0 && n2 < guardianTail.length ? guardianTail[n2] : null;
                }

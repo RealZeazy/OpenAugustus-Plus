@@ -5,14 +5,14 @@ import java.util.Map;
 import net.augustus.utils.MutableReference;
 import net.minecraft.client.renderer.chunk.IRenderChunkFactory;
 import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.renderer.vertex.VboRegion;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
-import net.minecraft.client.renderer.vertex.VboRegion;
 
 public class ViewFrustum {
    public final RenderGlobal renderGlobal;
@@ -58,7 +58,7 @@ public class ViewFrustum {
 
    public ViewFrustum(World world2, int n, RenderGlobal renderGlobal2, IRenderChunkFactory renderChunkFactory) {
       this.renderGlobal = renderGlobal2;
-      this.regions = renderGlobal2 != null && Config.isRenderRegions() && OpenGlHelper.useVbo();
+      this.regions = renderGlobal2 != null && VideoSettings.current().ofRenderRegions && OpenGlHelper.useVbo();
       this.world = world2;
       this.setCountChunksXYZ(n);
       this.createRenderChunks(renderChunkFactory);

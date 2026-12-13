@@ -3,19 +3,21 @@ package net.optifine.gui;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import net.optifine.shaders.gui.GuiButtonShaderOption;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 import net.optifine.shaders.config.ShaderOption;
+import net.optifine.shaders.gui.GuiButtonShaderOption;
 import net.optifine.util.StrUtils;
 
 public class TooltipProviderShaderOptions extends TooltipProviderOptions {
 
    private String[] makeTooltipLines(int n, List list) {
-      FontRenderer fontRendererObj = Config.getMc().fontRendererObj;
+      FontRenderer fontRendererObj = Minecraft.getMinecraft().fontRendererObj;
       ArrayList list2 = new ArrayList();
 
       for (int i = 0; i < list.size(); i++) {
@@ -41,8 +43,8 @@ public class TooltipProviderShaderOptions extends TooltipProviderOptions {
 
    private String[] makeTooltipLines2(ShaderOption shaderOption, int n) {
       String nameText = shaderOption.getNameText();
-      String[] strings = this.splitDescription(Config.normalize(shaderOption.getDescriptionText()).trim());
-      GameSettings gameSettings = Config.getGameSettings();
+      String[] strings = this.splitDescription(PackValues.normalize(shaderOption.getDescriptionText()).trim());
+      GameSettings gameSettings = VideoSettings.current();
       String str2 = null;
       if (!nameText.equals(shaderOption.getName()) && gameSettings.advancedItemTooltips) {
          str2 = "§8" + Lang.get("of.general.id") + ": " + shaderOption.getName();
@@ -50,7 +52,7 @@ public class TooltipProviderShaderOptions extends TooltipProviderOptions {
 
       String str3 = null;
       if (shaderOption.getPaths() != null && gameSettings.advancedItemTooltips) {
-         str3 = "§8" + Lang.get("of.general.from") + ": " + Config.arrayToString3(shaderOption.getPaths());
+         str3 = "§8" + Lang.get("of.general.from") + ": " + PackValues.arrayToString(shaderOption.getPaths());
       }
 
       String str4 = null;

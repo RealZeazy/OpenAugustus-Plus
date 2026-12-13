@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
 import net.optifine.shaders.Program;
 import net.optifine.shaders.Shaders;
 
@@ -35,7 +34,7 @@ public class EntityPickupFX extends EntityFX {
    @Override
    public void renderParticle(WorldRenderer worldRenderer, Entity entity, float f, float f2, float f3, float f4, float f5, float f6) {
       Program program = null;
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          program = Shaders.activeProgram;
          Shaders.nextEntity(this.itemEntity);
       }
@@ -60,7 +59,7 @@ public class EntityPickupFX extends EntityFX {
       d5 -= interpPosY;
       d6 -= interpPosZ;
       this.renderManager.renderEntityWithPosYaw(this.itemEntity, (double)((float)d4), (double)((float)d5), (double)((float)d6), this.itemEntity.rotationYaw, f);
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.setEntityId((Entity)null);
          Shaders.useProgram(program);
       }

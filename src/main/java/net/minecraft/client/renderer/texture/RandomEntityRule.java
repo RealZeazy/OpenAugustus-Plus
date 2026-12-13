@@ -1,5 +1,8 @@
 package net.minecraft.client.renderer.texture;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.Minecraft;
 import java.util.Properties;
 import net.optifine.config.VillagerProfession;
 import net.optifine.config.Matches;
@@ -14,7 +17,6 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.NbtTagValue;
 import net.optifine.config.RangeInt;
@@ -109,7 +111,7 @@ public class RandomEntityRule {
                   return false;
                }
 
-               if (!Config.equalsOne2(entityWolf.getCollarColor(), this.collarColors)) {
+               if (!PackValues.equalsOne(entityWolf.getCollarColor(), this.collarColors)) {
                   return false;
                }
             }
@@ -125,7 +127,7 @@ public class RandomEntityRule {
          }
 
          if (this.moonPhases != null) {
-            WorldClient theWorld = Config.getMc().theWorld;
+            WorldClient theWorld = Minecraft.getMinecraft().theWorld;
             if (theWorld != null) {
                int moonPhase = theWorld.getMoonPhase();
                if (!this.moonPhases.isInRange(moonPhase)) {
@@ -135,7 +137,7 @@ public class RandomEntityRule {
          }
 
          if (this.dayTimes != null) {
-            WorldClient theWorld2 = Config.getMc().theWorld;
+            WorldClient theWorld2 = Minecraft.getMinecraft().theWorld;
             if (theWorld2 != null) {
                int worldTime = (int)theWorld2.getWorldInfo().getWorldTime();
                if (!this.dayTimes.isInRange(worldTime)) {
@@ -145,7 +147,7 @@ public class RandomEntityRule {
          }
 
          if (this.weatherList != null) {
-            WorldClient theWorld3 = Config.getMc().theWorld;
+            WorldClient theWorld3 = Minecraft.getMinecraft().theWorld;
             if (theWorld3 != null) {
                Weather weather = Weather.getWeather(theWorld3, 0.0F);
                if (!ArrayUtils.contains(this.weatherList, weather)) {
@@ -159,12 +161,12 @@ public class RandomEntityRule {
    }
 
    public boolean isValid(String str) {
-      return isValid(str, Config.getResourceManager());
+      return isValid(str, Minecraft.getMinecraft().getResourceManager());
    }
 
    boolean isValid(String str, IResourceManager resources) {
       if (this.textures == null || this.textures.length == 0) {
-         Config.warn("Invalid skins for rule: " + this.index);
+         RenderLog.warn("Invalid skins for rule: " + this.index);
          return false;
       } else if (this.resourceLocations != null) {
          return true;
@@ -173,7 +175,7 @@ public class RandomEntityRule {
          boolean flag = this.pathProps.startsWith("mcpatcher/mob/");
          ResourceLocation locationRandom = RandomEntities.getLocationRandom(this.baseResLoc, flag);
          if (locationRandom == null) {
-            Config.warn("Invalid path: " + this.baseResLoc.getResourcePath());
+            RenderLog.warn("Invalid path: " + this.baseResLoc.getResourcePath());
             return false;
          } else {
             for (int i = 0; i < this.resourceLocations.length; i++) {
@@ -183,12 +185,12 @@ public class RandomEntityRule {
                } else {
                   ResourceLocation locationIndexed = RandomEntities.getLocationIndexed(locationRandom, n);
                   if (locationIndexed == null) {
-                     Config.warn("Invalid path: " + this.baseResLoc.getResourcePath());
+                     RenderLog.warn("Invalid path: " + this.baseResLoc.getResourcePath());
                      return false;
                   }
 
                   if (!PackIndex.contains(resources, locationIndexed)) {
-                     Config.warn("Texture not found: " + locationIndexed.getResourcePath());
+                     RenderLog.warn("Texture not found: " + locationIndexed.getResourcePath());
                      return false;
                   }
 
@@ -198,14 +200,14 @@ public class RandomEntityRule {
 
             if (this.weights != null) {
                if (this.weights.length > this.resourceLocations.length) {
-                  Config.warn("More weights defined than skins, trimming weights: " + str);
+                  RenderLog.warn("More weights defined than skins, trimming weights: " + str);
                   int[] ints = new int[this.resourceLocations.length];
                   System.arraycopy(this.weights, 0, ints, 0, ints.length);
                   this.weights = ints;
                }
 
                if (this.weights.length < this.resourceLocations.length) {
-                  Config.warn("Less weights defined than skins, expanding weights: " + str);
+                  RenderLog.warn("Less weights defined than skins, expanding weights: " + str);
                   int[] ints2 = new int[this.resourceLocations.length];
                   System.arraycopy(this.weights, 0, ints2, 0, this.weights.length);
                   int average = MathUtils.getAverage(this.weights);
@@ -222,12 +224,12 @@ public class RandomEntityRule {
 
                for (int k = 0; k < this.weights.length; k++) {
                   if (this.weights[k] < 0) {
-                     Config.warn("Invalid weight: " + this.weights[k]);
+                     RenderLog.warn("Invalid weight: " + this.weights[k]);
                      return false;
                   }
 
                   if (Integer.MAX_VALUE - n2 < this.weights[k]) {
-                     Config.warn("Weight overflow: " + str);
+                     RenderLog.warn("Weight overflow: " + str);
                      return false;
                   }
                   n2 += this.weights[k];
@@ -236,16 +238,16 @@ public class RandomEntityRule {
 
                this.sumAllWeights = n2;
                if (this.sumAllWeights <= 0) {
-                  Config.warn("Invalid sum of all weights: " + n2);
+                  RenderLog.warn("Invalid sum of all weights: " + n2);
                   this.sumAllWeights = 1;
                }
             }
 
             if (this.professions == ConnectedParser.PROFESSIONS_INVALID) {
-               Config.warn("Invalid professions or careers: " + str);
+               RenderLog.warn("Invalid professions or careers: " + str);
                return false;
             } else if (this.collarColors == ConnectedParser.DYE_COLORS_INVALID) {
-               Config.warn("Invalid collar colors: " + str);
+               RenderLog.warn("Invalid collar colors: " + str);
                return false;
             } else {
                return true;
@@ -284,24 +286,24 @@ public class RandomEntityRule {
       } else {
          int n2 = 0;
          if (property != null) {
-            n2 = Config.parseInt(property, -1);
+            n2 = PackValues.parseInt(property, -1);
             if (n2 < 0) {
-               Config.warn("Invalid minHeight: " + property);
+               RenderLog.warn("Invalid minHeight: " + property);
                return null;
             }
          }
 
          int n3 = 256;
          if (property2 != null) {
-            n3 = Config.parseInt(property2, -1);
+            n3 = PackValues.parseInt(property2, -1);
             if (n3 < 0) {
-               Config.warn("Invalid maxHeight: " + property2);
+               RenderLog.warn("Invalid maxHeight: " + property2);
                return null;
             }
          }
 
          if (n3 < 0) {
-            Config.warn("Invalid minHeight, maxHeight: " + property + ", " + property2);
+            RenderLog.warn("Invalid minHeight, maxHeight: " + property + ", " + property2);
             return null;
          } else {
             RangeListInt rangeListInt = new RangeListInt();

@@ -1,9 +1,9 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.resources.PackValues;
 import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.StrUtils;
 
@@ -64,12 +64,12 @@ public class ShaderOptionVariable extends ShaderOption {
          if (str2.isEmpty()) {
             return strings;
          } else {
-            String[] strings2 = Config.tokenize(str2, " ");
+            String[] strings2 = PackValues.tokenize(str2, " ");
             if (strings2.length == 0) {
                return strings;
             } else {
                if (!Arrays.asList(strings2).contains(str)) {
-                  strings2 = (String[])Config.addObjectToArray(strings2, str, 0);
+                  strings2 = (String[])PackValues.addObjectToArray(strings2, str, 0);
                }
 
                return strings2;

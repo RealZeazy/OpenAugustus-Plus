@@ -21,7 +21,6 @@ import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -55,7 +54,7 @@ public class PathFinderCommand extends Command implements RenderListener, Update
          GL11.glEnable(2848);
          GlStateManager.disableDepth();
          GlStateManager.disableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.disableTexture2D();
          }
 
@@ -81,7 +80,7 @@ public class PathFinderCommand extends Command implements RenderListener, Update
          GlStateManager.depthMask(true);
          GlStateManager.enableCull();
          GlStateManager.enableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.enableTexture2D();
          }
 

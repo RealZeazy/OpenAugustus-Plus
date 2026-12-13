@@ -1,7 +1,7 @@
 package net.optifine.render;
 
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.GlStateManager;
-import net.optifine.config.Config;
 
 public class Blender {
    public static final int BLEND_ALPHA = 0;
@@ -105,7 +105,7 @@ public class Blender {
          } else if (str.equals("replace")) {
             return 8;
          } else {
-            Config.warn("Unknown blend: " + str);
+            RenderLog.warn("Unknown blend: " + str);
             return 1;
          }
       }

@@ -23,7 +23,6 @@ import net.augustus.settings.DoubleValue;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -135,7 +134,7 @@ public class ChinaHat extends Module implements RenderListener, OrientCameraList
          GL11.glEnable(2848);
          GlStateManager.disableTexture2D();
          GlStateManager.disableAlpha();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.disableTexture2D();
          }
 

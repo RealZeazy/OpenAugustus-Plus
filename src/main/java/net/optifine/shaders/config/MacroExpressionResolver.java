@@ -1,7 +1,8 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.util.Map;
-import net.optifine.config.Config;
 import net.optifine.expr.ConstantFloat;
 import net.optifine.expr.FunctionBool;
 import net.optifine.expr.FunctionType;
@@ -33,9 +34,9 @@ public class MacroExpressionResolver implements IExpressionResolver {
             str = str4;
          }
 
-         int n = Config.parseInt(str, Integer.MIN_VALUE);
+         int n = PackValues.parseInt(str, Integer.MIN_VALUE);
          if (n == Integer.MIN_VALUE) {
-            Config.warn("Unknown macro value: " + str);
+            RenderLog.warn("Unknown macro value: " + str);
             return new ConstantFloat(0.0F);
          } else {
             return new ConstantFloat((float)n);

@@ -1,7 +1,6 @@
 package net.augustus.utils.render;
 
 import net.minecraft.client.renderer.GlStateManager;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -58,12 +57,12 @@ public class GlStateSaver {
    public void restoreTexture2D() {
       if (this.savedTexture2D) {
          GlStateManager.enableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.enableTexture2D();
          }
       } else {
          GlStateManager.disableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.disableTexture2D();
          }
       }
@@ -107,12 +106,12 @@ public class GlStateSaver {
       this.savedTexture2D = GlStateManager.isTexture2DEnabled();
       if (flag) {
          GlStateManager.enableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.enableTexture2D();
          }
       } else {
          GlStateManager.disableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.disableTexture2D();
          }
       }

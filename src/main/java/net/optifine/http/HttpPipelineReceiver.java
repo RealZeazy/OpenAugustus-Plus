@@ -1,12 +1,12 @@
 package net.optifine.http;
 
+import net.minecraft.client.resources.PackValues;
 import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.util.LinkedHashMap;
-import net.optifine.config.Config;
 
 public class HttpPipelineReceiver extends Thread {
    private HttpPipelineConnection httpPipelineConnection = null;
@@ -33,7 +33,7 @@ public class HttpPipelineReceiver extends Thread {
 
       int n;
       do {
-         n = Integer.parseInt(Config.tokenize(this.readLine(in), "; ")[0], 16);
+         n = Integer.parseInt(PackValues.tokenize(this.readLine(in), "; ")[0], 16);
          byte[] bytes = new byte[n];
          this.readFull(bytes, in);
          byteArrayOutputStream.write(bytes);
@@ -96,12 +96,12 @@ public class HttpPipelineReceiver extends Thread {
 
    private HttpResponse readResponse(InputStream in) throws IOException {
       String str = this.readLine(in);
-      String[] strings = Config.tokenize(str, " ");
+      String[] strings = PackValues.tokenize(str, " ");
       if (strings.length < 3) {
          throw new IOException("Invalid status line: " + str);
       } else {
          String str2 = strings[0];
-         int n = Config.parseInt(strings[1], 0);
+         int n = PackValues.parseInt(strings[1], 0);
          String str3 = strings[2];
          LinkedHashMap map = new LinkedHashMap();
 
@@ -111,13 +111,13 @@ public class HttpPipelineReceiver extends Thread {
                byte[] bytes = null;
                String str5 = (String)map.get("Content-Length");
                if (str5 != null) {
-                  int n2 = Config.parseInt(str5, -1);
+                  int n2 = PackValues.parseInt(str5, -1);
                   if (n2 > 0) {
                      bytes = new byte[n2];
                      this.readFull(bytes, in);
                   }
                } else {
-                  if (Config.equals((String)map.get("Transfer-Encoding"), "chunked")) {
+                  if (PackValues.equals((String)map.get("Transfer-Encoding"), "chunked")) {
                      bytes = this.readContentChunked(in);
                   }
                }

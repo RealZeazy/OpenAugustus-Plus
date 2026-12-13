@@ -1,5 +1,6 @@
 package net.optifine.render;
 
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.client.renderer.BlockModelRenderer;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -16,7 +17,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.optifine.BlockPosM;
-import net.optifine.config.Config;
 
 public class RenderEnv {
    private IBlockState blockState;
@@ -160,7 +160,7 @@ public class RenderEnv {
 
    public boolean isSmartLeaves() {
       if (this.smartLeaves == -1) {
-         if (Config.isTreesSmart() && this.blockState.getBlock() instanceof BlockLeaves) {
+         if (VideoSettings.isTreesSmart() && this.blockState.getBlock() instanceof BlockLeaves) {
             this.smartLeaves = 1;
          } else {
             this.smartLeaves = 0;

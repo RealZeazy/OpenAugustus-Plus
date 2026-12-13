@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer;
 
+import net.optifine.shaders.Shaders;
+import net.minecraft.client.resources.PackFiles;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.awt.image.BufferedImage;
@@ -15,7 +17,6 @@ import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.http.HttpPipeline;
 import net.optifine.http.HttpRequest;
 import net.optifine.http.HttpResponse;
@@ -169,8 +170,8 @@ public class ThreadDownloadImageData extends SimpleTexture {
             this.deleteGlTexture();
          }
 
-         if (Config.isShaderPackLoaded()) {
-            ShadersTex.loadSimpleTexture(super.getGlTextureId(), this.bufferedImage, false, false, Config.getResourceManager(), this.textureLocation, this.getMultiTexID());
+         if (Shaders.shaderPackLoaded) {
+            ShadersTex.loadSimpleTexture(super.getGlTextureId(), this.bufferedImage, false, false, Minecraft.getMinecraft().getResourceManager(), this.textureLocation, this.getMultiTexID());
          } else {
             TextureUtil.uploadTextureImage(super.getGlTextureId(), this.bufferedImage);
          }
@@ -227,7 +228,7 @@ public class ThreadDownloadImageData extends SimpleTexture {
                }
 
                if (conn.getErrorStream() != null) {
-                  Config.readAll(conn.getErrorStream());
+                  PackFiles.readAll(conn.getErrorStream());
                }
 
                return;

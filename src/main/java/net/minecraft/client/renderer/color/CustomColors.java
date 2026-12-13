@@ -1,8 +1,5 @@
 package net.minecraft.client.renderer.color;
 
-import net.optifine.BlockPosM;
-
-import net.minecraft.world.ColorizerFoliage;
 import java.awt.image.BufferedImage;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -10,8 +7,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
 import java.util.Set;
@@ -25,7 +22,13 @@ import net.minecraft.block.state.BlockStateBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.EntityFX;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureUtils;
+import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
@@ -37,18 +40,17 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
+import net.minecraft.world.ColorizerFoliage;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
+import net.optifine.BlockPosM;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.MatchBlock;
 import net.optifine.render.RenderEnv;
 import net.optifine.util.EntityUtils;
 import net.optifine.util.PropertiesOrdered;
-import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
-import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomColors {
    private static String paletteFormatDefault = "vanilla";
@@ -155,7 +157,7 @@ public class CustomColors {
       String str = "mcpatcher/colormap/";
       waterColors = getCustomColors(str, new String[]{"water.png", "watercolorX.png"}, 256, 256);
       updateUseDefaultGrassFoliageColors();
-      if (Config.isCustomColors()) {
+      if (VideoSettings.current().ofCustomColors) {
          foliagePineColors = getCustomColors(str, new String[]{"pine.png", "pinecolor.png"}, 256, 256);
          foliageBirchColors = getCustomColors(str, new String[]{"birch.png", "birchcolor.png"}, 256, 256);
          swampGrassColors = getCustomColors(str, new String[]{"swampgrass.png", "swampgrasscolor.png"}, 256, 256);
@@ -179,7 +181,7 @@ public class CustomColors {
    }
 
    private static String readProperty(String str, String str2, String[] strings, String str3) {
-      try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str))) {
+      try (InputStream resourceStream = RenderResources.getResourceStream(new ResourceLocation(str))) {
          if (resourceStream == null) {
             return str3;
          } else {
@@ -192,7 +194,7 @@ public class CustomColors {
                List list = Arrays.asList(strings);
                if (!list.contains(property)) {
                   warn("Invalid value: " + str2 + "=" + property);
-                  warn("Expected values: " + Config.arrayToString3(strings));
+                  warn("Expected values: " + PackValues.arrayToString(strings));
                   return str3;
                } else {
                   dbg("" + str2 + "=" + property);
@@ -216,7 +218,7 @@ public class CustomColors {
             if (path.endsWith("_rain.png") || path.endsWith("_thunder.png")) {
                continue;
             }
-            int id = Config.parseInt(path.substring(root.length(), path.length() - 4), Integer.MIN_VALUE);
+            int id = PackValues.parseInt(path.substring(root.length(), path.length() - 4), Integer.MIN_VALUE);
             if (id == Integer.MIN_VALUE || maps.containsKey(id)) {
                continue;
             }
@@ -236,7 +238,7 @@ public class CustomColors {
    }
 
    private static int readTextureHeight(String str, int n) {
-      try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str))) {
+      try (InputStream resourceStream = RenderResources.getResourceStream(new ResourceLocation(str))) {
          if (resourceStream == null) {
             return n;
          } else {
@@ -249,7 +251,7 @@ public class CustomColors {
    }
 
    private static void readColorProperties(String str) {
-      try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str))) {
+      try (InputStream resourceStream = RenderResources.getResourceStream(new ResourceLocation(str))) {
          if (resourceStream == null) {
             return;
          }
@@ -282,7 +284,7 @@ public class CustomColors {
          }
 
          potionColors = readPotionColors(propertiesOrdered, str, "potion.", "Potion");
-         xpOrbTime = Config.parseInt(propertiesOrdered.getProperty("xporb.time"), -1);
+         xpOrbTime = PackValues.parseInt(propertiesOrdered.getProperty("xporb.time"), -1);
       } catch (FileNotFoundException e) {
          return;
       } catch (IOException e2) {
@@ -340,7 +342,7 @@ public class CustomColors {
          String str = strings2[i];
          dbg("Block colormap: " + str);
 
-         try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation("minecraft", str))) {
+         try (InputStream resourceStream = RenderResources.getResourceStream(new ResourceLocation("minecraft", str))) {
             if (resourceStream == null) {
                warn("File not found: " + str);
             } else {
@@ -379,7 +381,7 @@ public class CustomColors {
             }
          }
       } else {
-         warn("No match blocks: " + Config.arrayToString(matchBlockIds));
+         warn("No match blocks: " + PackValues.arrayToString(matchBlockIds));
       }
    }
 
@@ -482,15 +484,15 @@ public class CustomColors {
 
    public static CustomColormap getCustomColors(String str, int n, int n2) {
       try {
-         if (!PackIndex.contains(Config.getResourceManager(), new ResourceLocation(str))) {
+         if (!PackIndex.contains(Minecraft.getMinecraft().getResourceManager(), new ResourceLocation(str))) {
             return null;
          } else {
             dbg("Colormap " + str);
             PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
             String str2 = StrUtils.replaceSuffix(str, ".png", ".properties");
             ResourceLocation location2 = new ResourceLocation(str2);
-            if (PackIndex.contains(Config.getResourceManager(), location2)) {
-               try (InputStream resourceStream = Config.getResourceStream(location2)) {
+            if (PackIndex.contains(Minecraft.getMinecraft().getResourceManager(), location2)) {
+               try (InputStream resourceStream = RenderResources.getResourceStream(location2)) {
                   propertiesOrdered.load(resourceStream);
                }
                dbg("Colormap properties: " + str2);
@@ -510,7 +512,7 @@ public class CustomColors {
    }
 
    public static void updateUseDefaultGrassFoliageColors() {
-      useDefaultGrassFoliageColors = foliageBirchColors == null && foliagePineColors == null && swampGrassColors == null && swampFoliageColors == null && Config.isSwampColors() && Config.isSmoothBiomes();
+      useDefaultGrassFoliageColors = foliageBirchColors == null && foliagePineColors == null && swampGrassColors == null && swampFoliageColors == null && VideoSettings.current().ofSwampColors && VideoSettings.current().ofSmoothBiomes;
    }
 
    public static int getColorMultiplier(BakedQuad bakedQuad, IBlockState state, IBlockAccess world, BlockPos pos, RenderEnv renderEnv) {
@@ -534,7 +536,7 @@ public class CustomColors {
 
          CustomColormap blockColormap = getBlockColormap(blockState);
          if (blockColormap != null) {
-            if (Config.isSmoothBiomes() && !blockColormap.isColorConstant()) {
+            if (VideoSettings.current().ofSmoothBiomes && !blockColormap.isColorConstant()) {
                return getSmoothColorMultiplier(state, world, pos, blockColormap, renderEnv.getColorizerBlockPosM());
             }
 
@@ -586,13 +588,13 @@ public class CustomColors {
             colorizer = COLORIZER_FOLIAGE;
          }
 
-         return Config.isSmoothBiomes() && !colorizer.isColorConstant() ? getSmoothColorMultiplier(state, world, pos, colorizer, renderEnv.getColorizerBlockPosM()) : colorizer.getColor(blockState, world, pos);
+         return VideoSettings.current().ofSmoothBiomes && !colorizer.isColorConstant() ? getSmoothColorMultiplier(state, world, pos, colorizer, renderEnv.getColorizerBlockPosM()) : colorizer.getColor(blockState, world, pos);
       }
    }
 
    public static BiomeGenBase getColorBiome(IBlockAccess world, BlockPos pos) {
       BiomeGenBase biomeGenForCoords = world.getBiomeGenForCoords(pos);
-      if (biomeGenForCoords == BiomeGenBase.swampland && !Config.isSwampColors()) {
+      if (biomeGenForCoords == BiomeGenBase.swampland && !VideoSettings.current().ofSwampColors) {
          biomeGenForCoords = BiomeGenBase.plains;
       }
 
@@ -659,7 +661,7 @@ public class CustomColors {
       return blockColormap == null
          ? block.colorMultiplier(world, pos, 0)
          : (
-            Config.isSmoothBiomes() && !((IColorizer)blockColormap).isColorConstant()
+            VideoSettings.current().ofSmoothBiomes && !((IColorizer)blockColormap).isColorConstant()
                ? getSmoothColorMultiplier(state, world, pos, (IColorizer)blockColormap, renderEnv.getColorizerBlockPosM())
                : ((IColorizer)blockColormap).getColor(state, world, pos)
          );
@@ -1031,7 +1033,7 @@ public class CustomColors {
          String str4 = (String)obj;
          String property = properties.getProperty(str4);
          if (str4.startsWith(str2)) {
-            int n2 = Config.parseInt(StrUtils.removePrefix(str4, str2), -1);
+            int n2 = PackValues.parseInt(StrUtils.removePrefix(str4, str2), -1);
             int n3 = parseColor(property);
             if (n2 >= 0 && n2 < ints.length && n3 >= 0) {
                ints[n2] = n3;
@@ -1385,11 +1387,11 @@ public class CustomColors {
    }
 
    private static void dbg(String str) {
-      Config.dbg("CustomColors: " + str);
+      RenderLog.debug("CustomColors: " + str);
    }
 
    private static void warn(String str) {
-      Config.warn("CustomColors: " + str);
+      RenderLog.warn("CustomColors: " + str);
    }
 
    public static int getExpBarTextColor(int n) {
@@ -1423,7 +1425,6 @@ public class CustomColors {
    public static CustomColormap getWaterColors() {
       return waterColors;
    }
-
 
    public static final class DefaultColorizer implements IColorizer {
       @Override

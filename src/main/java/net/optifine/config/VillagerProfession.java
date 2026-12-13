@@ -1,5 +1,7 @@
 package net.optifine.config;
 
+import net.minecraft.client.resources.PackValues;
+
 
 public class VillagerProfession {
    private int profession;
@@ -16,7 +18,7 @@ public class VillagerProfession {
 
    @Override
    public String toString() {
-      return this.careers == null ? "" + this.profession : "" + this.profession + ":" + Config.arrayToString(this.careers);
+      return this.careers == null ? "" + this.profession : "" + this.profession + ":" + PackValues.arrayToString(this.careers);
    }
 
    public int[] getCareers() {
@@ -34,7 +36,7 @@ public class VillagerProfession {
       } else if (this.hasCareer(n)) {
          return false;
       } else {
-         this.careers = Config.addIntToArray(this.careers, n);
+         this.careers = PackValues.addIntToArray(this.careers, n);
          return true;
       }
    }
@@ -44,10 +46,10 @@ public class VillagerProfession {
    }
 
    private boolean hasCareer(int n) {
-      return this.careers == null ? false : Config.equalsOne(n, this.careers);
+      return this.careers == null ? false : PackValues.equalsOne(n, this.careers);
    }
 
    public boolean matches(int n, int n2) {
-      return this.profession != n ? false : this.careers == null || Config.equalsOne(n2, this.careers);
+      return this.profession != n ? false : this.careers == null || PackValues.equalsOne(n2, this.careers);
    }
 }

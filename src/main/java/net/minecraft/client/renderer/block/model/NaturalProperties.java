@@ -1,10 +1,10 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
-import net.optifine.config.Config;
 
 public class NaturalProperties {
    public int rotation = 1;
@@ -25,7 +25,7 @@ public class NaturalProperties {
          this.rotation = 2;
          this.flip = true;
       } else {
-         Config.warn("NaturalTextures: Unknown type: " + str);
+         RenderLog.warn("NaturalTextures: Unknown type: " + str);
       }
    }
 

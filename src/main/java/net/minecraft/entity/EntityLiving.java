@@ -1,6 +1,7 @@
 package net.minecraft.entity;
 
 import java.util.UUID;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.ai.EntityAITasks;
 import net.minecraft.entity.ai.EntityJumpHelper;
@@ -37,7 +38,6 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.optifine.config.Config;
 
 public abstract class EntityLiving extends EntityLivingBase {
    public final EntityAITasks tasks;
@@ -237,7 +237,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
    @Override
    public void onUpdate() {
-      if (Config.isSmoothWorld() && this.canSkipUpdate()) {
+      if (VideoSettings.current().ofSmoothWorld && this.canSkipUpdate()) {
          this.onUpdateMinimal();
       } else {
          super.onUpdate();
@@ -924,7 +924,6 @@ public abstract class EntityLiving extends EntityLivingBase {
    public String getLivingSound() {
       return null;
    }
-
 
    public enum SpawnPlacementType {
       ON_GROUND,

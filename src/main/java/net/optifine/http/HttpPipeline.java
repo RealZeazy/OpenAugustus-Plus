@@ -1,5 +1,6 @@
 package net.optifine.http;
 
+import net.minecraft.client.resources.PackFiles;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
@@ -8,7 +9,6 @@ import java.net.URL;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.optifine.config.Config;
 
 public class HttpPipeline {
    private static Map mapConnections = new HashMap();
@@ -24,7 +24,7 @@ public class HttpPipeline {
 
    public static byte[] get(String str, Proxy proxy) throws IOException {
       if (str.startsWith("file:")) {
-         return Config.readAll(new URL(str).openStream());
+         return PackFiles.readAll(new URL(str).openStream());
       } else {
          HttpResponse httpResponse = executeRequest(makeRequest(str, proxy));
          if (httpResponse.getStatus() / 100 != 2) {

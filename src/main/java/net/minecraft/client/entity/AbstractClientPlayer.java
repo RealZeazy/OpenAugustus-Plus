@@ -1,13 +1,11 @@
 package net.minecraft.client.entity;
 
-import net.minecraft.world.WorldSettings;
 import com.mojang.authlib.GameProfile;
 import java.util.HashMap;
 import java.util.Map;
-import net.augustus.events.listeners.SprintListener;
-import net.augustus.events.SprintEventType;
 import net.augustus.Augustus;
-import net.augustus.events.EventSprint;
+import net.augustus.events.SprintEventType;
+import net.augustus.events.listeners.SprintListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.ImageBufferDownload;
@@ -15,15 +13,15 @@ import net.minecraft.client.renderer.ThreadDownloadImageData;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StringUtils;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
+import net.minecraft.world.WorldSettings;
 import net.optifine.player.CapeUtils;
 import net.optifine.player.PlayerConfigurations;
 
@@ -49,7 +47,7 @@ public abstract class AbstractClientPlayer extends EntityPlayer {
    }
 
    public ResourceLocation getLocationCape() {
-      if (!Config.isShowCapes()) {
+      if (!VideoSettings.current().ofShowCapes) {
          return null;
       } else {
          if (this.reloadCapeTimeMs != 0L && System.currentTimeMillis() > this.reloadCapeTimeMs) {

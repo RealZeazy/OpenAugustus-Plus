@@ -1,5 +1,7 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,7 +25,6 @@ import java.util.regex.Pattern;
 import net.minecraft.client.renderer.shader.IShaderPack;
 import net.minecraft.client.renderer.shader.ProgramUniforms;
 import net.minecraft.client.renderer.shader.ShaderPath;
-import net.optifine.config.Config;
 import net.optifine.expr.ExpressionFloatArrayCached;
 import net.optifine.expr.ExpressionFloatCached;
 import net.optifine.expr.ExpressionParser;
@@ -93,7 +94,7 @@ public class ShaderPackParser {
 
       for (Object obj : properties.keySet()) {
          String str5 = (String)obj;
-         String[] strings = Config.tokenize(str5, ".");
+         String[] strings = PackValues.tokenize(str5, ".");
          if (strings.length == 3) {
             String str6 = strings[0];
             String str7 = strings[1];
@@ -126,12 +127,12 @@ public class ShaderPackParser {
       String str2 = "profile.";
       String str3 = str2 + str;
       if (set.contains(str3)) {
-         Config.warn("[Shaders] Profile already parsed: " + str);
+         RenderLog.warn("[Shaders] Profile already parsed: " + str);
          return null;
       } else {
          set.add(str);
          ShaderProfile shaderProfile = new ShaderProfile(str);
-         String[] strings = Config.tokenize(properties.getProperty(str3), " ");
+         String[] strings = PackValues.tokenize(properties.getProperty(str3), " ");
 
          for (int i = 0; i < strings.length; i++) {
             String str4 = strings[i];
@@ -142,7 +143,7 @@ public class ShaderPackParser {
                   shaderProfile.addDisabledPrograms(shaderProfile2.getDisabledPrograms());
                }
             } else {
-               String[] strings2 = Config.tokenize(str4, ":=");
+               String[] strings2 = PackValues.tokenize(str4, ":=");
                if (strings2.length == 1) {
                   String str6 = strings2[0];
                   boolean flag = true;
@@ -155,7 +156,7 @@ public class ShaderPackParser {
                   if (str6.startsWith(str7)) {
                      String str8 = str6.substring(str7.length());
                      if (!Shaders.isProgramPath(str8)) {
-                        Config.warn("Invalid program: " + str8 + " in profile: " + shaderProfile.getName());
+                        RenderLog.warn("Invalid program: " + str8 + " in profile: " + shaderProfile.getName());
                      } else if (flag) {
                         shaderProfile.removeDisabledProgram(str8);
                      } else {
@@ -164,22 +165,22 @@ public class ShaderPackParser {
                   } else {
                      ShaderOption shaderOption = ShaderUtils.getShaderOption(str6, shaderOptions);
                      if (!(shaderOption instanceof ShaderOptionSwitch)) {
-                        Config.warn("[Shaders] Invalid option: " + str6);
+                        RenderLog.warn("[Shaders] Invalid option: " + str6);
                      } else {
                         shaderProfile.addOptionValue(str6, String.valueOf(flag));
                         shaderOption.setVisible(true);
                      }
                   }
                } else if (strings2.length != 2) {
-                  Config.warn("[Shaders] Invalid option value: " + str4);
+                  RenderLog.warn("[Shaders] Invalid option value: " + str4);
                } else {
                   String str9 = strings2[0];
                   String str10 = strings2[1];
                   ShaderOption shaderOption2 = ShaderUtils.getShaderOption(str9, shaderOptions);
                   if (shaderOption2 == null) {
-                     Config.warn("[Shaders] Invalid option: " + str4);
+                     RenderLog.warn("[Shaders] Invalid option: " + str4);
                   } else if (!shaderOption2.isValidValue(str10)) {
-                     Config.warn("[Shaders] Invalid value: " + str4);
+                     RenderLog.warn("[Shaders] Invalid value: " + str4);
                   } else {
                      shaderOption2.setVisible(true);
                      shaderProfile.addOptionValue(str9, str10);
@@ -236,7 +237,7 @@ public class ShaderPackParser {
    public static void parseBuffersFlip(Properties properties) {
       for (Object obj : properties.keySet()) {
          String str = (String)obj;
-         String[] strings = Config.tokenize(str, ".");
+         String[] strings = PackValues.tokenize(str, ".");
          if (strings.length == 3) {
             String str2 = strings[0];
             String str3 = strings[1];
@@ -250,7 +251,7 @@ public class ShaderPackParser {
                   int bufferIndexFromString = Shaders.getBufferIndexFromString(str4);
                   if (bufferIndexFromString >= 0 && bufferIndexFromString < buffersFlip.length) {
                      String str5 = properties.getProperty(str).trim();
-                     Boolean bool = Config.parseBoolean(str5, (Boolean)null);
+                     Boolean bool = PackValues.parseBoolean(str5, (Boolean)null);
                      if (bool == null) {
                         SMCLog.severe("Invalid boolean value: " + str5);
                      } else {
@@ -271,12 +272,12 @@ public class ShaderPackParser {
       if (property == null) {
          return set;
       } else {
-         String[] strings = Config.tokenize(property, " ");
+         String[] strings = PackValues.tokenize(property, " ");
 
          for (int i = 0; i < strings.length; i++) {
             String str = strings[i];
             if (ShaderUtils.getShaderOption(str, shaderOptions) == null) {
-               Config.warn("Invalid shader option: " + str);
+               RenderLog.warn("Invalid shader option: " + str);
             } else {
                set.add(str);
             }
@@ -287,7 +288,7 @@ public class ShaderPackParser {
    }
 
    private static GlBlendState parseBlendState(String str) {
-      String[] strings = Config.tokenize(str, " ");
+      String[] strings = PackValues.tokenize(str, " ");
       if (strings.length == 1) {
          String str2 = strings[0];
          if (str2.equals("off") || str2.equals("false")) {
@@ -327,7 +328,7 @@ public class ShaderPackParser {
    }
 
    private static GlAlphaState parseAlphaState(String str) {
-      String[] strings = Config.tokenize(str, " ");
+      String[] strings = PackValues.tokenize(str, " ");
       if (strings.length == 1) {
          String str2 = strings[0];
          if (str2.equals("off") || str2.equals("false")) {
@@ -337,7 +338,7 @@ public class ShaderPackParser {
          String str3 = strings[0];
          String str4 = strings[1];
          Integer num = (Integer)mapAlphaFuncs.get(str3);
-         float f = Config.parseFloat(str4, -1.0F);
+         float f = PackValues.parseFloat(str4, -1.0F);
          if (num != null && f >= 0.0F) {
             return new GlAlphaState(true, num, f);
          }
@@ -388,7 +389,7 @@ public class ShaderPackParser {
    public static void parseRenderScales(Properties properties) {
       for (Object obj : properties.keySet()) {
          String str = (String)obj;
-         String[] strings = Config.tokenize(str, ".");
+         String[] strings = PackValues.tokenize(str, ".");
          if (strings.length == 2) {
             String str2 = strings[0];
             String str3 = strings[1];
@@ -443,7 +444,7 @@ public class ShaderPackParser {
             return lines.lines().toArray(String[]::new);
          }
       } catch (IOException e) {
-         Config.dbg(e.getClass().getName() + ": " + e.getMessage());
+         RenderLog.debug(e.getClass().getName() + ": " + e.getMessage());
          return new String[0];
       }
    }
@@ -451,7 +452,7 @@ public class ShaderPackParser {
    public static void parseBlendStates(Properties properties) {
       for (Object obj : properties.keySet()) {
          String str = (String)obj;
-         String[] strings = Config.tokenize(str, ".");
+         String[] strings = PackValues.tokenize(str, ".");
          if (strings.length == 2) {
             String str2 = strings[0];
             String str3 = strings[1];
@@ -530,19 +531,19 @@ public class ShaderPackParser {
       } else {
          ArrayList list = new ArrayList();
          HashSet set = new HashSet();
-         String[] strings = Config.tokenize(property, " ");
+         String[] strings = PackValues.tokenize(property, " ");
 
          for (int i = 0; i < strings.length; i++) {
             String str2 = strings[i];
             if (str2.equals("<empty>")) {
                list.add((ShaderOption)null);
             } else if (set.contains(str2)) {
-               Config.warn("[Shaders] Duplicate option: " + str2 + ", key: " + str);
+               RenderLog.warn("[Shaders] Duplicate option: " + str2 + ", key: " + str);
             } else {
                set.add(str2);
                if (str2.equals("<profile>")) {
                   if (shaderProfiles == null) {
-                     Config.warn("[Shaders] Option profile can not be used, no profiles defined: " + str2 + ", key: " + str);
+                     RenderLog.warn("[Shaders] Option profile can not be used, no profiles defined: " + str2 + ", key: " + str);
                   } else {
                      list.add(new ShaderOptionProfile(shaderProfiles, shaderOptions));
                   }
@@ -551,16 +552,16 @@ public class ShaderPackParser {
                } else if (str2.startsWith("[") && str2.endsWith("]")) {
                   String str3 = StrUtils.removePrefixSuffix(str2, "[", "]");
                   if (!str3.matches("^[a-zA-Z0-9_]+$")) {
-                     Config.warn("[Shaders] Invalid screen: " + str2 + ", key: " + str);
+                     RenderLog.warn("[Shaders] Invalid screen: " + str2 + ", key: " + str);
                   } else if (!parseGuiScreen("screen." + str3, properties, map, shaderProfiles, shaderOptions)) {
-                     Config.warn("[Shaders] Invalid screen: " + str2 + ", key: " + str);
+                     RenderLog.warn("[Shaders] Invalid screen: " + str2 + ", key: " + str);
                   } else {
                      list.add(new ShaderOptionScreen(str3));
                   }
                } else {
                   ShaderOption shaderOption = ShaderUtils.getShaderOption(str2, shaderOptions);
                   if (shaderOption == null) {
-                     Config.warn("[Shaders] Invalid option: " + str2 + ", key: " + str);
+                     RenderLog.warn("[Shaders] Invalid option: " + str2 + ", key: " + str);
                      list.add((ShaderOption)null);
                   } else {
                      shaderOption.setVisible(true);
@@ -571,15 +572,15 @@ public class ShaderPackParser {
          }
 
          ShaderOption[] shaderOptions2 = (ShaderOption[])list.toArray(new ShaderOption[list.size()]);
-         int n = Config.parseInt(properties.getProperty(str + ".columns"), 2);
+         int n = PackValues.parseInt(properties.getProperty(str + ".columns"), 2);
          map.put(str, new ScreenShaderOptions(str, shaderOptions2, n));
          return true;
       }
    }
 
    private static RenderScale parseRenderScale(String str) {
-      String[] strings = Config.tokenize(str, " ");
-      float f = Config.parseFloat(strings[0], -1.0F);
+      String[] strings = PackValues.tokenize(str, " ");
+      float f = PackValues.parseFloat(strings[0], -1.0F);
       float f2 = 0.0F;
       float f3 = 0.0F;
       if (strings.length > 1) {
@@ -588,11 +589,11 @@ public class ShaderPackParser {
             return null;
          }
 
-         f2 = Config.parseFloat(strings[1], -1.0F);
-         f3 = Config.parseFloat(strings[2], -1.0F);
+         f2 = PackValues.parseFloat(strings[1], -1.0F);
+         f3 = PackValues.parseFloat(strings[2], -1.0F);
       }
 
-      if (Config.between2(f, 0.0F, 1.0F) && Config.between2(f2, 0.0F, 1.0F) && Config.between2(f3, 0.0F, 1.0F)) {
+      if (PackValues.between(f, 0.0F, 1.0F) && PackValues.between(f2, 0.0F, 1.0F) && PackValues.between(f3, 0.0F, 1.0F)) {
          return new RenderScale(f, f2, f3);
       } else {
          SMCLog.severe("Invalid render scale: " + str);
@@ -613,10 +614,10 @@ public class ShaderPackParser {
             String name = shaderOption.getName();
             ShaderOption shaderOption2 = (ShaderOption)map.get(name);
             if (shaderOption2 != null) {
-               if (!Config.equals(shaderOption2.getValueDefault(), shaderOption.getValueDefault())) {
-                  Config.warn("Ambiguous shader option: " + shaderOption.getName());
-                  Config.warn(" - in " + Config.arrayToString3((Object[])shaderOption2.getPaths()) + ": " + shaderOption2.getValueDefault());
-                  Config.warn(" - in " + Config.arrayToString3((Object[])shaderOption.getPaths()) + ": " + shaderOption.getValueDefault());
+               if (!PackValues.equals(shaderOption2.getValueDefault(), shaderOption.getValueDefault())) {
+                  RenderLog.warn("Ambiguous shader option: " + shaderOption.getName());
+                  RenderLog.warn(" - in " + PackValues.arrayToString((Object[])shaderOption2.getPaths()) + ": " + shaderOption2.getValueDefault());
+                  RenderLog.warn(" - in " + PackValues.arrayToString((Object[])shaderOption.getPaths()) + ": " + shaderOption.getValueDefault());
                   shaderOption2.setEnabled(false);
                }
 
@@ -737,7 +738,7 @@ public class ShaderPackParser {
    public static void parseAlphaStates(Properties properties) {
       for (Object obj : properties.keySet()) {
          String str = (String)obj;
-         String[] strings = Config.tokenize(str, ".");
+         String[] strings = PackValues.tokenize(str, ".");
          if (strings.length == 2) {
             String str2 = strings[0];
             String str3 = strings[1];

@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.texture;
 
+import net.optifine.shaders.Shaders;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import java.awt.image.ImageObserver;
@@ -11,7 +12,6 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -67,7 +67,7 @@ public class LayeredColorMaskTexture extends AbstractTexture {
          return;
       }
 
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          ShadersTex.loadSimpleTexture(this.getGlTextureId(), image, false, false, resourceManager, this.textureLocation, this.getMultiTexID());
       } else {
          TextureUtil.uploadTextureImage(this.getGlTextureId(), image);

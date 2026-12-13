@@ -1,23 +1,23 @@
 package net.minecraft.client.renderer.entity.layers;
 
-import net.augustus.modules.Module;
-import net.augustus.modules.render.NoArmorOverlay;
-import net.augustus.settings.options.CustomGlintRemoveItemOption;
+import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.events.EventItemGlint;
-import net.augustus.settings.options.CustomGlintFakeEnchantOption;
-import net.augustus.render.RenderUtil;
-import net.augustus.Augustus;
 import net.augustus.events.listeners.ItemGlintListener;
+import net.augustus.modules.Module;
+import net.augustus.modules.render.NoArmorOverlay;
+import net.augustus.render.RenderUtil;
+import net.augustus.settings.options.CustomGlintFakeEnchantOption;
+import net.augustus.settings.options.CustomGlintRemoveItemOption;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraft.client.resources.model.CustomItems;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.resources.model.CustomItems;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;
 
@@ -75,7 +75,7 @@ public abstract class LayerArmorBase implements LayerRenderer {
          armorModel.setLivingAnimations(entity, f, f2, f3);
          this.setModelPartVisible(armorModel, n);
          boolean isSlotForLeggings = this.isSlotForLeggings(n);
-         if (!Config.isCustomItems() || !CustomItems.bindCustomArmorTexture(currentArmor, isSlotForLeggings ? 2 : 1, (String)null)) {
+         if (!VideoSettings.current().ofCustomItems || !CustomItems.bindCustomArmorTexture(currentArmor, isSlotForLeggings ? 2 : 1, (String)null)) {
             this.renderer.bindTexture(this.getArmorResource(item, isSlotForLeggings));
          }
 
@@ -87,7 +87,7 @@ public abstract class LayerArmorBase implements LayerRenderer {
                float f10 = (float)(color & 0xFF) / 255.0F;
                GlStateManager.color(this.colorR * f8, this.colorG * f9, this.colorB * f10, this.alpha);
                armorModel.render(entity, f, f2, f4, f5, f6, f7, true);
-               if (!Config.isCustomItems() || !CustomItems.bindCustomArmorTexture(currentArmor, isSlotForLeggings ? 2 : 1, "overlay")) {
+               if (!VideoSettings.current().ofCustomItems || !CustomItems.bindCustomArmorTexture(currentArmor, isSlotForLeggings ? 2 : 1, "overlay")) {
                   this.renderer.bindTexture(this.getArmorResource(item, isSlotForLeggings, true));
                }
             case 2:
@@ -100,7 +100,7 @@ public abstract class LayerArmorBase implements LayerRenderer {
 
          boolean flag = (currentArmor.isItemEnchanted() || CustomGlintFakeEnchantOption.ARMOR.isSelected() && ClientManagers.moduleManager.customGlint.isToggled())
             && (!ClientManagers.moduleManager.customGlint.isToggled() || !ClientManagers.moduleManager.customGlint.remove.getValue() || !CustomGlintRemoveItemOption.shouldRemoveGlint(currentArmor));
-         if (!this.skipRenderGlint && flag && (!Config.isCustomItems() || !CustomItems.renderCustomArmorEffect(entity, currentArmor, armorModel, f, f2, f3, f4, f5, f6, f7))) {
+         if (!this.skipRenderGlint && flag && (!VideoSettings.current().ofCustomItems || !CustomItems.renderCustomArmorEffect(entity, currentArmor, armorModel, f, f2, f3, f4, f5, f6, f7))) {
             this.renderGlintEffect(entity, armorModel, currentArmor, f, f2, f3, f4, f5, f6, f7);
          }
       }
@@ -163,11 +163,11 @@ public abstract class LayerArmorBase implements LayerRenderer {
    }
 
    private void renderGlint(EntityLivingBase entity, ModelBase modelBase, ItemStack stack, float f, float f2, float f3, float f4, float f5, float f6, float f7) {
-      if ((!Config.isCustomItems() || CustomItems.isUseGlint()) && (!Config.isShaderPackLoaded() || !Shaders.isShadowPass)) {
+      if ((!VideoSettings.current().ofCustomItems || CustomItems.isUseGlint()) && (!Shaders.shaderPackLoaded || !Shaders.isShadowPass)) {
          EventItemGlint event = ItemGlintListener.onItemGlint(stack, -8372020, 1.0);
          float f8 = (float)((double)entity.ticksExisted * event.getSpeed()) + f3;
          this.renderer.bindTexture(ENCHANTED_ITEM_GLINT_RES);
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             ShadersRender.renderEnchantedGlintBegin();
          }
 
@@ -200,7 +200,7 @@ public abstract class LayerArmorBase implements LayerRenderer {
          GlStateManager.depthMask(true);
          GlStateManager.depthFunc(515);
          GlStateManager.disableBlend();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             ShadersRender.renderEnchantedGlintEnd();
          }
       }

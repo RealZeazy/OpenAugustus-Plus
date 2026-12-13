@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelArmorStand;
 import net.minecraft.client.model.ModelBase;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.entity.ArmorStandRenderer;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.item.EntityArmorStand;
-import net.optifine.config.Config;
 
 public class ModelAdapterArmorStand extends ModelAdapterBiped {
 
@@ -43,7 +43,7 @@ public class ModelAdapterArmorStand extends ModelAdapterBiped {
 
    @Override
    public String[] getModelRendererNames() {
-      return (String[])Config.addObjectsToArray(super.getModelRendererNames(), new String[]{"right", "left", "waist", "base"});
+      return (String[])PackValues.addObjectsToArray(super.getModelRendererNames(), new String[]{"right", "left", "waist", "base"});
    }
 
    public ModelAdapterArmorStand() {

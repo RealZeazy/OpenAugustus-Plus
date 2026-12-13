@@ -1,5 +1,7 @@
 package net.optifine.config;
 
+import net.minecraft.client.resources.PackValues;
+
 public class RangeListInt {
    private RangeInt[] ranges = new RangeInt[0];
 
@@ -43,7 +45,7 @@ public class RangeListInt {
    }
 
    public void addRange(RangeInt rangeInt) {
-      this.ranges = (RangeInt[])Config.addObjectToArray(this.ranges, rangeInt);
+      this.ranges = (RangeInt[])PackValues.addObjectToArray(this.ranges, rangeInt);
    }
 
    public int getRanges() {

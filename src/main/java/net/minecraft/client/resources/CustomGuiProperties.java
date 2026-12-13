@@ -1,5 +1,6 @@
 package net.minecraft.client.resources;
 
+import net.minecraft.client.renderer.RenderLog;
 import net.optifine.EnumGuiContainer;
 import net.optifine.EnumGuiVariant;
 
@@ -32,7 +33,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.IWorldNameable;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.NbtTagValue;
 import net.optifine.config.RangeListInt;
@@ -74,7 +74,7 @@ public class CustomGuiProperties {
    private static final ResourceLocation VILLAGER_TEXTURE = new ResourceLocation("textures/gui/container/villager.png");
 
    private static void warn(String str) {
-      Config.warn("[CustomGuis] " + str);
+      RenderLog.warn("[CustomGuis] " + str);
    }
 
    private boolean matchesChest(TileEntityChest tileEntityChest, BlockPos pos, IBlockAccess world) {
@@ -241,7 +241,7 @@ public class CustomGuiProperties {
          return null;
       } else {
          str = str.toLowerCase();
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
          EnumDyeColor[] enumDyeColors = new EnumDyeColor[strings.length];
 
          for (int i = 0; i < strings.length; i++) {
@@ -336,7 +336,7 @@ public class CustomGuiProperties {
       } else {
          EntityHorse entityHorse = (EntityHorse)entity;
          if (this.variants != null) {
-            if (!Config.equalsOne2(this.getHorseVariant(entityHorse), this.variants)) {
+            if (!PackValues.equalsOne(this.getHorseVariant(entityHorse), this.variants)) {
                return false;
             }
          }
@@ -356,7 +356,7 @@ public class CustomGuiProperties {
       } else {
          TileEntityDispenser tileEntityDispenser = (TileEntityDispenser)tileEntity;
          if (this.variants != null) {
-            if (!Config.equalsOne2(this.getDispenserVariant(tileEntityDispenser), this.variants)) {
+            if (!PackValues.equalsOne(this.getDispenserVariant(tileEntityDispenser), this.variants)) {
                return false;
             }
          }

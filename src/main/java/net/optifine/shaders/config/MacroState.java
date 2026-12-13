@@ -1,5 +1,6 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
@@ -9,7 +10,6 @@ import java.util.Map;
 import java.util.StringTokenizer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.optifine.config.Config;
 import net.optifine.expr.ExpressionParser;
 import net.optifine.expr.ExpressionType;
 import net.optifine.expr.IExpression;
@@ -87,7 +87,7 @@ public class MacroState {
       } while (flag && n < 100);
 
       if (n >= 100) {
-         Config.warn("Too many iterations: " + n + ", when resolving: " + str);
+         RenderLog.warn("Too many iterations: " + n + ", when resolving: " + str);
          return true;
       } else {
          try {
@@ -101,8 +101,8 @@ public class MacroState {
                throw new ParseException("Not a boolean or float expression: " + expression.getFloatValue());
             }
          } catch (ParseException e) {
-            Config.warn("Invalid macro expression: " + str);
-            Config.warn("Error: " + e.getMessage());
+            RenderLog.warn("Invalid macro expression: " + str);
+            RenderLog.warn("Error: " + e.getMessage());
             return false;
          }
       }

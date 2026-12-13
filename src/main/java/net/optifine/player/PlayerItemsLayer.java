@@ -3,12 +3,12 @@ package net.optifine.player;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.entity.AbstractClientPlayer;
-import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
-import net.optifine.config.Config;
 
 public class PlayerItemsLayer implements LayerRenderer {
    private RenderPlayer renderPlayer = null;
@@ -41,12 +41,12 @@ public class PlayerItemsLayer implements LayerRenderer {
       }
 
       if (!flag) {
-         Config.warn("PlayerItemsLayer not registered");
+         RenderLog.warn("PlayerItemsLayer not registered");
       }
    }
 
    public void renderEquippedItems(EntityLivingBase entity, float f, float f2) {
-      if (Config.isShowCapes() && entity instanceof AbstractClientPlayer) {
+      if (VideoSettings.current().ofShowCapes && entity instanceof AbstractClientPlayer) {
          AbstractClientPlayer clientPlayer = (AbstractClientPlayer)entity;
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
          GlStateManager.disableRescaleNormal();

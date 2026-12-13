@@ -3,13 +3,13 @@ package net.minecraft.client.renderer;
 import baritone.Baritone;
 import java.nio.Buffer;
 import java.nio.IntBuffer;
-import net.augustus.modules.Module;
 import net.augustus.Augustus;
+import net.augustus.modules.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ListedRenderChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.EnumWorldBlockLayer;
-import net.optifine.config.Config;
 import org.lwjgl.opengl.GL11;
 
 public class RenderList extends ChunkRenderContainer {
@@ -30,7 +30,7 @@ public class RenderList extends ChunkRenderContainer {
    @Override
    public void renderChunkLayer(EnumWorldBlockLayer enumWorldBlockLayer) {
       if (this.initialized) {
-         if (Config.isRenderRegions() && Augustus.getInstance().getModuleManager().chunkAnimator.isToggled()) {
+         if (VideoSettings.current().ofRenderRegions && Augustus.getInstance().getModuleManager().chunkAnimator.isToggled()) {
             for (RenderChunk section : (Iterable<RenderChunk>)this.renderChunks) {
                GlStateManager.pushMatrix();
                try {
@@ -41,7 +41,7 @@ public class RenderList extends ChunkRenderContainer {
                   GlStateManager.popMatrix();
                }
             }
-         } else if (!Config.isRenderRegions()) {
+         } else if (!VideoSettings.current().ofRenderRegions) {
             for (RenderChunk renderChunk : (Iterable<RenderChunk>)(this.renderChunks)) {
                ListedRenderChunk listedRenderChunk = (ListedRenderChunk)renderChunk;
                GlStateManager.pushMatrix();
@@ -85,7 +85,7 @@ public class RenderList extends ChunkRenderContainer {
             }
          }
 
-         if (Config.isMultiTexture()) {
+         if (VideoSettings.isMultiTexture()) {
             GlStateManager.bindCurrentTexture();
          }
 

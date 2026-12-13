@@ -1,9 +1,9 @@
 package net.minecraft.client.renderer.texture;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
 import net.optifine.util.TileEntityUtils;
 
 public class RandomTileEntity implements IRandomEntity {
@@ -24,7 +24,7 @@ public class RandomTileEntity implements IRandomEntity {
 
    @Override
    public int getId() {
-      return Config.getRandom(this.tileEntity.getPos(), this.tileEntity.getBlockMetadata());
+      return PackValues.getRandom(this.tileEntity.getPos(), this.tileEntity.getBlockMetadata());
    }
 
    @Override

@@ -1,5 +1,6 @@
 package net.optifine.config;
 
+import net.minecraft.client.resources.PackValues;
 import java.util.Arrays;
 import java.util.regex.Pattern;
 import net.minecraft.nbt.NBTBase;
@@ -99,7 +100,7 @@ public class NbtTagValue {
    }
 
    public NbtTagValue(String str, String str2) {
-      String[] strings = Config.tokenize(str, ".");
+      String[] strings = PackValues.tokenize(str, ".");
       this.parents = Arrays.copyOfRange(strings, 0, strings.length - 1);
       this.name = strings[strings.length - 1];
       if (str2.startsWith("!")) {
@@ -139,7 +140,7 @@ public class NbtTagValue {
          if (str.equals("count")) {
             return new NBTTagInt(tagList.tagCount());
          } else {
-            int n = Config.parseInt(str, -1);
+            int n = PackValues.parseInt(str, -1);
             return n >= 0 && n < tagList.tagCount() ? tagList.get(n) : null;
          }
       } else {

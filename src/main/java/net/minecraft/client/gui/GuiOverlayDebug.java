@@ -1,22 +1,25 @@
 package net.minecraft.client.gui;
 
-import net.minecraft.util.MovingObjectPosition;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.UnmodifiableIterator;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Map.Entry;
-import net.minecraft.client.renderer.texture.SmartAnimations;
+import java.util.Objects;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FrameMetrics;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.renderer.texture.SmartAnimations;
+import net.minecraft.client.renderer.texture.TextureAnimations;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.BlockPos;
@@ -24,12 +27,12 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.FrameTimer;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.chunk.Chunk;
-import net.minecraft.client.renderer.texture.TextureAnimations;
-import net.optifine.config.Config;
+import net.optifine.shaders.Shaders;
 import net.optifine.util.MemoryMonitor;
 import net.optifine.util.NativeMemory;
 import org.lwjgl.opengl.Display;
@@ -143,33 +146,33 @@ public class GuiOverlayDebug extends Gui {
       );
       if (!Objects.equals(this.mc.debug, this.debugOF)) {
          StringBuffer sb = new StringBuffer(this.mc.debug);
-         int fpsMin = Config.getFpsMin();
+         int fpsMin = FrameMetrics.getFpsMin();
          int n = this.mc.debug.indexOf(" fps ");
          if (n >= 0) {
             sb.insert(n, "/" + fpsMin);
          }
 
-         if (Config.isSmoothFps()) {
+         if (VideoSettings.current().ofSmoothFps) {
             sb.append(" sf");
          }
 
-         if (Config.isFastRender()) {
+         if (VideoSettings.current().ofFastRender) {
             sb.append(" fr");
          }
 
-         if (Config.isAnisotropicFiltering()) {
+         if (VideoSettings.isAnisotropicFiltering()) {
             sb.append(" af");
          }
 
-         if (Config.isAntialiasing()) {
+         if (RenderDevice.isAntialiasing()) {
             sb.append(" aa");
          }
 
-         if (Config.isRenderRegions()) {
+         if (VideoSettings.current().ofRenderRegions) {
             sb.append(" reg");
          }
 
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             sb.append(" sh");
          }
 
@@ -178,7 +181,7 @@ public class GuiOverlayDebug extends Gui {
       }
 
       StringBuilder sb2 = new StringBuilder();
-      TextureMap textureMap = Config.getTextureMap();
+      TextureMap textureMap = Minecraft.getMinecraft().getTextureMapBlocks();
       sb2.append(", A: ");
       if (SmartAnimations.isActive()) {
          sb2.append(textureMap.getCountAnimationsActive() + TextureAnimations.getCountAnimationsActive());
@@ -358,8 +361,6 @@ public class GuiOverlayDebug extends Gui {
 
       GlStateManager.enableDepth();
    }
-
-
 
    public static class EnumFacingSwitchMap {
       public static final int[] ORDINAL_MAP = new int[EnumFacing.values().length];

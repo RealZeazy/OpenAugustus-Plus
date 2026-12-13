@@ -1,11 +1,12 @@
 package net.optifine.shaders;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.shader.IShaderPack;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.shaders.config.MacroProcessor;
 import net.optifine.util.PropertiesOrdered;
@@ -51,7 +52,7 @@ public class ItemAliases {
             PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
             propertiesOrdered.load(in);
             in.close();
-            Config.dbg("[Shaders] Parsing item mappings: " + str);
+            RenderLog.debug("[Shaders] Parsing item mappings: " + str);
             ConnectedParser connectedParser = new ConnectedParser("Shaders");
 
             for (Object obj : propertiesOrdered.keySet()) {
@@ -59,11 +60,11 @@ public class ItemAliases {
                String property = propertiesOrdered.getProperty(str2);
                String str3 = "item.";
                if (!str2.startsWith(str3)) {
-                  Config.warn("[Shaders] Invalid item ID: " + str2);
+                  RenderLog.warn("[Shaders] Invalid item ID: " + str2);
                } else {
-                  int n = Config.parseInt(StrUtils.removePrefix(str2, str3), -1);
+                  int n = PackValues.parseInt(StrUtils.removePrefix(str2, str3), -1);
                   if (n < 0) {
-                     Config.warn("[Shaders] Invalid item alias ID: " + n);
+                     RenderLog.warn("[Shaders] Invalid item alias ID: " + n);
                   } else {
                      int[] ints = connectedParser.parseItems(property);
                      if (ints != null && ints.length >= 1) {
@@ -71,13 +72,13 @@ public class ItemAliases {
                            addToList(list, ints[i], n);
                         }
                      } else {
-                        Config.warn("[Shaders] Invalid item ID mapping: " + str2 + "=" + property);
+                        RenderLog.warn("[Shaders] Invalid item ID mapping: " + str2 + "=" + property);
                      }
                   }
                }
             }
          } catch (IOException e) {
-            Config.warn("[Shaders] Error reading: " + str);
+            RenderLog.warn("[Shaders] Error reading: " + str);
          }
       }
    }

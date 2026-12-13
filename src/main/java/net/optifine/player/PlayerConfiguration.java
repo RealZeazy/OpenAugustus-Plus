@@ -1,8 +1,8 @@
 package net.optifine.player;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelBiped;
-import net.optifine.config.Config;
 
 public class PlayerConfiguration {
    private PlayerItemModel[] playerItemModels = new PlayerItemModel[0];
@@ -13,7 +13,7 @@ public class PlayerConfiguration {
    }
 
    public void addPlayerItemModel(PlayerItemModel playerItemModel) {
-      this.playerItemModels = (PlayerItemModel[])Config.addObjectToArray(this.playerItemModels, playerItemModel);
+      this.playerItemModels = (PlayerItemModel[])PackValues.addObjectToArray(this.playerItemModels, playerItemModel);
    }
 
    public boolean isInitialized() {

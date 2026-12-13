@@ -1,6 +1,6 @@
 package net.optifine.shaders.config;
 
-import net.optifine.config.Config;
+import net.minecraft.client.resources.PackValues;
 import net.optifine.util.StrUtils;
 import org.lwjgl.util.vector.Vector4f;
 
@@ -69,7 +69,7 @@ public class ShaderLine {
          String str = this.value.trim();
          str = StrUtils.removePrefix(str, "vec4");
          str = StrUtils.trim(str, " ()");
-         String[] strings = Config.tokenize(str, ", ");
+         String[] strings = PackValues.tokenize(str, ", ");
          if (strings.length != 4) {
             return null;
          } else {
@@ -78,7 +78,7 @@ public class ShaderLine {
             for (int i = 0; i < strings.length; i++) {
                String str2 = strings[i];
                str2 = StrUtils.removeSuffix(str2, new String[]{"F", "f"});
-               float f = Config.parseFloat(str2, Float.MAX_VALUE);
+               float f = PackValues.parseFloat(str2, Float.MAX_VALUE);
                if (f == Float.MAX_VALUE) {
                   return null;
                }

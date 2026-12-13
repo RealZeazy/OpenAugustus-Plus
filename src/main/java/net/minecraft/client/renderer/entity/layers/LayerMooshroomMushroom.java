@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.layers;
 
+import net.minecraft.client.resources.RenderResources;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelQuadruped;
 import net.minecraft.client.model.ModelRenderer;
@@ -11,7 +12,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntityMooshroom;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 
 public class LayerMooshroomMushroom implements LayerRenderer {
    private final RenderMooshroom mooshroomRenderer;
@@ -97,6 +97,6 @@ public class LayerMooshroomMushroom implements LayerRenderer {
    }
 
    public static void update() {
-      hasTextureMushroom = Config.hasResource(MUSHROOM_RED_TEXTURE);
+      hasTextureMushroom = RenderResources.hasResource(MUSHROOM_RED_TEXTURE);
    }
 }

@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelEnderMite;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.entity.RenderEndermite;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.monster.EntityEndermite;
-import net.optifine.config.Config;
 
 public class ModelAdapterEndermite extends ModelAdapter {
 
@@ -45,7 +45,7 @@ public class ModelAdapterEndermite extends ModelAdapter {
             return null;
          } else {
             ModelRenderer[] bodyParts = modelEnderMite.bodyParts;
-            int n = Config.parseInt(str.substring(str2.length()), -1);
+            int n = PackValues.parseInt(str.substring(str2.length()), -1);
             n--;
             return n >= 0 && n < bodyParts.length ? bodyParts[n] : null;
          }

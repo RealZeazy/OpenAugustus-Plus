@@ -1,5 +1,8 @@
 package net.optifine.http;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.PackFiles;
+import net.minecraft.client.renderer.RenderLog;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -10,7 +13,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.optifine.config.Config;
 
 public class HttpUtils {
    private static String playerItemsUrl = null;
@@ -74,7 +76,7 @@ public class HttpUtils {
          conn.connect();
          if (conn.getResponseCode() / 100 != 2) {
             if (conn.getErrorStream() != null) {
-               Config.readAll(conn.getErrorStream());
+               PackFiles.readAll(conn.getErrorStream());
             }
 
             throw new IOException("HTTP response: " + conn.getResponseCode());
@@ -106,12 +108,12 @@ public class HttpUtils {
    public static synchronized String getPlayerItemsUrl() {
       if (playerItemsUrl == null) {
          try {
-            if (Config.parseBoolean2(System.getProperty("player.models.local"), false)) {
+            if (PackValues.parseOptionalBoolean(System.getProperty("player.models.local"), false)) {
                File mcDataDir = Minecraft.getMinecraft().mcDataDir;
                playerItemsUrl = new File(mcDataDir, "playermodels").toURI().toURL().toExternalForm();
             }
          } catch (Exception e) {
-            Config.warn("" + e.getClass().getName() + ": " + e.getMessage());
+            RenderLog.warn("" + e.getClass().getName() + ": " + e.getMessage());
          }
 
          if (playerItemsUrl == null) {

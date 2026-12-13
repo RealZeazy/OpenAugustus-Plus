@@ -1,5 +1,8 @@
 package net.minecraft.client.renderer;
 
+import net.optifine.shaders.Shaders;
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.client.Minecraft;
 import com.google.common.primitives.Floats;
 import java.util.Comparator;
 import java.nio.Buffer;
@@ -18,7 +21,6 @@ import net.minecraft.client.renderer.vertex.VertexFormatElement;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
-import net.optifine.config.Config;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;
 import net.minecraft.client.renderer.texture.TextureUtils;
@@ -90,7 +92,7 @@ public class WorldRenderer {
    }
 
    public void addVertexData(int[] ints) {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          SVertexBuilder.beginAddVertexData(this, ints);
       }
 
@@ -99,7 +101,7 @@ public class WorldRenderer {
       this.rawIntBuffer.put(ints);
       this.vertexCount += ints.length / this.vertexFormat.getIntegerSize();
       this.growBuffer(this.vertexFormat.getIntegerSize());
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          SVertexBuilder.endAddVertexData(this);
       }
    }
@@ -329,7 +331,7 @@ public class WorldRenderer {
 
    public void drawMultiTexture() {
       if (this.quadSprites != null) {
-         int countRegisteredSprites = Config.getMc().getTextureMapBlocks().getCountRegisteredSprites();
+         int countRegisteredSprites = Minecraft.getMinecraft().getTextureMapBlocks().getCountRegisteredSprites();
          if (this.drawnIcons.length <= countRegisteredSprites) {
             this.drawnIcons = new boolean[countRegisteredSprites + 1];
          }
@@ -527,11 +529,11 @@ public class WorldRenderer {
          ((Buffer)this.byteBuffer).clear();
          ((Buffer)this.rawIntBuffer).clear();
          this.growBuffer(this.vertexFormat.getIntegerSize());
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             SVertexBuilder.updateVertexFormatIndex(this);
          }
 
-         if (Config.isMultiTexture()) {
+         if (VideoSettings.isMultiTexture()) {
             if (this.blockLayer != null) {
                if (this.quadSprites == null) {
                   this.quadSprites = this.quadSpritesPrev;
@@ -693,7 +695,7 @@ public class WorldRenderer {
    }
 
    public WorldRenderer pos(double d, double d2, double d3) {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          SVertexBuilder.endSetVertexFormat(this);
       }
 
@@ -804,7 +806,7 @@ public class WorldRenderer {
       this.growBuffer(this.vertexFormat.getIntegerSize());
       this.vertexFormatIndex = 0;
       this.vertexFormatElement = this.vertexFormat.getElement(this.vertexFormatIndex);
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          SVertexBuilder.endAddVertex(this);
       }
    }

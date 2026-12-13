@@ -4,13 +4,13 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
 
 public class RenderXPOrb extends Render {
    private static final ResourceLocation experienceOrbTextures = new ResourceLocation("textures/entity/experience_orb.png");
@@ -45,7 +45,7 @@ public class RenderXPOrb extends Render {
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
       float f10 = 255.0F;
       float f11 = ((float)entityXPOrb.xpColor + f2) / 2.0F;
-      if (Config.isCustomColors()) {
+      if (VideoSettings.current().ofCustomColors) {
          f11 = CustomColors.getXpOrbTimer(f11);
       }
 
@@ -61,7 +61,7 @@ public class RenderXPOrb extends Render {
       int n4 = n2;
       int n5 = 255;
       int n6 = n3;
-      if (Config.isCustomColors()) {
+      if (VideoSettings.current().ofCustomColors) {
          int xpOrbColor = CustomColors.getXpOrbColor(f11);
          if (xpOrbColor >= 0) {
             n4 = xpOrbColor >> 16 & 0xFF;

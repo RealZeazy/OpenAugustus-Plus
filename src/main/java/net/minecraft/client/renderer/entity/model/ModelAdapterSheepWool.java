@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,6 @@ import net.minecraft.client.renderer.entity.RenderSheep;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.entity.layers.LayerSheepWool;
 import net.minecraft.entity.passive.EntitySheep;
-import net.optifine.config.Config;
 
 public class ModelAdapterSheepWool extends ModelAdapterQuadruped {
 
@@ -30,7 +30,7 @@ public class ModelAdapterSheepWool extends ModelAdapterQuadruped {
       RenderManager renderManager = Minecraft.getMinecraft().getRenderManager();
       Object obj = (Render)renderManager.getEntityRenderMap().get(EntitySheep.class);
       if (!(obj instanceof RenderSheep)) {
-         Config.warn("Not a RenderSheep: " + obj);
+         RenderLog.warn("Not a RenderSheep: " + obj);
          return null;
       } else {
          if (!CustomEntityModels.isCurrent((Render)obj)) {

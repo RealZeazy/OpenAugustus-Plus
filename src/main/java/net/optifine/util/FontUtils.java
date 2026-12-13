@@ -4,8 +4,13 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 
 public class FontUtils {
 
@@ -14,9 +19,9 @@ public class FontUtils {
          String str = (String)obj;
          String str2 = "width.";
          if (str.startsWith(str2)) {
-            int n = Config.parseInt(str.substring(str2.length()), -1);
+            int n = PackValues.parseInt(str.substring(str2.length()), -1);
             if (n >= 0 && n < floats.length) {
-               float f = Config.parseFloat(properties.getProperty(str), -1.0F);
+               float f = PackValues.parseFloat(properties.getProperty(str), -1.0F);
                if (f >= 0.0F) {
                   floats[n] = f;
                }
@@ -30,9 +35,9 @@ public class FontUtils {
       if (property == null) {
          return f;
       } else {
-         float f2 = Config.parseFloat(property, Float.MIN_VALUE);
+         float f2 = PackValues.parseFloat(property, Float.MIN_VALUE);
          if (f2 == Float.MIN_VALUE) {
-            Config.warn("Invalid value for " + str + ": " + property);
+            RenderLog.warn("Invalid value for " + str + ": " + property);
             return f;
          } else {
             return f2;
@@ -49,7 +54,7 @@ public class FontUtils {
          if (str2.equals("true") || str2.equals("on")) {
             return true;
          } else if (!str2.equals("false") && !str2.equals("off")) {
-            Config.warn("Invalid value for " + str + ": " + property);
+            RenderLog.warn("Invalid value for " + str + ": " + property);
             return flag;
          } else {
             return false;
@@ -68,12 +73,12 @@ public class FontUtils {
 
          try {
             ResourceLocation location2 = new ResourceLocation(location.getResourceDomain(), str2);
-            InputStream resourceStream = Config.getResourceStream(Config.getResourceManager(), location2);
+            InputStream resourceStream = RenderResources.getResourceStream(Minecraft.getMinecraft().getResourceManager(), location2);
             if (resourceStream == null) {
                return propertiesOrdered;
             }
 
-            Config.log("Loading " + str2);
+            RenderLog.log("Loading " + str2);
             propertiesOrdered.load(resourceStream);
             resourceStream.close();
          } catch (FileNotFoundException e) {
@@ -86,11 +91,11 @@ public class FontUtils {
    }
 
    public static ResourceLocation getHdFontLocation(ResourceLocation location) {
-      if (!Config.isCustomFonts()) {
+      if (!VideoSettings.current().ofCustomFonts) {
          return location;
       } else if (location == null) {
          return location;
-      } else if (!Config.isMinecraftThread()) {
+      } else if (!RenderDevice.isMinecraftThread()) {
          return location;
       } else {
          String resourcePath = location.getResourcePath();
@@ -102,7 +107,7 @@ public class FontUtils {
             resourcePath = resourcePath.substring(str.length());
             resourcePath = str2 + resourcePath;
             ResourceLocation location2 = new ResourceLocation(location.getResourceDomain(), resourcePath);
-            return Config.hasResource(Config.getResourceManager(), location2) ? location2 : location;
+            return RenderResources.hasResource(Minecraft.getMinecraft().getResourceManager(), location2) ? location2 : location;
          }
       }
    }

@@ -1,12 +1,12 @@
 package net.minecraft.client.resources;
 
+import net.minecraft.client.Minecraft;
 import java.util.Properties;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 
 public class CustomLoadingScreen {
    private ResourceLocation locationTexture;
@@ -41,7 +41,7 @@ public class CustomLoadingScreen {
          return n;
       } else {
          str = str.trim();
-         int n2 = Config.parseInt(str, -1);
+         int n2 = PackValues.parseInt(str, -1);
          if (n2 < 1) {
             CustomLoadingScreens.warn("Invalid scale: " + str);
             return n;
@@ -65,7 +65,7 @@ public class CustomLoadingScreen {
       int n2 = parseScaleMode(getProperty("scaleMode", n, properties));
       int n3 = n2 == 0 ? 2 : 1;
       int n4 = parseScale(getProperty("scale", n, properties), n3);
-      boolean flag = Config.parseBoolean2(getProperty("center", n, properties), false);
+      boolean flag = PackValues.parseOptionalBoolean(getProperty("center", n, properties), false);
       return new CustomLoadingScreen(location, n2, n4, flag);
    }
 
@@ -81,7 +81,7 @@ public class CustomLoadingScreen {
       GlStateManager.disableFog();
       Tessellator instance = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance.getWorldRenderer();
-      Config.getTextureManager().bindTexture(this.locationTexture);
+      Minecraft.getMinecraft().getTextureManager().bindTexture(this.locationTexture);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
       double d = (double)(16 * this.scale);
       double d2 = (double)n / d;

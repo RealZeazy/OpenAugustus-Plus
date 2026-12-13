@@ -1,10 +1,10 @@
 package net.optifine.shaders.uniform;
 
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
 import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 
 public enum ShaderParameterFloat {
@@ -117,11 +117,11 @@ public String[] getIndexNames1() {
                   return this.uniform.component(n, n2);
             }
          } else {
-            Config.warn("Invalid index2, parameter: " + this + ", index: " + n2);
+            RenderLog.warn("Invalid index2, parameter: " + this + ", index: " + n2);
             return 0.0F;
          }
       } else {
-         Config.warn("Invalid index1, parameter: " + this + ", index: " + n);
+         RenderLog.warn("Invalid index1, parameter: " + this + ", index: " + n);
          return 0.0F;
       }
    }

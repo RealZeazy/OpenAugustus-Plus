@@ -1,5 +1,8 @@
 package net.optifine;
 
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.Minecraft;
 import net.minecraft.block.BlockAir;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -11,7 +14,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.EmptyChunk;
 import net.minecraft.world.chunk.IChunkProvider;
-import net.optifine.config.Config;
 
 public class ClearWater {
 
@@ -29,7 +31,7 @@ public class ClearWater {
       if (world != null) {
          IChunkProvider chunkProvider = world.getChunkProvider();
          if (chunkProvider != null) {
-            Entity renderViewEntity = Config.getMc().getRenderViewEntity();
+            Entity renderViewEntity = Minecraft.getMinecraft().getRenderViewEntity();
             if (renderViewEntity != null) {
                int n = (int)renderViewEntity.posX / 16;
                int n2 = (int)renderViewEntity.posZ / 16;
@@ -73,11 +75,11 @@ public class ClearWater {
 
                if (n7 > 0) {
                   String str = "server";
-                  if (Config.isMinecraftThread()) {
+                  if (RenderDevice.isMinecraftThread()) {
                      str = "client";
                   }
 
-                  Config.dbg("ClearWater (" + str + ") relighted " + n7 + " chunks");
+                  RenderLog.debug("ClearWater (" + str + ") relighted " + n7 + " chunks");
                }
             }
          }

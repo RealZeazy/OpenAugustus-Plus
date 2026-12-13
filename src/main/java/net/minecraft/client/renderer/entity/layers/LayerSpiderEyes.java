@@ -1,12 +1,12 @@
 package net.minecraft.client.renderer.entity.layers;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderSpider;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntitySpider;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 
 public class LayerSpiderEyes implements LayerRenderer {
@@ -43,14 +43,14 @@ public class LayerSpiderEyes implements LayerRenderer {
       int n3 = n / 65536;
       OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)n2 / 1.0F, (float)n3 / 1.0F);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.beginSpiderEyes();
       }
 
-      Config.getRenderGlobal().renderOverlayEyes = true;
+      Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = true;
       this.spiderRenderer.getMainModel().render(entitySpider, f, f2, f4, f5, f6, f7, true);
-      Config.getRenderGlobal().renderOverlayEyes = false;
-      if (Config.isShaderPackLoaded()) {
+      Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = false;
+      if (Shaders.shaderPackLoaded) {
          Shaders.endSpiderEyes();
       }
 

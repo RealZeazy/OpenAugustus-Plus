@@ -10,7 +10,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
-import net.optifine.config.Config;
 
 public class IntegratedServerUtils {
    public static TileEntity getTileEntity(BlockPos pos) {
@@ -24,7 +23,7 @@ public class IntegratedServerUtils {
    }
 
    public static WorldServer getWorldServer() {
-      Minecraft mc = Config.getMc();
+      Minecraft mc = Minecraft.getMinecraft();
       WorldClient theWorld = mc.theWorld;
       if (theWorld == null) {
          return null;

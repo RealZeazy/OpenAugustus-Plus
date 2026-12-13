@@ -6,9 +6,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.util.IntegerCache;
 import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.util.IntegerCache;
 
 public class PotionHelper {
    public static final String unusedString = null;
@@ -138,7 +138,7 @@ public class PotionHelper {
          for (PotionEffect potionEffect : (Iterable<PotionEffect>)(items)) {
             if (potionEffect.getIsShowParticles()) {
                int liquidColor = Potion.potionTypes[potionEffect.getPotionID()].getLiquidColor();
-               if (Config.isCustomColors()) {
+               if (VideoSettings.current().ofCustomColors) {
                   liquidColor = CustomColors.getPotionColor(potionEffect.getPotionID(), liquidColor);
                }
 
@@ -160,7 +160,7 @@ public class PotionHelper {
             return (int)f << 16 | (int)f2 << 8 | (int)f3;
          }
       } else {
-         return Config.isCustomColors() ? CustomColors.getPotionColor(0, n) : n;
+         return VideoSettings.current().ofCustomColors ? CustomColors.getPotionColor(0, n) : n;
       }
    }
 

@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelEnderCrystal;
@@ -8,7 +9,6 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.tileentity.RenderEnderCrystal;
 import net.minecraft.entity.item.EntityEnderCrystal;
-import net.optifine.config.Config;
 
 public class ModelAdapterEnderCrystal extends ModelAdapter {
 
@@ -34,7 +34,7 @@ public class ModelAdapterEnderCrystal extends ModelAdapter {
    public IEntityRenderer makeEntityRender(ModelBase modelBase, float f) {
       Render render = (Render)Minecraft.getMinecraft().getRenderManager().getEntityRenderMap().get(EntityEnderCrystal.class);
       if (!(render instanceof RenderEnderCrystal)) {
-         Config.warn("Not an instance of RenderEnderCrystal: " + render);
+         RenderLog.warn("Not an instance of RenderEnderCrystal: " + render);
          return null;
       } else {
          RenderEnderCrystal renderEnderCrystal = new RenderEnderCrystal(Minecraft.getMinecraft().getRenderManager());

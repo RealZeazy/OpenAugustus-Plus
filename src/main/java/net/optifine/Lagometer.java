@@ -1,5 +1,6 @@
 package net.optifine;
 
+import net.minecraft.client.resources.PackValues;
 import net.augustus.ui.GuiIngameHook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngame;
@@ -10,7 +11,6 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.profiler.Profiler;
-import net.optifine.config.Config;
 import net.optifine.util.MemoryMonitor;
 import org.lwjgl.opengl.GL11;
 
@@ -155,7 +155,7 @@ public class Lagometer {
          GlStateManager.popMatrix();
          GlStateManager.enableTexture2D();
          float f2 = 1.0F - (float)((double)(System.currentTimeMillis() - MemoryMonitor.getStartTimeMs()) / 1000.0);
-         f2 = Config.limit3(f2, 0.0F, 1.0F);
+         f2 = PackValues.clamp(f2, 0.0F, 1.0F);
          int n7 = ((int)(170.0F + f2 * 85.0F)) << 16 | ((int)(100.0F + f2 * 55.0F)) << 8 | ((int)(10.0F + f2 * 10.0F));
          int n8 = 512 / sr.getScaleFactor() + 2;
          int n9 = mc.displayHeight / sr.getScaleFactor() - 8;

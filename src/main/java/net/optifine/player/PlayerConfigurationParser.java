@@ -1,5 +1,6 @@
 package net.optifine.player;
 
+import net.minecraft.client.renderer.RenderLog;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -11,7 +12,6 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.http.HttpPipeline;
 import net.optifine.http.HttpUtils;
 import net.optifine.util.Json;
@@ -30,7 +30,7 @@ public class PlayerConfigurationParser {
          String str3 = new String(bytes, "ASCII");
          return PlayerItemParser.parseItemModel((JsonObject)new JsonParser().parse(str3));
       } catch (Exception e) {
-         Config.warn("Error loading item model " + str + ": " + e.getClass().getName() + ": " + e.getMessage());
+         RenderLog.warn("Error loading item model " + str + ": " + e.getClass().getName() + ": " + e.getMessage());
          return null;
       }
    }
@@ -48,7 +48,7 @@ public class PlayerConfigurationParser {
                if (Json.getBoolean(json2, "active", true)) {
                   String string = Json.getString(json2, "type");
                   if (string == null) {
-                     Config.warn("Item type is null, player: " + this.player);
+                     RenderLog.warn("Item type is null, player: " + this.player);
                   } else {
                      String string2 = Json.getString(json2, "model");
                      if (string2 == null) {
@@ -94,7 +94,7 @@ public class PlayerConfigurationParser {
          byte[] bytes = HttpPipeline.get(str2, Minecraft.getMinecraft().getProxy());
          return ImageIO.read(new ByteArrayInputStream(bytes));
       } catch (IOException e) {
-         Config.warn("Error loading item texture " + str + ": " + e.getClass().getName() + ": " + e.getMessage());
+         RenderLog.warn("Error loading item texture " + str + ": " + e.getClass().getName() + ": " + e.getMessage());
          return null;
       }
    }

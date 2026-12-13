@@ -1,6 +1,6 @@
 package net.minecraft.client.renderer.entity.model.anim;
 
-import net.optifine.config.Config;
+import net.minecraft.client.renderer.RenderLog;
 import net.optifine.expr.ExpressionParser;
 import net.optifine.expr.IExpressionFloat;
 import net.optifine.expr.ParseException;
@@ -14,15 +14,15 @@ public class ModelVariableUpdater {
    public boolean initialize(IModelResolver modelResolver) {
       this.modelVariable = modelResolver.getModelVariable(this.modelVariableName);
       if (this.modelVariable == null) {
-         Config.warn("Model variable not found: " + this.modelVariableName);
+         RenderLog.warn("Model variable not found: " + this.modelVariableName);
          return false;
       } else {
          try {
             this.expression = new ExpressionParser(modelResolver).parseFloat(this.expressionText);
             return true;
          } catch (ParseException e) {
-            Config.warn("Error parsing expression: " + this.expressionText);
-            Config.warn(e.getClass().getName() + ": " + e.getMessage());
+            RenderLog.warn("Error parsing expression: " + this.expressionText);
+            RenderLog.warn(e.getClass().getName() + ": " + e.getMessage());
             return false;
          }
       }

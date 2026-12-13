@@ -1,11 +1,12 @@
 package net.optifine.expr;
 
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.client.renderer.RenderLog;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.util.MathHelper;
-import net.optifine.config.Config;
 import net.optifine.shaders.uniform.Smoother;
 import net.optifine.util.MathUtils;
 
@@ -224,7 +225,7 @@ public int getParameterCount(IExpression[] expressions) {
                return 0.0F;
             }
 
-            return (float)(theWorld.getTotalWorldTime() % 24000L) + Config.renderPartialTicks;
+            return (float)(theWorld.getTotalWorldTime() % 24000L) + VideoSettings.renderPartialTicks;
          case 33:
             int n = (expressions.length - 1) / 2;
 
@@ -242,7 +243,7 @@ public int getParameterCount(IExpression[] expressions) {
             float f6 = expressions.length > 2 ? evalFloat(expressions, 2) : 1.0F;
             return Smoother.getSmoothValue(n3, f5, f6, expressions.length > 3 ? evalFloat(expressions, 3) : f6);
          default:
-            Config.warn("Unknown function type: " + this);
+            RenderLog.warn("Unknown function type: " + this);
             return 0.0F;
       }
    }
@@ -268,7 +269,7 @@ public int getParameterCount(IExpression[] expressions) {
          case 51:
             return new float[]{evalFloat(expressions, 0), evalFloat(expressions, 1), evalFloat(expressions, 2), evalFloat(expressions, 3)};
          default:
-            Config.warn("Unknown function type: " + this);
+            RenderLog.warn("Unknown function type: " + this);
             return null;
       }
    }
@@ -315,7 +316,7 @@ public int getParameterCount(IExpression[] expressions) {
 
             return false;
          default:
-            Config.warn("Unknown function type: " + this);
+            RenderLog.warn("Unknown function type: " + this);
             return false;
       }
    }

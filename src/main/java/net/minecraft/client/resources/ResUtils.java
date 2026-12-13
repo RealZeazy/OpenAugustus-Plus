@@ -1,11 +1,11 @@
 package net.minecraft.client.resources;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.util.PropertiesOrdered;
 
 public class ResUtils {
@@ -13,19 +13,19 @@ public class ResUtils {
    public static Properties readProperties(String str, String str2) {
       ResourceLocation location = new ResourceLocation(str);
 
-      try (InputStream resourceStream = Config.getResourceStream(location)) {
+      try (InputStream resourceStream = RenderResources.getResourceStream(location)) {
          if (resourceStream == null) {
             return null;
          } else {
             PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
             propertiesOrdered.load(resourceStream);
-            Config.dbg("" + str2 + ": Loading " + str);
+            RenderLog.debug("" + str2 + ": Loading " + str);
             return propertiesOrdered;
          }
       } catch (FileNotFoundException e) {
          return null;
       } catch (IOException | IllegalArgumentException e2) {
-         Config.warn("" + str2 + ": Error reading " + str);
+         RenderLog.warn("" + str2 + ": Error reading " + str);
          return null;
       }
    }

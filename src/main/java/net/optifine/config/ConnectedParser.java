@@ -1,5 +1,7 @@
 package net.optifine.config;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,7 +39,7 @@ public class ConnectedParser {
          return null;
       } else {
          ArrayList list = new ArrayList();
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
 
          for (int i = 0; i < strings.length; i++) {
             MatchBlock[] matchBlocks = this.parseMatchBlock(strings[i]);
@@ -85,7 +87,7 @@ public class ConnectedParser {
          return null;
       } else {
          str = str.toLowerCase().trim();
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
          Object[] array3 = (Object[])Array.newInstance(array.getClass().getComponentType(), strings.length);
 
          for (int i = 0; i < strings.length; i++) {
@@ -103,7 +105,7 @@ public class ConnectedParser {
 
    private VillagerProfession parseProfession(String str) {
       str = str.toLowerCase();
-      String[] strings = Config.tokenize(str, ":");
+      String[] strings = PackValues.tokenize(str, ":");
       if (strings.length > 2) {
          return null;
       } else {
@@ -131,7 +133,7 @@ public class ConnectedParser {
    }
 
    private static int parseProfessionId(String str) {
-      int n = Config.parseInt(str, -1);
+      int n = PackValues.parseInt(str, -1);
       return n >= 0
          ? n
          : (
@@ -150,7 +152,7 @@ public class ConnectedParser {
    }
 
    public void warn(String str) {
-      Config.warn("" + this.context + ": " + str);
+      RenderLog.warn("" + this.context + ": " + str);
    }
 
    public Enum[] parseEnums(String str, Enum[] array, String str2, Enum[] array2) {
@@ -159,7 +161,7 @@ public class ConnectedParser {
 
    private static int[] parseCareerIds(int n, String str) {
       HashSet set = new HashSet();
-      String[] strings = Config.tokenize(str, ",");
+      String[] strings = PackValues.tokenize(str, ",");
 
       for (int i = 0; i < strings.length; i++) {
          int n2 = parseCareerId(n, strings[i]);
@@ -185,7 +187,7 @@ public class ConnectedParser {
          return n;
       } else {
          str = str.trim();
-         int n2 = Config.parseInt(str, -1);
+         int n2 = PackValues.parseInt(str, -1);
          if (n2 < 0) {
             this.warn("Invalid number: " + str);
             return n;
@@ -207,7 +209,7 @@ public class ConnectedParser {
    }
 
    public void dbg(String str) {
-      Config.dbg("" + this.context + ": " + str);
+      RenderLog.debug("" + this.context + ": " + str);
    }
 
    public boolean matchState(IBlockState state, Map map) {
@@ -231,7 +233,7 @@ public class ConnectedParser {
          return null;
       } else {
          RangeListInt rangeListInt = new RangeListInt();
-         String[] strings = Config.tokenize(str, " ,");
+         String[] strings = PackValues.tokenize(str, " ,");
 
          for (int i = 0; i < strings.length; i++) {
             RangeInt rangeInt = this.parseRangeInt(strings[i]);
@@ -261,7 +263,7 @@ public class ConnectedParser {
       } else if (str.equals("west")) {
          return EnumFacing.WEST;
       } else {
-         Config.warn("Unknown face: " + str);
+         RenderLog.warn("Unknown face: " + str);
          return null;
       }
    }
@@ -274,7 +276,7 @@ public class ConnectedParser {
          if (str.length() <= 0) {
             return null;
          } else {
-            String[] strings = Config.tokenize(str, ":");
+            String[] strings = PackValues.tokenize(str, ":");
             String str2 = "minecraft";
             byte b = 0;
             if (strings.length > 1 && this.isFullBlockName(strings)) {
@@ -317,13 +319,13 @@ public class ConnectedParser {
       if (str == null) {
          return null;
       } else if (str.indexOf(45) >= 0) {
-         String[] strings = Config.tokenize(str, "-");
+         String[] strings = PackValues.tokenize(str, "-");
          if (strings.length != 2) {
             this.warn("Invalid range: " + str);
             return null;
          } else {
-            int n = Config.parseInt(strings[0], -1);
-            int n2 = Config.parseInt(strings[1], -1);
+            int n = PackValues.parseInt(strings[0], -1);
+            int n2 = PackValues.parseInt(strings[1], -1);
             if (n >= 0 && n2 >= 0) {
                return new RangeInt(n, n2);
             } else {
@@ -332,7 +334,7 @@ public class ConnectedParser {
             }
          }
       } else {
-         int n3 = Config.parseInt(str, -1);
+         int n3 = PackValues.parseInt(str, -1);
          if (n3 < 0) {
             this.warn("Invalid integer: " + str);
             return null;
@@ -405,7 +407,7 @@ public class ConnectedParser {
    public int[] parseEntities(String str) {
       str = str.trim();
       TreeSet treeSet = new TreeSet();
-      String[] strings = Config.tokenize(str, " ");
+      String[] strings = PackValues.tokenize(str, " ");
 
       for (int i = 0; i < strings.length; i++) {
          String str2 = strings[i];
@@ -417,11 +419,11 @@ public class ConnectedParser {
          }
       }
 
-      return Config.toPrimitive((Integer[])treeSet.toArray(new Integer[treeSet.size()]));
+      return PackValues.toPrimitive((Integer[])treeSet.toArray(new Integer[treeSet.size()]));
    }
 
    private static int parseCareerId(int n, String str) {
-      int n2 = Config.parseInt(str, -1);
+      int n2 = PackValues.parseInt(str, -1);
       if (n2 >= 0) {
          return n2;
       } else {
@@ -496,7 +498,7 @@ public class ConnectedParser {
             str = str.substring(1);
          }
 
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
          ArrayList list = new ArrayList();
 
          for (int i = 0; i < strings.length; i++) {
@@ -614,7 +616,7 @@ public class ConnectedParser {
    public int[] parseItems(String str) {
       str = str.trim();
       TreeSet treeSet = new TreeSet();
-      String[] strings = Config.tokenize(str, " ");
+      String[] strings = PackValues.tokenize(str, " ");
 
       for (int i = 0; i < strings.length; i++) {
          String str2 = strings[i];
@@ -632,7 +634,7 @@ public class ConnectedParser {
          }
       }
 
-      return Config.toPrimitive((Integer[])treeSet.toArray(new Integer[treeSet.size()]));
+      return PackValues.toPrimitive((Integer[])treeSet.toArray(new Integer[treeSet.size()]));
    }
 
    public boolean startsWithDigit(String str) {
@@ -678,7 +680,7 @@ public class ConnectedParser {
             for (int i = 0; i < strings.length; i++) {
                String str2 = strings[i];
                if (str2.length() > 0) {
-                  String[] strings2 = Config.tokenize(str2, "=");
+                  String[] strings2 = PackValues.tokenize(str2, "=");
                   if (strings2.length != 2) {
                      this.warn("Invalid block property: " + str2);
                      return null;
@@ -698,7 +700,7 @@ public class ConnectedParser {
                      map.put(property, obj);
                   }
 
-                  String[] strings3 = Config.tokenize(str4, ",");
+                  String[] strings3 = PackValues.tokenize(str4, ",");
 
                   for (int j = 0; j < strings3.length; j++) {
                      String str5 = strings3[j];
@@ -763,7 +765,7 @@ public class ConnectedParser {
          return flags;
       } else {
          EnumSet enumSet = EnumSet.allOf(EnumFacing.class);
-         String[] strings = Config.tokenize(str, " ,");
+         String[] strings = PackValues.tokenize(str, " ,");
 
          for (int i = 0; i < strings.length; i++) {
             String str2 = strings[i];
@@ -797,17 +799,17 @@ public class ConnectedParser {
          return null;
       } else {
          ArrayList list = new ArrayList();
-         String[] strings = Config.tokenize(str, " ,");
+         String[] strings = PackValues.tokenize(str, " ,");
 
          for (int i = 0; i < strings.length; i++) {
             String str2 = strings[i];
             if (str2.contains("-")) {
-               String[] strings2 = Config.tokenize(str2, "-");
+               String[] strings2 = PackValues.tokenize(str2, "-");
                if (strings2.length != 2) {
                   this.warn("Invalid interval: " + str2 + ", when parsing: " + str);
                } else {
-                  int n = Config.parseInt(strings2[0], -1);
-                  int n2 = Config.parseInt(strings2[1], -1);
+                  int n = PackValues.parseInt(strings2[0], -1);
+                  int n2 = PackValues.parseInt(strings2[1], -1);
                   if (n >= 0 && n2 >= 0 && n <= n2) {
                      for (int j = n; j <= n2; j++) {
                         list.add(j);
@@ -817,7 +819,7 @@ public class ConnectedParser {
                   }
                }
             } else {
-               int n3 = Config.parseInt(str2, -1);
+               int n3 = PackValues.parseInt(str2, -1);
                if (n3 < 0) {
                   this.warn("Invalid number: " + str2 + ", when parsing: " + str);
                } else {
@@ -864,7 +866,7 @@ public class ConnectedParser {
          return null;
       } else {
          ArrayList list = new ArrayList();
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
 
          for (int i = 0; i < strings.length; i++) {
             String str2 = strings[i];

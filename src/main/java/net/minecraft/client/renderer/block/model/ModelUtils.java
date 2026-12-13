@@ -1,17 +1,17 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.util.EnumFacing;
-import net.optifine.config.Config;
 
 public class ModelUtils {
 
    public static void dbgQuad(String str, BakedQuad bakedQuad, String str2) {
-      Config.dbg(
+      RenderLog.debug(
          str2
             + "Quad: "
             + bakedQuad.getClass().getName()
@@ -35,7 +35,7 @@ public class ModelUtils {
 
    public static void dbgVertexData(int[] ints, String str) {
       int n = ints.length / 4;
-      Config.dbg(str + "Length: " + ints.length + ", step: " + n);
+      RenderLog.debug(str + "Length: " + ints.length + ", step: " + n);
 
       for (int i = 0; i < 4; i++) {
          int n2 = i * n;
@@ -45,7 +45,7 @@ public class ModelUtils {
          int n3 = ints[n2 + 3];
          float f4 = Float.intBitsToFloat(ints[n2 + 4]);
          float f5 = Float.intBitsToFloat(ints[n2 + 5]);
-         Config.dbg(str + i + " xyz: " + f + "," + f2 + "," + f3 + " col: " + n3 + " u,v: " + f4 + "," + f5);
+         RenderLog.debug(str + i + " xyz: " + f + "," + f2 + "," + f3 + " col: " + n3 + " u,v: " + f4 + "," + f5);
       }
    }
 
@@ -61,7 +61,7 @@ public class ModelUtils {
 
    public static void dbgModel(IBakedModel bakedModel) {
       if (bakedModel != null) {
-         Config.dbg(
+         RenderLog.debug(
             "Model: "
                + bakedModel
                + ", ao: "

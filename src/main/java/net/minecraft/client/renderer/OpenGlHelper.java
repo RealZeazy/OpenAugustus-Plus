@@ -1,24 +1,24 @@
 package net.minecraft.client.renderer;
 
-import net.minecraft.client.settings.GameSettings;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
 import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
-import net.optifine.config.Config;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
+import org.lwjgl.PointerBuffer;
 import org.lwjgl.opengl.ARBCopyBuffer;
 import org.lwjgl.opengl.ARBFramebufferObject;
 import org.lwjgl.opengl.ARBMultitexture;
 import org.lwjgl.opengl.ARBShaderObjects;
 import org.lwjgl.opengl.ARBVertexBufferObject;
 import org.lwjgl.opengl.ARBVertexShader;
-import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.EXTBlendFuncSeparate;
 import org.lwjgl.opengl.EXTFramebufferObject;
-import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
@@ -26,7 +26,8 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
-import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.system.MemoryStack;
 import oshi.SystemInfo;
 import oshi.hardware.CentralProcessor;
 import oshi.hardware.CentralProcessor.ProcessorIdentifier;
@@ -441,7 +442,7 @@ public class OpenGlHelper {
    }
 
    public static boolean useVbo() {
-      return !Config.isMultiTexture() && (!Config.isRenderRegions() || vboRegions) && vboSupported && Minecraft.getMinecraft().gameSettings.useVbo;
+      return !VideoSettings.isMultiTexture() && (!VideoSettings.current().ofRenderRegions || vboRegions) && vboSupported && Minecraft.getMinecraft().gameSettings.useVbo;
    }
 
    public static void glBindRenderbuffer(int n, int n2) {
@@ -518,7 +519,7 @@ public class OpenGlHelper {
 
    public static void initializeTextures() {
       Display.requireCurrent();
-      Config.initDisplay();
+      RenderDevice.initDisplay();
       GLCapabilities capabilities = GL.getCapabilities();
       arbMultitexture = capabilities.GL_ARB_multitexture && !capabilities.OpenGL13;
       arbTextureEnvCombine = capabilities.GL_ARB_texture_env_combine && !capabilities.OpenGL13;
@@ -538,8 +539,8 @@ public class OpenGlHelper {
             list.add("OpenGL 1.4");
          }
 
-         String str = "VboRegions not supported, missing: " + Config.listToString(list);
-         Config.dbg(str);
+         String str = "VboRegions not supported, missing: " + PackValues.listToString(list);
+         RenderLog.debug(str);
          logText = logText + str + "\n";
       }
 
@@ -755,6 +756,6 @@ public class OpenGlHelper {
    }
 
    public static boolean isFramebufferEnabled() {
-      return Config.isFastRender() ? false : (Config.isAntialiasing() ? false : framebufferSupported && Minecraft.getMinecraft().gameSettings.fboEnable);
+      return VideoSettings.current().ofFastRender ? false : (RenderDevice.isAntialiasing() ? false : framebufferSupported && Minecraft.getMinecraft().gameSettings.fboEnable);
    }
 }

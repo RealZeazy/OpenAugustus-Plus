@@ -11,26 +11,28 @@ import java.util.Properties;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureUtils;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
 import net.optifine.render.Blender;
-import net.minecraft.client.renderer.texture.TextureUtils;
 
 public final class CustomSky {
    private static final Pattern LAYER = Pattern.compile("(?:mcpatcher|optifine)/sky/world(-?[0-9]+)/sky([0-9]+)[.]properties");
    private static volatile Map<Integer, CustomSkyLayer[]> layers = Collections.emptyMap();
 
    public static void update() {
-      if (!Config.isCustomSky()) {
+      if (!VideoSettings.current().ofCustomSky) {
          reset();
          return;
       }
-      Map<Integer, CustomSkyLayer[]> next = readLayers(PackIndex.current(), Config.getResourceManager());
+      Map<Integer, CustomSkyLayer[]> next = readLayers(PackIndex.current(), Minecraft.getMinecraft().getResourceManager());
       for (Map.Entry<Integer, CustomSkyLayer[]> entry : next.entrySet()) {
          List<CustomSkyLayer> loaded = new ArrayList<>();
          for (CustomSkyLayer layer : entry.getValue()) {
@@ -60,7 +62,7 @@ public final class CustomSky {
                   worlds.computeIfAbsent(dimension, ignored -> new TreeMap<>()).putIfAbsent(number, file);
                }
             } catch (NumberFormatException e) {
-               Config.warn("Invalid sky path " + file);
+               RenderLog.warn("Invalid sky path " + file);
             }
          }
       }
@@ -77,7 +79,7 @@ public final class CustomSky {
                   list.add(layer);
                }
             } catch (IOException | RuntimeException e) {
-               Config.warn("Invalid sky layer " + path + ": " + e);
+               RenderLog.warn("Invalid sky layer " + path + ": " + e);
             }
          }
          result.put(world.getKey(), list.toArray(new CustomSkyLayer[list.size()]));

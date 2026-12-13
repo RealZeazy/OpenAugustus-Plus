@@ -1,8 +1,8 @@
 package net.optifine.shaders;
 
+import net.minecraft.client.resources.PackValues;
 import java.util.ArrayList;
 import java.util.HashSet;
-import net.optifine.config.Config;
 import net.optifine.config.MatchBlock;
 
 public class BlockAlias {
@@ -30,7 +30,7 @@ public class BlockAlias {
 
    @Override
    public String toString() {
-      return "block." + this.blockAliasId + "=" + Config.arrayToString3(this.matchBlocks);
+      return "block." + this.blockAliasId + "=" + PackValues.arrayToString(this.matchBlocks);
    }
 
    public MatchBlock[] getMatchBlocks(int n) {
@@ -53,6 +53,6 @@ public class BlockAlias {
          set.add(this.matchBlocks[i].getBlockId());
       }
 
-      return Config.toPrimitive((Integer[])set.toArray(new Integer[set.size()]));
+      return PackValues.toPrimitive((Integer[])set.toArray(new Integer[set.size()]));
    }
 }

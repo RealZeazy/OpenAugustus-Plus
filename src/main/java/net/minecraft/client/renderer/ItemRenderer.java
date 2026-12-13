@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.augustus.modules.Module;
 import net.augustus.ClientManagers;
@@ -32,7 +33,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.storage.MapData;
 import net.minecraft.client.renderer.lighting.DynamicLights;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -55,7 +55,7 @@ public class ItemRenderer {
       int combinedLight = this.mc
          .theWorld
          .getCombinedLight(MathHelper.floor_double(clientPlayer.posX), MathHelper.floor_double(clientPlayer.posY + (double)clientPlayer.getEyeHeight()), MathHelper.floor_double(clientPlayer.posZ), 0);
-      if (Config.isDynamicLights()) {
+      if (VideoSettings.isDynamicLights()) {
          combinedLight = DynamicLights.getCombinedLight(this.mc.getRenderViewEntity(), combinedLight);
       }
 
@@ -219,7 +219,7 @@ public class ItemRenderer {
       if (this.equippedProgress < 0.1F) {
          this.itemToRender = stack;
          this.equippedItemSlot = thePlayer.inventory.currentItem;
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.setItemToRenderMain(stack);
          }
 
@@ -240,7 +240,7 @@ public class ItemRenderer {
          GlStateManager.pushMatrix();
          if (this.itemRenderer.shouldRenderItemIn3D(stack)) {
             GlStateManager.scale(2.0F, 2.0F, 2.0F);
-            if (this.isBlockTranslucent(blockFromItem) && (!Config.isShaderPackLoaded() || !Shaders.renderItemKeepDepthMask)) {
+            if (this.isBlockTranslucent(blockFromItem) && (!Shaders.shaderPackLoaded || !Shaders.renderItemKeepDepthMask)) {
                GlStateManager.depthMask(false);
             }
          }
@@ -281,7 +281,7 @@ public class ItemRenderer {
    }
 
    private void renderWaterOverlayTexture(float f) {
-      if (!Config.isShaderPackLoaded() || Shaders.isUnderwaterOverlay()) {
+      if (!Shaders.shaderPackLoaded || Shaders.isUnderwaterOverlay()) {
          this.mc.getTextureManager().bindTexture(RES_UNDERWATER_OVERLAY);
          Tessellator instance = Tessellator.getInstance();
          WorldRenderer worldRenderer = instance.getWorldRenderer();
@@ -332,7 +332,7 @@ public class ItemRenderer {
    }
 
    public void renderItemInFirstPerson(float f) {
-      if (!Config.isShaderPackLoaded() || !Shaders.isSkipRenderHandMain()) {
+      if (!Shaders.shaderPackLoaded || !Shaders.isSkipRenderHandMain()) {
          float f2 = 1.0F - (this.prevEquippedProgress + (this.equippedProgress - this.prevEquippedProgress) * f);
          EntityPlayerSP thePlayer = this.mc.thePlayer;
          float swingProgress = thePlayer.getSwingProgress(f);

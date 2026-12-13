@@ -1,17 +1,17 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.ModelRenderer;
-import net.optifine.config.Config;
 
 public class CustomModelRegistry {
    private static Map mapModelAdapters = makeMapModelAdapters();
 
    private static void addModelAdapter(Map map, ModelAdapter modelAdapter, String str) {
       if (map.containsKey(str)) {
-         Config.warn("Model adapter already registered for id: " + str + ", class: " + modelAdapter.getEntityClass().getName());
+         RenderLog.warn("Model adapter already registered for id: " + str + ", class: " + modelAdapter.getEntityClass().getName());
       }
 
       map.put(str, modelAdapter);

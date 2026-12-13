@@ -3,15 +3,19 @@ package net.minecraft.client.renderer;
 import java.util.BitSet;
 import java.util.List;
 import net.augustus.modules.render.XRay;
-import net.minecraft.client.renderer.block.model.ListQuadsOverlay;
 import net.augustus.modules.render.helper.XRayRenderMode;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BetterSnow;
+import net.minecraft.client.renderer.block.model.BlockModelCustomizer;
+import net.minecraft.client.renderer.block.model.ListQuadsOverlay;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.model.IBakedModel;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.BlockPos;
@@ -21,10 +25,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.Vec3i;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.client.renderer.block.model.BetterSnow;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
-import net.minecraft.client.renderer.block.model.BlockModelCustomizer;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;
 import net.optifine.shaders.Shaders;
@@ -322,7 +322,7 @@ public class BlockModelRenderer {
          boolean flag2 = Minecraft.isAmbientOcclusionEnabled() && state.getBlock().getLightValue() == 0 && bakedModel.isAmbientOcclusion();
 
          try {
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                SVertexBuilder.pushEntity(state, pos, world, worldRenderer);
             }
 
@@ -333,7 +333,7 @@ public class BlockModelRenderer {
                this.renderOverlayModels(world, bakedModel, state, pos, worldRenderer, flag, 0L, renderEnv, flag2);
             }
 
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                SVertexBuilder.popEntity(worldRenderer);
             }
 
@@ -491,7 +491,7 @@ public class BlockModelRenderer {
          }
       }
 
-      if (Config.isBetterSnow() && !renderEnv.isBreakingAnimation() && BetterSnow.shouldRender(world, state, pos)) {
+      if (VideoSettings.current().ofBetterSnow && !renderEnv.isBreakingAnimation() && BetterSnow.shouldRender(world, state, pos)) {
          this.renderModel(world, BetterSnow.getModelSnowLayer(), BetterSnow.getStateSnowLayer(), pos, worldRenderer, flag);
       }
    }
@@ -516,10 +516,9 @@ public class BlockModelRenderer {
    }
 
    public static void updateAoLightValue() {
-      aoLightValueOpaque = 1.0F - Config.getAmbientOcclusionLevel() * 0.8F;
-      separateAoLightValue = Config.isShaderPackLoaded() && Shaders.isSeparateAo();
+      aoLightValueOpaque = 1.0F - VideoSettings.getAmbientOcclusionLevel() * 0.8F;
+      separateAoLightValue = Shaders.shaderPackLoaded && Shaders.isSeparateAo();
    }
-
 
    public static class EnumFacingSwitchMap {
       public static final int[] ORDINAL_MAP = new int[EnumFacing.values().length];

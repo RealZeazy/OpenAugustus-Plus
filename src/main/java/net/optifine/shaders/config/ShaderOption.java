@@ -1,8 +1,8 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.resources.PackValues;
 import java.util.Arrays;
 import java.util.List;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.StrUtils;
 
@@ -37,7 +37,7 @@ public abstract class ShaderOption {
    }
 
    public String getDescriptionText() {
-      String str = Config.normalize(this.description);
+      String str = PackValues.normalize(this.description);
       str = StrUtils.removePrefix(str, "//");
       return Shaders.translate("option." + this.getName() + ".comment", str);
    }
@@ -68,7 +68,7 @@ public abstract class ShaderOption {
 
    public void setIndexNormalized(float f) {
       if (this.values.length > 1) {
-         f = Config.limit3(f, 0.0F, 1.0F);
+         f = PackValues.clamp(f, 0.0F, 1.0F);
          int n = Math.round(f * (float)(this.values.length - 1));
          this.value = this.values[n];
       }
@@ -99,7 +99,7 @@ public abstract class ShaderOption {
    }
 
    public boolean isChanged() {
-      return !Config.equals(this.value, this.valueDefault);
+      return !PackValues.equals(this.value, this.valueDefault);
    }
 
    public String[] getValues() {
@@ -155,7 +155,7 @@ public abstract class ShaderOption {
 
    @Override
    public String toString() {
-      return "" + this.name + ", value: " + this.value + ", valueDefault: " + this.valueDefault + ", paths: " + Config.arrayToString3(this.paths);
+      return "" + this.name + ", value: " + this.value + ", valueDefault: " + this.valueDefault + ", paths: " + PackValues.arrayToString(this.paths);
    }
 
    public String getValueColor(String str) {
@@ -168,7 +168,7 @@ public abstract class ShaderOption {
       for (int i = 0; i < strings.length; i++) {
          String str = strings[i];
          if (!list.contains(str)) {
-            this.paths = (String[])Config.addObjectToArray(this.paths, str);
+            this.paths = (String[])PackValues.addObjectToArray(this.paths, str);
          }
       }
    }

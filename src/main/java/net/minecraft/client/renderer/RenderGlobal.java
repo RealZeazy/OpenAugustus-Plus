@@ -1,6 +1,5 @@
 package net.minecraft.client.renderer;
 
-import java.util.concurrent.Callable;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.gson.JsonSyntaxException;
@@ -18,11 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import net.augustus.modules.Module;
-import net.augustus.modules.render.ItemESP;
+import java.util.concurrent.Callable;
 import net.augustus.ClientManagers;
 import net.augustus.events.listeners.RenderEntitiesListener;
-import net.minecraft.client.renderer.texture.SmartAnimations;
+import net.augustus.modules.Module;
+import net.augustus.modules.render.ItemESP;
 import net.augustus.settings.options.EspRenderModeOption;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockChest;
@@ -39,17 +38,23 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.ChunkProviderClient;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.particle.EntityFX;
+import net.minecraft.client.renderer.block.model.BlockModelUtils;
 import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.IRenderChunkFactory;
 import net.minecraft.client.renderer.chunk.ListChunkFactory;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.chunk.VboChunkFactory;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.color.CustomSky;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.renderer.texture.RandomEntities;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -61,6 +66,7 @@ import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.client.shader.ShaderGroup;
 import net.minecraft.client.shader.ShaderLinkHelper;
@@ -94,16 +100,9 @@ import net.minecraft.util.Vec3;
 import net.minecraft.util.Vector3d;
 import net.minecraft.world.IWorldAccess;
 import net.minecraft.world.border.WorldBorder;
-import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.ChunkProviderServer;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.minecraft.client.renderer.color.CustomSky;
-import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.Lagometer;
-import net.minecraft.client.renderer.texture.RandomEntities;
-import net.optifine.config.Config;
-import net.minecraft.client.renderer.block.model.BlockModelUtils;
 import net.optifine.render.CloudRenderer;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.Shaders;
@@ -301,10 +300,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             this.countEntitiesTotal = loadedEntityList.size();
          }
 
-         if (Config.isFogOff() && this.mc.entityRenderer.fogStandard) {
+         if (VideoSettings.isFogOff() && this.mc.entityRenderer.fogStandard) {
             GlStateManager.disableFog();
          }
-
 
          for (int i = 0; i < this.theWorld.weatherEffects.size(); i++) {
             Entity entity2 = (Entity)this.theWorld.weatherEffects.get(i);
@@ -376,14 +374,14 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
 
          this.theWorld.theProfiler.endStartSection("entities");
-         boolean isShaderPackLoaded = Config.isShaderPackLoaded();
+         boolean isShaderPackLoaded = Shaders.shaderPackLoaded;
          if (isShaderPackLoaded) {
             Shaders.beginEntities();
          }
 
          RenderItemFrame.updateItemRenderDistance();
          boolean fancyGraphics = this.mc.gameSettings.fancyGraphics;
-         this.mc.gameSettings.fancyGraphics = Config.isDroppedItemsFancy();
+         this.mc.gameSettings.fancyGraphics = VideoSettings.isDroppedItemsFancy();
          if (Shaders.isShadowPass && !this.mc.thePlayer.isSpectator()) {
             boolean flag5 = true;
          } else {
@@ -509,12 +507,12 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public void renderClouds(float f, int n) {
-      if (!Config.isCloudsOff() && this.mc.theWorld.provider.isSurfaceWorld()) {
-         if (Config.isShaderPackLoaded()) {
+      if (!VideoSettings.isCloudsOff() && this.mc.theWorld.provider.isSurfaceWorld()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.beginClouds();
          }
 
-         if (Config.isCloudsFancy()) {
+         if (VideoSettings.isCloudsFancy()) {
             this.renderCloudsFancy(f, n);
          } else {
             float f2 = 0.0F;
@@ -590,7 +588,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             GlStateManager.enableCull();
          }
 
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.endClouds();
          }
       }
@@ -672,7 +670,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       GlStateManager.enableAlpha();
       GlStateManager.depthMask(true);
       GlStateManager.popMatrix();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          ShadersRender.endBlockDamage();
       }
    }
@@ -683,7 +681,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
    public void onEntityRemoved(Entity entity) {
       RandomEntities.entityUnloaded(entity, this.theWorld);
-      if (Config.isDynamicLights()) {
+      if (VideoSettings.isDynamicLights()) {
          DynamicLights.entityRemoved(entity, this);
       }
    }
@@ -700,13 +698,13 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GL11.glEnableClientState(32886);
       }
 
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          ShadersRender.preRenderChunkLayer(enumWorldBlockLayer);
       }
 
       this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
       this.renderContainer.finishLayer();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          ShadersRender.postRenderChunkLayer(enumWorldBlockLayer);
       }
 
@@ -990,7 +988,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       GlStateManager.alphaFunc(516, 0.1F);
       GlStateManager.enableAlpha();
       GlStateManager.pushMatrix();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          ShadersRender.beginBlockDamage();
       }
    }
@@ -999,7 +997,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public String getDebugInfoEntities() {
-      return "E: " + this.countEntitiesRendered + "/" + this.countEntitiesTotal + ", B: " + this.countEntitiesHidden + ", I: " + (this.countEntitiesTotal - this.countEntitiesHidden - this.countEntitiesRendered) + ", " + Config.getVersionDebug();
+      return "E: " + this.countEntitiesRendered + "/" + this.countEntitiesTotal + ", B: " + this.countEntitiesHidden + ", I: " + (this.countEntitiesTotal - this.countEntitiesHidden - this.countEntitiesRendered) + ", " + FrameMetrics.renderSummary();
    }
 
    public boolean hasNoChunkUpdates() {
@@ -1080,17 +1078,17 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public boolean isRenderEntityOutlines() {
       return (!ClientManagers.moduleManager.esp.isToggled() || !EspRenderModeOption.VANILLA.isSelected())
             && (!ClientManagers.moduleManager.itemESP.isToggled() || !ClientManagers.moduleManager.itemESP.mode.getSelectedValue().equals("Vanilla"))
-         ? !Config.isFastRender()
-            && !Config.isShaderPackLoaded()
-            && !Config.isAntialiasing()
+         ? !VideoSettings.current().ofFastRender
+            && !Shaders.shaderPackLoaded
+            && !RenderDevice.isAntialiasing()
             && this.entityOutlineFramebuffer != null
             && this.entityOutlineShader != null
             && this.mc.thePlayer != null
             && this.mc.thePlayer.isSpectator()
             && this.mc.gameSettings.keyBindSpectatorOutlines.isKeyDown()
-         : !Config.isFastRender()
-            && !Config.isShaderPackLoaded()
-            && !Config.isAntialiasing()
+         : !VideoSettings.current().ofFastRender
+            && !Shaders.shaderPackLoaded
+            && !RenderDevice.isAntialiasing()
             && this.entityOutlineFramebuffer != null
             && this.entityOutlineShader != null
             && this.mc.thePlayer != null;
@@ -1125,7 +1123,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       WorldBorder worldBorder = this.theWorld.getWorldBorder();
       double d = (double)(this.mc.gameSettings.renderDistanceChunks * 16);
       if (entity.posX >= worldBorder.maxX() - d || entity.posX <= worldBorder.minX() + d || entity.posZ >= worldBorder.maxZ() - d || entity.posZ <= worldBorder.minZ() + d) {
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.pushProgram();
             Shaders.useProgram(Shaders.ProgramTexturedLit);
          }
@@ -1224,7 +1222,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.disableBlend();
          GlStateManager.popMatrix();
          GlStateManager.depthMask(true);
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.popProgram();
          }
       }
@@ -1254,7 +1252,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
       }
 
-      int limit = Math.max(1, Config.getUpdatesPerFrame());
+      int limit = Math.max(1, VideoSettings.current().ofChunkUpdates);
       int remaining = limit;
       int inspected = 0;
       ObjectListIterator<RenderChunk> rebuilds = this.chunksToUpdate.iterator();
@@ -1279,7 +1277,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.renderSkyEnd();
       } else if (this.mc.theWorld.provider.isSurfaceWorld()) {
          GlStateManager.disableTexture2D();
-         boolean isShaderPackLoaded = Config.isShaderPackLoaded();
+         boolean isShaderPackLoaded = Shaders.shaderPackLoaded;
          if (isShaderPackLoaded) {
             Shaders.disableTexture2D();
          }
@@ -1318,7 +1316,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             Shaders.preSkyList();
          }
 
-         if (Config.isSkyEnabled()) {
+         if (VideoSettings.current().ofSky) {
             if (this.vboEnabled) {
                this.skyVBO.bindBuffer();
                GL11.glEnableClientState(32884);
@@ -1341,7 +1339,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
          RenderHelper.disableStandardItemLighting();
          float[] floats = this.theWorld.provider.calcSunriseSunsetColors(this.theWorld.getCelestialAngle(f), f);
-         if (floats != null && Config.isSunMoonEnabled()) {
+         if (floats != null && VideoSettings.current().ofSunMoon) {
             GlStateManager.disableTexture2D();
             if (isShaderPackLoaded) {
                Shaders.disableTexture2D();
@@ -1403,7 +1401,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
 
          float f15 = 30.0F;
-         if (Config.isSunTexture()) {
+         if (VideoSettings.isSunTexture()) {
             this.renderEngine.bindTexture(locationSunPng);
             worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX);
             worldRenderer.pos((double)(-f15), 100.0, (double)(-f15)).tex(0.0, 0.0).endVertex();
@@ -1414,7 +1412,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
 
          f15 = 20.0F;
-         if (Config.isMoonTexture()) {
+         if (VideoSettings.isMoonTexture()) {
             this.renderEngine.bindTexture(locationMoonPhasesPng);
             int moonPhase = this.theWorld.getMoonPhase();
             int n2 = moonPhase % 4;
@@ -1437,7 +1435,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
 
          float f20 = this.theWorld.getStarBrightness(f) * f14;
-         if (f20 > 0.0F && Config.isStarsEnabled() && !CustomSky.hasSkyLayers(this.theWorld)) {
+         if (f20 > 0.0F && VideoSettings.current().ofStars && !CustomSky.hasSkyLayers(this.theWorld)) {
             GlStateManager.color(f20, f20, f20, f20);
             if (this.vboEnabled) {
                this.starVBO.bindBuffer();
@@ -1519,7 +1517,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
          GlStateManager.pushMatrix();
          GlStateManager.translate(0.0F, -((float)(d - 16.0)), 0.0F);
-         if (Config.isSkyEnabled()) {
+         if (VideoSettings.current().ofSky) {
             if (this.vboEnabled) {
                this.sky2VBO.bindBuffer();
                GlStateManager.glEnableClientState(32884);
@@ -1549,7 +1547,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.color(0.0F, 0.0F, 0.0F, 0.4F);
          GL11.glLineWidth(2.0F);
          GlStateManager.disableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.disableTexture2D();
          }
 
@@ -1573,7 +1571,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
          GlStateManager.depthMask(true);
          GlStateManager.enableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.enableTexture2D();
          }
 
@@ -1748,10 +1746,10 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.stopChunkUpdates();
          this.clearTerrainLists();
          this.displayListEntitiesDirty = true;
-         Blocks.leaves.setGraphicsLevel(Config.isTreesFancy());
-         Blocks.leaves2.setGraphicsLevel(Config.isTreesFancy());
+         Blocks.leaves.setGraphicsLevel(VideoSettings.isTreesFancy());
+         Blocks.leaves2.setGraphicsLevel(VideoSettings.isTreesFancy());
          BlockModelRenderer.updateAoLightValue();
-         if (Config.isDynamicLights()) {
+         if (VideoSettings.isDynamicLights()) {
             DynamicLights.clear();
          }
 
@@ -1822,7 +1820,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
 
       if (count != 0) {
-         if (Config.isFogOff() && this.mc.entityRenderer.fogStandard) GlStateManager.disableFog();
+         if (VideoSettings.isFogOff() && this.mc.entityRenderer.fogStandard) GlStateManager.disableFog();
          this.mc.mcProfiler.endStartSection("render_" + layer);
          this.renderBlockLayer(layer);
       }
@@ -1881,7 +1879,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    private void renderSkyEnd() {
-      if (Config.isSkyEnabled()) {
+      if (VideoSettings.current().ofSky) {
          GlStateManager.disableFog();
          GlStateManager.disableAlpha();
          GlStateManager.enableBlend();
@@ -1918,7 +1916,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             int n = 40;
             int n2 = 40;
             int n3 = 40;
-            if (Config.isCustomColors()) {
+            if (VideoSettings.current().ofCustomColors) {
                Vec3 vec = new Vec3((double)n / 255.0, (double)n2 / 255.0, (double)n3 / 255.0);
                vec = CustomColors.getWorldSkyColor(vec, this.theWorld, this.mc.getRenderViewEntity(), 0.0F);
                n = (int)(vec.xCoord * 255.0);
@@ -1959,41 +1957,41 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          double d7 = this.mc.getRenderViewEntity().posX - d;
          double d8 = this.mc.getRenderViewEntity().posY - d2;
          double d9 = this.mc.getRenderViewEntity().posZ - d3;
-         if (n == EnumParticleTypes.EXPLOSION_HUGE.getParticleID() && !Config.isAnimatedExplosion()) {
+         if (n == EnumParticleTypes.EXPLOSION_HUGE.getParticleID() && !VideoSettings.current().ofAnimatedExplosion) {
             return null;
-         } else if (n == EnumParticleTypes.EXPLOSION_LARGE.getParticleID() && !Config.isAnimatedExplosion()) {
+         } else if (n == EnumParticleTypes.EXPLOSION_LARGE.getParticleID() && !VideoSettings.current().ofAnimatedExplosion) {
             return null;
-         } else if (n == EnumParticleTypes.EXPLOSION_NORMAL.getParticleID() && !Config.isAnimatedExplosion()) {
+         } else if (n == EnumParticleTypes.EXPLOSION_NORMAL.getParticleID() && !VideoSettings.current().ofAnimatedExplosion) {
             return null;
-         } else if (n == EnumParticleTypes.SUSPENDED.getParticleID() && !Config.isWaterParticles()) {
+         } else if (n == EnumParticleTypes.SUSPENDED.getParticleID() && !VideoSettings.current().ofWaterParticles) {
             return null;
-         } else if (n == EnumParticleTypes.SUSPENDED_DEPTH.getParticleID() && !Config.isVoidParticles()) {
+         } else if (n == EnumParticleTypes.SUSPENDED_DEPTH.getParticleID() && !VideoSettings.current().ofVoidParticles) {
             return null;
-         } else if (n == EnumParticleTypes.SMOKE_NORMAL.getParticleID() && !Config.isAnimatedSmoke()) {
+         } else if (n == EnumParticleTypes.SMOKE_NORMAL.getParticleID() && !VideoSettings.current().ofAnimatedSmoke) {
             return null;
-         } else if (n == EnumParticleTypes.SMOKE_LARGE.getParticleID() && !Config.isAnimatedSmoke()) {
+         } else if (n == EnumParticleTypes.SMOKE_LARGE.getParticleID() && !VideoSettings.current().ofAnimatedSmoke) {
             return null;
-         } else if (n == EnumParticleTypes.SPELL_MOB.getParticleID() && !Config.isPotionParticles()) {
+         } else if (n == EnumParticleTypes.SPELL_MOB.getParticleID() && !VideoSettings.current().ofPotionParticles) {
             return null;
-         } else if (n == EnumParticleTypes.SPELL_MOB_AMBIENT.getParticleID() && !Config.isPotionParticles()) {
+         } else if (n == EnumParticleTypes.SPELL_MOB_AMBIENT.getParticleID() && !VideoSettings.current().ofPotionParticles) {
             return null;
-         } else if (n == EnumParticleTypes.SPELL.getParticleID() && !Config.isPotionParticles()) {
+         } else if (n == EnumParticleTypes.SPELL.getParticleID() && !VideoSettings.current().ofPotionParticles) {
             return null;
-         } else if (n == EnumParticleTypes.SPELL_INSTANT.getParticleID() && !Config.isPotionParticles()) {
+         } else if (n == EnumParticleTypes.SPELL_INSTANT.getParticleID() && !VideoSettings.current().ofPotionParticles) {
             return null;
-         } else if (n == EnumParticleTypes.SPELL_WITCH.getParticleID() && !Config.isPotionParticles()) {
+         } else if (n == EnumParticleTypes.SPELL_WITCH.getParticleID() && !VideoSettings.current().ofPotionParticles) {
             return null;
-         } else if (n == EnumParticleTypes.PORTAL.getParticleID() && !Config.isPortalParticles()) {
+         } else if (n == EnumParticleTypes.PORTAL.getParticleID() && !VideoSettings.current().ofPortalParticles) {
             return null;
-         } else if (n == EnumParticleTypes.FLAME.getParticleID() && !Config.isAnimatedFlame()) {
+         } else if (n == EnumParticleTypes.FLAME.getParticleID() && !VideoSettings.current().ofAnimatedFlame) {
             return null;
-         } else if (n == EnumParticleTypes.REDSTONE.getParticleID() && !Config.isAnimatedRedstone()) {
+         } else if (n == EnumParticleTypes.REDSTONE.getParticleID() && !VideoSettings.current().ofAnimatedRedstone) {
             return null;
-         } else if (n == EnumParticleTypes.DRIP_WATER.getParticleID() && !Config.isDrippingWaterLava()) {
+         } else if (n == EnumParticleTypes.DRIP_WATER.getParticleID() && !VideoSettings.current().ofDrippingWaterLava) {
             return null;
-         } else if (n == EnumParticleTypes.DRIP_LAVA.getParticleID() && !Config.isDrippingWaterLava()) {
+         } else if (n == EnumParticleTypes.DRIP_LAVA.getParticleID() && !VideoSettings.current().ofDrippingWaterLava) {
             return null;
-         } else if (n == EnumParticleTypes.FIREWORKS_SPARK.getParticleID() && !Config.isFireworkParticles()) {
+         } else if (n == EnumParticleTypes.FIREWORKS_SPARK.getParticleID() && !VideoSettings.current().ofFireworkParticles) {
             return null;
          } else {
             if (!flag) {
@@ -2499,10 +2497,10 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public void updateClouds() {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          if (Keyboard.isKeyDown(61) && Keyboard.isKeyDown(24)) {
-            GuiShaderOptions guiShaderOptions = new GuiShaderOptions((GuiScreen)null, Config.getGameSettings());
-            Config.getMc().displayGuiScreen((GuiScreen)guiShaderOptions);
+            GuiShaderOptions guiShaderOptions = new GuiShaderOptions((GuiScreen)null, VideoSettings.current());
+            Minecraft.getMinecraft().displayGuiScreen((GuiScreen)guiShaderOptions);
          }
 
          if (Keyboard.isKeyDown(61) && Keyboard.isKeyDown(19)) {
@@ -2550,7 +2548,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
       }
 
-      boolean fog = Config.isFogOn();
+      boolean fog = VideoSettings.isFogOn();
       while (!this.visibilityDeque.isEmpty()) {
          ContainerLocalRenderInformation info = this.visibilityDeque.removeFirst();
          int exits = info.pendingExits;
@@ -2620,7 +2618,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.displayListEntitiesDirty = true;
       }
 
-      if (Config.isDynamicLights()) {
+      if (VideoSettings.isDynamicLights()) {
          DynamicLights.update(this);
       }
 
@@ -2734,7 +2732,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.chunksToUpdate.clear();
          this.chunksToUpdateForced.clear();
          this.queueDirty(this.renderInfos, n2, n3, n4, false);
-         if (Config.isShaderPackLoaded()) this.queueDirty(this.renderInfosShadow, n2, n3, n4, true);
+         if (Shaders.shaderPackLoaded) this.queueDirty(this.renderInfosShadow, n2, n3, n4, true);
          Lagometer.timerChunkUpdate.end();
          this.mc.mcProfiler.endSection();
       }
@@ -2771,7 +2769,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.frustumUpdatePosChunkZ = -2147483648;
       this.renderManager.set(world);
       this.theWorld = world;
-      if (Config.isDynamicLights()) {
+      if (VideoSettings.isDynamicLights()) {
          DynamicLights.clear();
       }
 
@@ -2791,7 +2789,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.viewFrustum = null;
       }
    }
-
 
    public static class ValueCallable implements Callable {
       public final double xCoord;

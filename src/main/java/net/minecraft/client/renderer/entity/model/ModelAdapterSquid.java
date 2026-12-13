@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelSquid;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderSquid;
 import net.minecraft.entity.passive.EntitySquid;
-import net.optifine.config.Config;
 
 public class ModelAdapterSquid extends ModelAdapter {
 
@@ -35,7 +35,7 @@ public class ModelAdapterSquid extends ModelAdapter {
                return null;
             } else {
                ModelRenderer[] squidTentacles = modelSquid.squidTentacles;
-               int n = Config.parseInt(str.substring(str2.length()), -1);
+               int n = PackValues.parseInt(str.substring(str2.length()), -1);
                n--;
                return n >= 0 && n < squidTentacles.length ? squidTentacles[n] : null;
             }

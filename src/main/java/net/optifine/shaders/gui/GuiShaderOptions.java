@@ -1,5 +1,6 @@
 package net.optifine.shaders.gui;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -7,7 +8,6 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.util.MathHelper;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 import net.optifine.gui.GuiScreenOF;
 import net.optifine.gui.TooltipManager;
 import net.optifine.gui.TooltipProviderShaderOptions;
@@ -187,7 +187,7 @@ public class GuiShaderOptions extends GuiScreenOF {
          ShaderOptionScreen shaderOptionScreen = (ShaderOptionScreen)shaderOption;
          return nameText + "...";
       } else {
-         FontRenderer fontRendererObj2 = Config.getMc().fontRendererObj;
+         FontRenderer fontRendererObj2 = Minecraft.getMinecraft().fontRendererObj;
          int n2 = fontRendererObj2.getStringWidth(": " + Lang.getOff()) + 5;
 
          while (fontRendererObj2.getStringWidth(nameText) + n2 >= n && nameText.length() > 0) {

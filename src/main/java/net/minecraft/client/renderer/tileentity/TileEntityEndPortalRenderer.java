@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.tileentity;
 
+import net.optifine.shaders.Shaders;
 import java.nio.Buffer;
 import java.nio.FloatBuffer;
 import java.util.Random;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityEndPortal;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.shaders.ShadersRender;
 
 public class TileEntityEndPortalRenderer extends TileEntitySpecialRenderer {
@@ -35,7 +35,7 @@ public class TileEntityEndPortalRenderer extends TileEntitySpecialRenderer {
    }
 
    public void renderTileEntityAt(TileEntityEndPortal tileEntityEndPortal, double d, double d2, double d3, float f, int n) {
-      if (!Config.isShaderPackLoaded() || !ShadersRender.renderEndPortal(tileEntityEndPortal, d, d2, d3, f, n, 0.75F)) {
+      if (!Shaders.shaderPackLoaded || !ShadersRender.renderEndPortal(tileEntityEndPortal, d, d2, d3, f, n, 0.75F)) {
          float entityX = (float)this.rendererDispatcher.entityX;
          float entityY = (float)this.rendererDispatcher.entityY;
          float entityZ = (float)this.rendererDispatcher.entityZ;

@@ -13,13 +13,11 @@ import java.util.Random;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
-
+import net.augustus.Augustus;
+import net.augustus.ClientManagers;
 import net.augustus.discord.Discord;
 import net.augustus.discord.profile.Profile;
 import net.augustus.font.IFontRenderer;
-import net.augustus.ClientManagers;
-import net.augustus.Augustus;
-import net.augustus.modules.ModuleManager;
 import net.augustus.modules.misc.IRC;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.TextListCache;
@@ -27,16 +25,18 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
 import net.optifine.render.GlBlendState;
+import net.optifine.shaders.Shaders;
 import net.optifine.util.FontUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -313,7 +313,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
                }
 
                int n = this.colorCode[formatCodeIndex];
-               if (Config.isCustomColors()) {
+               if (VideoSettings.current().ofCustomColors) {
                   n = CustomColors.getTextColor(formatCodeIndex, n);
                }
 
@@ -427,7 +427,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       int n = width / 16;
       int n2 = height / 16;
       float f = (float)width / 128.0F;
-      float f2 = Config.limit3(f, 1.0F, 2.0F);
+      float f2 = PackValues.clamp(f, 1.0F, 2.0F);
       this.offsetBold = 1.0F / f2;
       float f3 = FontUtils.readFloat(properties, "offsetBold", -1.0F);
       if (f3 >= 0.0F) {
@@ -550,7 +550,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
                formatCodeIndex += 16;
                int n = this.colorCode[formatCodeIndex];
-               if (Config.isCustomColors()) {
+               if (VideoSettings.current().ofCustomColors) {
                   n = CustomColors.getTextColor(formatCodeIndex, n);
                }
 
@@ -691,7 +691,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       int n = "0123456789abcdef".indexOf(ch);
       if (n >= 0 && n < this.colorCode.length) {
          int n2 = this.colorCode[n];
-         if (Config.isCustomColors()) {
+         if (VideoSettings.current().ofCustomColors) {
             n2 = CustomColors.getTextColor(n, n2);
          }
 
@@ -949,7 +949,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       // A draw with the same inputs issues the same GL commands: they are recorded once and replayed afterwards.
       TextListCache.Entry cached = null;
       int recordList = 0;
-      if (str != null && !Config.isShaderPackLoaded()) {
+      if (str != null && !Shaders.shaderPackLoaded) {
          cached = this.listCache.get(str, f, f2, n, this.listFlags(flag, flag4), f3, System.nanoTime());
          if (cached.list != 0) {
             // A list sets the current colour and texture coordinates for every vertex; a vertex-array draw leaves them alone.
@@ -1051,7 +1051,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          flags |= TextListCache.FLAG_BIDI;
       }
 
-      if (Config.isCustomColors()) {
+      if (VideoSettings.current().ofCustomColors) {
          flags |= TextListCache.FLAG_CUSTOM_COLORS;
       }
 

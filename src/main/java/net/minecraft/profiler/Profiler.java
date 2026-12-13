@@ -7,8 +7,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.settings.VideoSettings;
 import net.optifine.Lagometer;
-import net.optifine.config.Config;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,7 +48,7 @@ public class Profiler {
          int n = str.hashCode();
          if (n == HASH_SCHEDULED_EXECUTABLES && str.equals("scheduledExecutables")) {
             Lagometer.timerScheduledExecutables.start();
-         } else if (n == HASH_TICK && str.equals("tick") && Config.isMinecraftThread()) {
+         } else if (n == HASH_TICK && str.equals("tick") && RenderDevice.isMinecraftThread()) {
             Lagometer.timerScheduledExecutables.end();
             Lagometer.timerTick.start();
          } else if (n == HASH_PRE_RENDER_ERRORS && str.equals("preRenderErrors")) {
@@ -55,7 +56,7 @@ public class Profiler {
          }
       }
 
-      if (Config.isFastRender()) {
+      if (VideoSettings.current().ofFastRender) {
          int n2 = str.hashCode();
          if (n2 == HASH_RENDER && str.equals("render")) {
             GlStateManager.clearEnabled = false;
@@ -135,7 +136,6 @@ public class Profiler {
          this.startSection(clazz.getSimpleName());
       }
    }
-
 
    public static final class Result implements Comparable {
       public double usePercentage;

@@ -6,7 +6,6 @@ import net.minecraft.client.resources.model.ModelRotation;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3i;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.util.vector.Matrix4f;
 import org.lwjgl.util.vector.Vector3f;
@@ -263,7 +262,7 @@ public class FaceBakery {
       BlockPartFace blockPartFace, TextureAtlasSprite textureAtlasSprite, EnumFacing facing, float[] floats, ModelRotation modelRotation, BlockPartRotation blockPartRotation, boolean flag, boolean flag2
    ) {
       byte b = 28;
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          b = 56;
       }
 
@@ -279,7 +278,7 @@ public class FaceBakery {
    public static float getFaceBrightness(EnumFacing facing) {
       switch (FaceBakery.AxisSwitchMap.facingOrdinalMap[facing.ordinal()]) {
          case 1:
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                return Shaders.blockLightLevel05;
             }
 
@@ -288,14 +287,14 @@ public class FaceBakery {
             return 1.0F;
          case 3:
          case 4:
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                return Shaders.blockLightLevel08;
             }
 
             return 0.8F;
          case 5:
          case 6:
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                return Shaders.blockLightLevel06;
             }
 

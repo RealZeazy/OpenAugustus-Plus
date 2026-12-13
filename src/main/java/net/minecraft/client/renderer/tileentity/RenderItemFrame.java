@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer.tileentity;
 
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -31,7 +33,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.storage.MapData;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -52,7 +53,7 @@ public class RenderItemFrame extends Render {
       if (Shaders.isShadowPass) {
          return false;
       } else {
-         if (!Config.zoomMode) {
+         if (!VideoSettings.zoomMode) {
             Entity renderViewEntity = this.mc.getRenderViewEntity();
             if (entityItemFrame.getDistanceSq(renderViewEntity.posX, renderViewEntity.posY, renderViewEntity.posZ) > itemRenderDistanceSq) {
                return false;
@@ -103,7 +104,7 @@ public class RenderItemFrame extends Render {
             return;
          }
 
-         if (!Config.zoomMode) {
+         if (!VideoSettings.zoomMode) {
             EntityPlayerSP thePlayer = this.mc.thePlayer;
             if (entityItemFrame.getDistanceSq(thePlayer.posX, thePlayer.posY, thePlayer.posZ) > 4096.0) {
                return;
@@ -239,8 +240,8 @@ public class RenderItemFrame extends Render {
    }
 
    public static void updateItemRenderDistance() {
-      Minecraft mc2 = Config.getMc();
-      double d = (double)Config.limit3(mc2.gameSettings.gammaSetting, 1.0F, 120.0F);
+      Minecraft mc2 = Minecraft.getMinecraft();
+      double d = (double)PackValues.clamp(mc2.gameSettings.gammaSetting, 1.0F, 120.0F);
       double d2 = Math.max(6.0 * (double)mc2.displayHeight / d, 16.0);
       itemRenderDistanceSq = d2 * d2;
    }

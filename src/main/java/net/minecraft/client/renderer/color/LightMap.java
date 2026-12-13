@@ -1,7 +1,9 @@
 package net.minecraft.client.renderer.color;
 
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
 
 public class LightMap {
    private CustomColormap lightMapRgb = null;
@@ -9,7 +11,7 @@ public class LightMap {
    private float[][] torchRgbs = new float[16][3];
 
    private static void warn(String str) {
-      Config.warn("CustomColors: " + str);
+      RenderLog.warn("CustomColors: " + str);
    }
 
    public LightMap(CustomColormap customColormap) {
@@ -40,10 +42,10 @@ public class LightMap {
                   f2 = 1.0F;
                }
 
-               f2 = Config.limitTo1(f2);
+               f2 = PackValues.limitTo1(f2);
                float f3 = f2 * (float)(width - 1);
-               float f4 = Config.limitTo1(f + 0.5F) * (float)(width - 1);
-               float f5 = Config.limitTo1(Config.getGameSettings().gammaSetting);
+               float f4 = PackValues.limitTo1(f + 0.5F) * (float)(width - 1);
+               float f5 = PackValues.limitTo1(VideoSettings.current().gammaSetting);
                float[][] colorsRgb = this.lightMapRgb.getColorsRgb();
                this.getLightMapColumn(colorsRgb, f3, n, width, this.sunRgbs);
                this.getLightMapColumn(colorsRgb, f4, n + 16 * width, width, this.torchRgbs);
@@ -61,7 +63,7 @@ public class LightMap {
    static int pixel(float[] sky, float[] torch, float gamma) {
       int color = 0xff;
       for (int channel = 0; channel < 3; channel++) {
-         float value = Config.limitTo1(sky[channel] + torch[channel]);
+         float value = PackValues.limitTo1(sky[channel] + torch[channel]);
          if (gamma > 1.0E-4F) {
             float inverse = 1.0F - value;
             float corrected = 1.0F - inverse * inverse * inverse * inverse;
@@ -73,7 +75,7 @@ public class LightMap {
    }
 
    private static void dbg(String str) {
-      Config.dbg("CustomColors: " + str);
+      RenderLog.debug("CustomColors: " + str);
    }
 
    private void getLightMapColumn(float[][] floatsArr, float f, int n, int n2, float[][] floatsArr2) {

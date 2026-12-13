@@ -1,5 +1,6 @@
 package net.augustus.ui;
 
+import net.minecraft.client.settings.VideoSettings;
 import net.augustus.ClientManagers;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.render.HudBlurCompositor;
@@ -21,7 +22,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import org.lwjgl.opengl.GL11;
 
 public class GuiIngameHook extends GuiIngame implements MC {
@@ -39,7 +39,7 @@ public class GuiIngameHook extends GuiIngame implements MC {
       ScaledResolution sr = new ScaledResolution(MC.mc);
       MC.mc.entityRenderer.setupOverlayRendering(sr);
       GlStateManager.enableBlend();
-      if (Config.isVignetteEnabled()) {
+      if (VideoSettings.isVignetteEnabled()) {
          this.renderVignette(MC.mc.thePlayer.getBrightness(f), sr);
       }
 

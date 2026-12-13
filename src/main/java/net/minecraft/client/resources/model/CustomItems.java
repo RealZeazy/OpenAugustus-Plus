@@ -5,26 +5,30 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.TreeSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.block.model.ItemModelGenerator;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
-import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -34,14 +38,13 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.config.NbtTagValue;
 import net.optifine.render.Blender;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;
 import net.optifine.util.PropertiesOrdered;
-import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
+
 public final class CustomItems {
    private static final String[] ROOTS = {"mcpatcher/cit/", "optifine/cit/"};
    private static final String[] TYPES = {".properties", ".png"};
@@ -117,11 +120,11 @@ public final class CustomItems {
    }
 
    public static void update() {
-      update(Config.getResourceManager());
+      update(Minecraft.getMinecraft().getResourceManager());
    }
 
    static void update(IResourceManager resources) {
-      current = Config.isCustomItems() ? load(resources) : EMPTY;
+      current = VideoSettings.current().ofCustomItems ? load(resources) : EMPTY;
    }
 
    static CustomItems load(IResourceManager manager) {
@@ -169,7 +172,7 @@ public final class CustomItems {
                   parsed.add(rule);
                }
             } catch (IOException | RuntimeException e) {
-               Config.warn("Invalid CIT rule " + pack.getPackName() + ":" + path + ": " + e);
+               RenderLog.warn("Invalid CIT rule " + pack.getPackName() + ":" + path + ": " + e);
             }
          }
       }
@@ -182,11 +185,11 @@ public final class CustomItems {
          try (InputStream input = manager.getResource(location).getInputStream()) {
             Properties properties = new Properties();
             properties.load(input);
-            return Config.parseBoolean2(properties.getProperty("useGlint"), true);
+            return PackValues.parseOptionalBoolean(properties.getProperty("useGlint"), true);
          } catch (FileNotFoundException absent) {
             continue;
          } catch (IOException | IllegalArgumentException e) {
-            Config.warn("Invalid " + location + ": " + e);
+            RenderLog.warn("Invalid " + location + ": " + e);
          }
       }
       return true;
@@ -227,7 +230,7 @@ public final class CustomItems {
    }
 
    public static void updateModels() {
-      bindModels(Config.getModelManager());
+      bindModels(Minecraft.getMinecraft().getRenderItem().modelManager);
    }
 
    static void bindModels(ModelManager models) {
@@ -252,7 +255,7 @@ public final class CustomItems {
       if (location == null) {
          return false;
       }
-      Config.getTextureManager().bindTexture(location);
+      Minecraft.getMinecraft().getTextureManager().bindTexture(location);
       return true;
    }
 
@@ -382,7 +385,7 @@ public final class CustomItems {
          return false;
       }
       boolean flag = false;
-      TextureManager textureManager = Config.getTextureManager();
+      TextureManager textureManager = Minecraft.getMinecraft().getTextureManager();
       try {
          for (int i = 0; i < tags.tagCount(); i++) {
             int id = tags.getCompoundTagAt(i).getShort("id");
@@ -431,7 +434,7 @@ public final class CustomItems {
       EntityLivingBase entity, ItemStack stack, ModelBase modelBase, float f, float f2, float f3, float f4, float f5, float f6, float f7
    ) {
       CustomItems active = current;
-      if (stack == null || active.enchantments.length == 0 || Config.isShaderPackLoaded() && Shaders.isShadowPass) {
+      if (stack == null || active.enchantments.length == 0 || Shaders.shaderPackLoaded && Shaders.isShadowPass) {
          return false;
       }
       NBTTagList tags = enchantments(stack);
@@ -439,7 +442,7 @@ public final class CustomItems {
          return false;
       }
       boolean flag = false;
-      TextureManager textureManager = Config.getTextureManager();
+      TextureManager textureManager = Minecraft.getMinecraft().getTextureManager();
       try {
          for (int i = 0; i < tags.tagCount(); i++) {
             int id = tags.getCompoundTagAt(i).getShort("id");
@@ -451,7 +454,7 @@ public final class CustomItems {
             float textureWidth = rule.getTextureWidth(textureManager);
             if (!flag) {
                flag = true;
-               if (Config.isShaderPackLoaded()) {
+               if (Shaders.shaderPackLoaded) {
                   ShadersRender.renderEnchantedGlintBegin();
                }
 
@@ -486,7 +489,7 @@ public final class CustomItems {
             GlStateManager.depthMask(true);
             GlStateManager.depthFunc(515);
             GlStateManager.disableBlend();
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                ShadersRender.renderEnchantedGlintEnd();
             }
          }
@@ -509,7 +512,7 @@ public final class CustomItems {
       } else {
          int[] ints = getMapPotionIds().get(str);
          if (ints == null) {
-            Config.warn("Potion not found for image: " + str3);
+            RenderLog.warn("Potion not found for image: " + str3);
             return null;
          } else {
             StringBuffer sb = new StringBuffer();

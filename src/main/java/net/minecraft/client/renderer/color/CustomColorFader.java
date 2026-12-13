@@ -1,7 +1,7 @@
 package net.minecraft.client.renderer.color;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.util.Vec3;
-import net.optifine.config.Config;
 
 public class CustomColorFader {
    private Vec3 color = null;
@@ -22,7 +22,7 @@ public class CustomColorFader {
                return this.color;
             } else {
                double d4 = (double)l2 * 0.001;
-               d4 = Config.limit2(d4, 0.0, 1.0);
+               d4 = PackValues.clamp(d4, 0.0, 1.0);
                double d5 = d - this.color.xCoord;
                double d6 = d2 - this.color.yCoord;
                double d7 = d3 - this.color.zCoord;

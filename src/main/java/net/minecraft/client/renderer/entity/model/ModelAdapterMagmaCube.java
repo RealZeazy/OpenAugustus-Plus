@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelMagmaCube;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.entity.RenderMagmaCube;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.monster.EntityMagmaCube;
-import net.optifine.config.Config;
 
 public class ModelAdapterMagmaCube extends ModelAdapter {
 
@@ -39,7 +39,7 @@ public class ModelAdapterMagmaCube extends ModelAdapter {
                return null;
             } else {
                ModelRenderer[] segments = modelMagmaCube.segments;
-               int n = Config.parseInt(str.substring(str2.length()), -1);
+               int n = PackValues.parseInt(str.substring(str2.length()), -1);
                n--;
                return n >= 0 && n < segments.length ? segments[n] : null;
             }

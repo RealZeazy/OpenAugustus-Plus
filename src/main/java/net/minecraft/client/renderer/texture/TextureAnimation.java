@@ -1,12 +1,13 @@
 package net.minecraft.client.renderer.texture;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.Minecraft;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.Properties;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import org.lwjgl.opengl.GL11;
 
 public class TextureAnimation {
@@ -60,21 +61,21 @@ public class TextureAnimation {
          }
       }
 
-      int n7 = Math.max(Config.parseInt((String)properties.get("duration"), 1), 1);
+      int n7 = Math.max(PackValues.parseInt((String)properties.get("duration"), 1), 1);
       this.frames = new TextureAnimationFrame[n6];
 
       for (int j = 0; j < this.frames.length; j++) {
-         int n8 = Config.parseInt((String)properties.get("tile." + j), j);
+         int n8 = PackValues.parseInt((String)properties.get("tile." + j), j);
          if (n8 < 0 || n8 >= bytes.length / n5) {
             throw new IllegalArgumentException("Invalid tile " + n8 + " in " + str);
          }
-         int n9 = Math.max(Config.parseInt((String)properties.get("duration." + j), n7), 1);
+         int n9 = Math.max(PackValues.parseInt((String)properties.get("duration." + j), n7), 1);
          TextureAnimationFrame textureAnimationFrame = new TextureAnimationFrame(n8, n9);
          this.frames[j] = textureAnimationFrame;
       }
 
-      this.interpolate = Config.parseBoolean2(properties.getProperty("interpolate"), false);
-      this.interpolateSkip = Config.parseInt(properties.getProperty("skip"), 0);
+      this.interpolate = PackValues.parseOptionalBoolean(properties.getProperty("interpolate"), false);
+      this.interpolateSkip = PackValues.parseInt(properties.getProperty("skip"), 0);
    }
 
    private void updateTextureInterpolate(TextureAnimationFrame textureAnimationFrame, TextureAnimationFrame textureAnimationFrame2, double d) {
@@ -151,7 +152,7 @@ public class TextureAnimation {
    }
 
    public void updateTexture() {
-      this.updateTexture(Config.getTextureManager());
+      this.updateTexture(Minecraft.getMinecraft().getTextureManager());
    }
 
    void updateTexture(TextureManager textures) {

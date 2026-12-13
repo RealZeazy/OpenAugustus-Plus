@@ -1,5 +1,9 @@
 package net.minecraft.client.resources.model;
 
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,7 +33,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.config.IParserInt;
 import net.optifine.config.NbtTagValue;
 import net.optifine.config.ParserEnchantmentId;
@@ -170,7 +173,7 @@ public class CustomItemProperties {
 
    @Override
    public String toString() {
-      return "" + this.basePath + "/" + this.name + ", type: " + this.type + ", items: [" + Config.arrayToString(this.items) + "], textture: " + this.texture;
+      return "" + this.basePath + "/" + this.name + ", type: " + this.type + ", items: [" + PackValues.arrayToString(this.items) + "], textture: " + this.texture;
    }
 
    private static String parseName(String str) {
@@ -193,7 +196,7 @@ public class CustomItemProperties {
    }
 
    public void updateModelsFull() {
-      this.updateModelsFull(Config.getModelManager());
+      this.updateModelsFull(Minecraft.getMinecraft().getRenderItem().modelManager);
    }
 
    void updateModelsFull(ModelManager modelManager) {
@@ -203,7 +206,7 @@ public class CustomItemProperties {
          ModelResourceLocation modelResourceLocation = new ModelResourceLocation(modelLocation, "inventory");
          this.bakedModelFull = modelManager.getModel(modelResourceLocation);
          if (this.bakedModelFull == missingModel) {
-            Config.warn("Custom Items: Model not found " + modelResourceLocation.getResourcePath());
+            RenderLog.warn("Custom Items: Model not found " + modelResourceLocation.getResourcePath());
             this.bakedModelFull = null;
          }
       }
@@ -217,7 +220,7 @@ public class CustomItemProperties {
                ModelResourceLocation modelResourceLocation2 = new ModelResourceLocation(modelLocation2, "inventory");
                IBakedModel model2 = modelManager.getModel(modelResourceLocation2);
                if (model2 == missingModel) {
-                  Config.warn("Custom Items: Model not found " + modelResourceLocation2.getResourcePath());
+                  RenderLog.warn("Custom Items: Model not found " + modelResourceLocation2.getResourcePath());
                } else {
                   if (this.mapBakedModelsFull == null) {
                      this.mapBakedModelsFull = new HashMap();
@@ -258,13 +261,13 @@ public class CustomItemProperties {
 
    public boolean isValid(String str) {
       if (this.name == null || this.name.length() <= 0) {
-         Config.warn("No name found: " + str);
+         RenderLog.warn("No name found: " + str);
          return false;
       } else if (this.basePath == null) {
-         Config.warn("No base path found: " + str);
+         RenderLog.warn("No base path found: " + str);
          return false;
       } else if (this.type == 0) {
-         Config.warn("No type defined: " + str);
+         RenderLog.warn("No type defined: " + str);
          return false;
       } else {
          if (this.type == 1 || this.type == 3) {
@@ -273,16 +276,16 @@ public class CustomItemProperties {
             }
 
             if (this.items == null) {
-               Config.warn("No items defined: " + str);
+               RenderLog.warn("No items defined: " + str);
                return false;
             }
          }
 
          if (this.texture == null && this.mapTextures == null && this.model == null && this.mapModels == null) {
-            Config.warn("No texture or model specified: " + str);
+            RenderLog.warn("No texture or model specified: " + str);
             return false;
          } else if (this.type == 2 && this.enchantmentIds == null) {
-            Config.warn("No enchantmentIDs specified: " + str);
+            RenderLog.warn("No enchantmentIDs specified: " + str);
             return false;
          } else {
             return true;
@@ -298,7 +301,7 @@ public class CustomItemProperties {
       if (str == null) {
          return null;
       } else {
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
          RangeListInt rangeListInt = new RangeListInt();
 
          for (int i = 0; i < strings.length; i++) {
@@ -313,7 +316,7 @@ public class CustomItemProperties {
 
             RangeInt rangeInt = this.parseRangeInt(str2);
             if (rangeInt == null) {
-               Config.warn("Invalid range list: " + str);
+               RenderLog.warn("Invalid range list: " + str);
                return null;
             }
 
@@ -468,9 +471,9 @@ public class CustomItemProperties {
          return f;
       } else {
          str = str.trim();
-         float f2 = Config.parseFloat(str, Float.MIN_VALUE);
+         float f2 = PackValues.parseFloat(str, Float.MIN_VALUE);
          if (f2 == Float.MIN_VALUE) {
-            Config.warn("Invalid float: " + str);
+            RenderLog.warn("Invalid float: " + str);
             return f;
          } else {
             return f2;
@@ -521,9 +524,9 @@ public class CustomItemProperties {
          return n;
       } else {
          str = str.trim();
-         int n2 = Config.parseInt(str, Integer.MIN_VALUE);
+         int n2 = PackValues.parseInt(str, Integer.MIN_VALUE);
          if (n2 == Integer.MIN_VALUE) {
-            Config.warn("Invalid integer: " + str);
+            RenderLog.warn("Invalid integer: " + str);
             return n;
          } else {
             return n2;
@@ -555,16 +558,16 @@ public class CustomItemProperties {
       } else {
          str = str.trim();
          if ((str.length() - str.replace("-", "").length()) > 1) {
-            Config.warn("Invalid range: " + str);
+            RenderLog.warn("Invalid range: " + str);
             return null;
          } else {
-            String[] strings = Config.tokenize(str, "- ");
+            String[] strings = PackValues.tokenize(str, "- ");
             int[] ints = new int[strings.length];
 
             for (int i = 0; i < strings.length; i++) {
-               int n2 = Config.parseInt(strings[i], -1);
+               int n2 = PackValues.parseInt(strings[i], -1);
                if (n2 < 0) {
-                  Config.warn("Invalid range: " + str);
+                  RenderLog.warn("Invalid range: " + str);
                   return null;
                }
 
@@ -583,7 +586,7 @@ public class CustomItemProperties {
                int n5 = Math.max(ints[0], ints[1]);
                return new RangeInt(n4, n5);
             } else {
-               Config.warn("Invalid range: " + str);
+               RenderLog.warn("Invalid range: " + str);
                return null;
             }
          }
@@ -659,7 +662,7 @@ public class CustomItemProperties {
          } else if (str.equals("off")) {
             return 2;
          } else {
-            Config.warn("Invalid hand: " + str);
+            RenderLog.warn("Invalid hand: " + str);
             return 0;
          }
       }
@@ -696,7 +699,7 @@ public class CustomItemProperties {
       } else if (str.equals("armor")) {
          return 3;
       } else {
-         Config.warn("Unknown method: " + str);
+         RenderLog.warn("Unknown method: " + str);
          return 0;
       }
    }
@@ -749,19 +752,19 @@ public class CustomItemProperties {
       } else {
          str = str.trim();
          TreeSet treeSet = new TreeSet();
-         String[] strings = Config.tokenize(str, " ");
+         String[] strings = PackValues.tokenize(str, " ");
 
          for (int i = 0; i < strings.length; i++) {
             String str3 = strings[i];
-            int n = Config.parseInt(str3, -1);
+            int n = PackValues.parseInt(str3, -1);
             if (n >= 0) {
                treeSet.add(n);
             } else {
                if (str3.contains("-")) {
-                  String[] strings2 = Config.tokenize(str3, "-");
+                  String[] strings2 = PackValues.tokenize(str3, "-");
                   if (strings2.length == 2) {
-                     int n2 = Config.parseInt(strings2[0], -1);
-                     int n3 = Config.parseInt(strings2[1], -1);
+                     int n2 = PackValues.parseInt(strings2[0], -1);
+                     int n3 = PackValues.parseInt(strings2[1], -1);
                      if (n2 >= 0 && n3 >= 0) {
                         int n4 = Math.min(n2, n3);
                         int n5 = Math.min(65535, Math.max(n2, n3));
@@ -776,11 +779,11 @@ public class CustomItemProperties {
 
                Item byNameOrId = Item.getByNameOrId(str3);
                if (byNameOrId == null) {
-                  Config.warn("Item not found: " + str3);
+                  RenderLog.warn("Item not found: " + str3);
                } else {
                   int idFromItem = Item.getIdFromItem(byNameOrId);
                   if (idFromItem <= 0) {
-                     Config.warn("Item not found: " + str3);
+                     RenderLog.warn("Item not found: " + str3);
                   } else {
                      treeSet.add(idFromItem);
                   }
@@ -828,8 +831,8 @@ public class CustomItemProperties {
 
          String str2 = resourcePath + ".png";
          ResourceLocation location2 = new ResourceLocation(resourceDomain, str2);
-         if (!Config.hasResource(location2)) {
-            Config.warn("File not found: " + str2);
+         if (!RenderResources.hasResource(location2)) {
+            RenderLog.warn("File not found: " + str2);
          }
 
          return location2;

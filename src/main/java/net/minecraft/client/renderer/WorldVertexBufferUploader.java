@@ -1,18 +1,19 @@
 package net.minecraft.client.renderer;
 
+import net.optifine.shaders.Shaders;
+import net.minecraft.client.settings.VideoSettings;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.List;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
-import net.optifine.config.Config;
 import net.optifine.shaders.SVertexBuilder;
 import org.lwjgl.opengl.GL11;
 
 public class WorldVertexBufferUploader {
    public void draw(WorldRenderer worldRenderer) {
       if (worldRenderer.getVertexCount() > 0) {
-         if (worldRenderer.getDrawMode() == 7 && Config.isQuadsToTriangles()) {
+         if (worldRenderer.getDrawMode() == 7 && VideoSettings.isQuadsToTriangles()) {
             worldRenderer.quadsToTriangles();
          }
 
@@ -50,7 +51,7 @@ public class WorldVertexBufferUploader {
 
          if (worldRenderer.isMultiTexture()) {
             worldRenderer.drawMultiTexture();
-         } else if (Config.isShaderPackLoaded()) {
+         } else if (Shaders.shaderPackLoaded) {
             SVertexBuilder.drawArrays(worldRenderer.getDrawMode(), 0, worldRenderer.getVertexCount(), worldRenderer);
          } else {
             GL11.glDrawArrays(worldRenderer.getDrawMode(), 0, worldRenderer.getVertexCount());

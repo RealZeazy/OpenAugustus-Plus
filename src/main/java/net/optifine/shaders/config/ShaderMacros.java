@@ -1,213 +1,112 @@
 package net.optifine.shaders.config;
 
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.util.Util;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 
-public class ShaderMacros {
-   private static String PREFIX_MACRO = "MC_";
-   public static final String MC_VERSION = null;
-   public static final String MC_GL_VERSION = null;
-   public static final String MC_GLSL_VERSION = null;
-   public static final String MC_OS_WINDOWS = null;
-   public static final String MC_OS_MAC = null;
-   public static final String MC_OS_LINUX = null;
-   public static final String MC_OS_OTHER = null;
-   public static final String MC_GL_VENDOR_ATI = null;
-   public static final String MC_GL_VENDOR_INTEL = null;
-   public static final String MC_GL_VENDOR_NVIDIA = null;
-   public static final String MC_GL_VENDOR_XORG = null;
-   public static final String MC_GL_VENDOR_OTHER = null;
-   public static final String MC_GL_RENDERER_RADEON = null;
-   public static final String MC_GL_RENDERER_GEFORCE = null;
-   public static final String MC_GL_RENDERER_QUADRO = null;
-   public static final String MC_GL_RENDERER_INTEL = null;
-   public static final String MC_GL_RENDERER_GALLIUM = null;
-   public static final String MC_GL_RENDERER_MESA = null;
-   public static final String MC_GL_RENDERER_OTHER = null;
-   public static final String MC_FXAA_LEVEL = null;
-   public static final String MC_NORMAL_MAP = null;
-   public static final String MC_SPECULAR_MAP = null;
-   public static final String MC_RENDER_QUALITY = null;
-   public static final String MC_SHADOW_QUALITY = null;
-   public static final String MC_HAND_DEPTH = null;
-   public static final String MC_OLD_HAND_LIGHT = null;
-   public static final String MC_OLD_LIGHTING = null;
-   private static ShaderMacro[] extensionMacros;
+public final class ShaderMacros {
+   private static final Pattern VERSION = Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
+   private static volatile ShaderMacros current = new ShaderMacros(null, null, null, null, new String[0]);
+   private final String fixed;
+   private final ShaderMacro[] extensions;
 
-   public static ShaderMacro[] getExtensions() {
-      if (extensionMacros == null) {
-         String[] openGlExtensions = Config.getOpenGlExtensions();
-         ShaderMacro[] shaderMacros = new ShaderMacro[openGlExtensions.length];
-
-         for (int i = 0; i < openGlExtensions.length; i++) {
-            shaderMacros[i] = new ShaderMacro(PREFIX_MACRO + openGlExtensions[i], "");
-         }
-
-         extensionMacros = shaderMacros;
-      }
-
-      return extensionMacros;
-   }
-
-   public static String getFixedMacroLines() {
-      StringBuilder sb = new StringBuilder();
-      addMacroLine2(sb, "MC_VERSION", Config.getMinecraftVersionInt());
-      addMacroLine(sb, "MC_GL_VERSION " + Config.getGlVersion().toInt());
-      addMacroLine(sb, "MC_GLSL_VERSION " + Config.getGlslVersion().toInt());
-      addMacroLine(sb, getOs());
-      addMacroLine(sb, getVendor());
-      addMacroLine(sb, getRenderer());
-      return sb.toString();
-   }
-
-   private static void addMacroLine(StringBuilder sb, String str, float f) {
-      sb.append("#define ");
-      sb.append(str);
-      sb.append(" ");
-      sb.append(f);
-      sb.append("\n");
-   }
-
-   public static String getVendor() {
-      String openGlVendor = Config.openGlVendor;
-      if (openGlVendor == null) {
-         return "MC_GL_VENDOR_OTHER";
-      } else {
-         openGlVendor = openGlVendor.toLowerCase();
-         return openGlVendor.startsWith("ati")
-            ? "MC_GL_VENDOR_ATI"
-            : (
-               openGlVendor.startsWith("intel")
-                  ? "MC_GL_VENDOR_INTEL"
-                  : (openGlVendor.startsWith("nvidia") ? "MC_GL_VENDOR_NVIDIA" : (openGlVendor.startsWith("x.org") ? "MC_GL_VENDOR_XORG" : "MC_GL_VENDOR_OTHER"))
-            );
+   private ShaderMacros(String gl, String glsl, String vendor, String renderer, String[] names) {
+      StringBuilder text = new StringBuilder();
+      define(text, "MC_VERSION", 10809);
+      define(text, "MC_GL_VERSION", version(gl, 100));
+      define(text, "MC_GLSL_VERSION", version(glsl, 110));
+      define(text, "MC_OS_" + os());
+      define(text, "MC_GL_VENDOR_" + vendor(lower(vendor)));
+      define(text, "MC_GL_RENDERER_" + renderer(lower(renderer)));
+      this.fixed = text.toString();
+      this.extensions = new ShaderMacro[names.length];
+      for (int i = 0; i < names.length; ++i) {
+         this.extensions[i] = new ShaderMacro(getPrefixMacro() + names[i], "");
       }
    }
 
-   private static void addMacroLine(StringBuilder sb, String str) {
-      sb.append("#define ");
-      sb.append(str);
-      sb.append("\n");
+   // Capture the driver once on the render thread. Pack parsing never needs a GL context.
+   public static void setContext(String gl, String glsl, String vendor, String renderer, String[] extensions) {
+      current = new ShaderMacros(gl, glsl, vendor, renderer, extensions);
    }
 
    public static String getPrefixMacro() {
-      return PREFIX_MACRO;
+      return "MC_";
    }
 
-   private static void addMacroLine2(StringBuilder sb, String str, int n) {
-      sb.append("#define ");
-      sb.append(str);
-      sb.append(" ");
-      sb.append(n);
-      sb.append("\n");
+   public static String getFixedMacroLines() {
+      return current.fixed;
    }
 
-   public static String getRenderer() {
-      String openGlRenderer = Config.openGlRenderer;
-      if (openGlRenderer == null) {
-         return "MC_GL_RENDERER_OTHER";
-      } else {
-         openGlRenderer = openGlRenderer.toLowerCase();
-         return openGlRenderer.startsWith("amd")
-            ? "MC_GL_RENDERER_RADEON"
-            : (
-               openGlRenderer.startsWith("ati")
-                  ? "MC_GL_RENDERER_RADEON"
-                  : (
-                     openGlRenderer.startsWith("radeon")
-                        ? "MC_GL_RENDERER_RADEON"
-                        : (
-                           openGlRenderer.startsWith("gallium")
-                              ? "MC_GL_RENDERER_GALLIUM"
-                              : (
-                                 openGlRenderer.startsWith("intel")
-                                    ? "MC_GL_RENDERER_INTEL"
-                                    : (
-                                       openGlRenderer.startsWith("geforce")
-                                          ? "MC_GL_RENDERER_GEFORCE"
-                                          : (
-                                             openGlRenderer.startsWith("nvidia")
-                                                ? "MC_GL_RENDERER_GEFORCE"
-                                                : (
-                                                   openGlRenderer.startsWith("quadro")
-                                                      ? "MC_GL_RENDERER_QUADRO"
-                                                      : (
-                                                         openGlRenderer.startsWith("nvs")
-                                                            ? "MC_GL_RENDERER_QUADRO"
-                                                            : (openGlRenderer.startsWith("mesa") ? "MC_GL_RENDERER_MESA" : "MC_GL_RENDERER_OTHER")
-                                                      )
-                                                )
-                                          )
-                                    )
-                              )
-                        )
-                  )
-            );
-      }
+   public static ShaderMacro[] getExtensions() {
+      return current.extensions;
    }
 
    public static String getOptionMacroLines() {
-      StringBuilder sb = new StringBuilder();
-      if (Shaders.configAntialiasingLevel > 0) {
-         addMacroLine2(sb, "MC_FXAA_LEVEL", Shaders.configAntialiasingLevel);
-      }
-
-      if (Shaders.configNormalMap) {
-         addMacroLine(sb, "MC_NORMAL_MAP");
-      }
-
-      if (Shaders.configSpecularMap) {
-         addMacroLine(sb, "MC_SPECULAR_MAP");
-      }
-
-      addMacroLine(sb, "MC_RENDER_QUALITY", Shaders.configRenderResMul);
-      addMacroLine(sb, "MC_SHADOW_QUALITY", Shaders.configShadowResMul);
-      addMacroLine(sb, "MC_HAND_DEPTH", Shaders.configHandDepthMul);
-      if (Shaders.isOldHandLight()) {
-         addMacroLine(sb, "MC_OLD_HAND_LIGHT");
-      }
-
-      if (Shaders.isOldLighting()) {
-         addMacroLine(sb, "MC_OLD_LIGHTING");
-      }
-
-      return sb.toString();
+      StringBuilder text = new StringBuilder();
+      if (Shaders.configAntialiasingLevel > 0) define(text, "MC_FXAA_LEVEL", Shaders.configAntialiasingLevel);
+      if (Shaders.configNormalMap) define(text, "MC_NORMAL_MAP");
+      if (Shaders.configSpecularMap) define(text, "MC_SPECULAR_MAP");
+      define(text, "MC_RENDER_QUALITY", Shaders.configRenderResMul);
+      define(text, "MC_SHADOW_QUALITY", Shaders.configShadowResMul);
+      define(text, "MC_HAND_DEPTH", Shaders.configHandDepthMul);
+      if (Shaders.isOldHandLight()) define(text, "MC_OLD_HAND_LIGHT");
+      if (Shaders.isOldLighting()) define(text, "MC_OLD_LIGHTING");
+      return text.toString();
    }
 
-   public static String getOs() {
-      Util.EnumOS osType = Util.getOSType();
-      switch (ShaderMacros.EnumOSSwitchMap.ORDINAL_MAP[osType.ordinal()]) {
-         case 1:
-            return "MC_OS_WINDOWS";
-         case 2:
-            return "MC_OS_MAC";
-         case 3:
-            return "MC_OS_LINUX";
-         default:
-            return "MC_OS_OTHER";
+   private static void define(StringBuilder text, String name) {
+      text.append("#define ").append(name).append('\n');
+   }
+
+   private static void define(StringBuilder text, String name, Number value) {
+      text.append("#define ").append(name).append(' ').append(value).append('\n');
+   }
+
+   private static int version(String value, int fallback) {
+      if (value == null) return fallback;
+      Matcher match = VERSION.matcher(value);
+      if (!match.find()) return fallback;
+      try {
+         int major = Integer.parseInt(match.group(1));
+         int minor = Integer.parseInt(match.group(2));
+         int patch = match.group(3) == null ? 0 : Integer.parseInt(match.group(3));
+         return major * 100 + (minor > 9 ? minor : minor * 10 + Math.min(patch, 9));
+      } catch (NumberFormatException ignored) {
+         return fallback;
       }
    }
 
+   private static String lower(String value) {
+      return value == null ? "" : value.toLowerCase(Locale.ROOT);
+   }
 
-   public static class EnumOSSwitchMap {
-      public static final int[] ORDINAL_MAP = new int[Util.EnumOS.values().length];
-
-      static {
-         try {
-            ORDINAL_MAP[Util.EnumOS.WINDOWS.ordinal()] = 1;
-         } catch (NoSuchFieldError e) {
-         }
-
-         try {
-            ORDINAL_MAP[Util.EnumOS.OSX.ordinal()] = 2;
-         } catch (NoSuchFieldError e2) {
-         }
-
-         try {
-            ORDINAL_MAP[Util.EnumOS.LINUX.ordinal()] = 3;
-         } catch (NoSuchFieldError e3) {
-         }
+   private static String os() {
+      switch (Util.getOSType()) {
+         case WINDOWS: return "WINDOWS";
+         case OSX: return "MAC";
+         case LINUX: return "LINUX";
+         default: return "OTHER";
       }
+   }
+
+   private static String vendor(String name) {
+      if (name.startsWith("ati")) return "ATI";
+      if (name.startsWith("intel")) return "INTEL";
+      if (name.startsWith("nvidia")) return "NVIDIA";
+      if (name.startsWith("x.org")) return "XORG";
+      return "OTHER";
+   }
+
+   private static String renderer(String name) {
+      if (name.startsWith("amd") || name.startsWith("ati") || name.startsWith("radeon")) return "RADEON";
+      if (name.startsWith("nvidia") || name.startsWith("geforce")) return "GEFORCE";
+      if (name.startsWith("quadro") || name.startsWith("nvs")) return "QUADRO";
+      if (name.startsWith("intel")) return "INTEL";
+      if (name.startsWith("gallium")) return "GALLIUM";
+      if (name.startsWith("mesa")) return "MESA";
+      return "OTHER";
    }
 }

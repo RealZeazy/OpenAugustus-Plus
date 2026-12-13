@@ -6,14 +6,14 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.management.ManagementFactory;
-import java.lang.management.RuntimeMXBean;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
-import net.optifine.config.Config;
-import net.optifine.shaders.Shaders;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ReportedException;
 import net.minecraft.world.gen.layer.IntCache;
+import net.optifine.shaders.Shaders;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.logging.log4j.LogManager;
@@ -53,17 +53,17 @@ public class CrashReport {
 
    private void addRenderDetails() {
       CrashReportCategory details = this.theReportCategory;
-      if (Config.getGameSettings() != null) {
-         details.addCrashSection("Render Distance Chunks", Config.getChunkViewDistance());
-         details.addCrashSection("Mipmaps", Config.getMipmapLevels());
-         details.addCrashSection("Anisotropic Filtering", Config.getAnisotropicFilterLevel());
-         details.addCrashSection("Antialiasing", Config.getAntialiasingLevel());
-         details.addCrashSection("Multitexture", Config.isMultiTexture());
+      if (VideoSettings.current() != null) {
+         details.addCrashSection("Render Distance Chunks", VideoSettings.getChunkViewDistance());
+         details.addCrashSection("Mipmaps", VideoSettings.current().mipmapLevels);
+         details.addCrashSection("Anisotropic Filtering", VideoSettings.current().ofAfLevel);
+         details.addCrashSection("Antialiasing", RenderDevice.getAntialiasingLevel());
+         details.addCrashSection("Multitexture", VideoSettings.isMultiTexture());
          details.addCrashSection("Shaders", String.valueOf(Shaders.getShaderPackName()));
       }
-      details.addCrashSection("OpenGlVersion", String.valueOf(Config.openGlVersion));
-      details.addCrashSection("OpenGlRenderer", String.valueOf(Config.openGlRenderer));
-      details.addCrashSection("OpenGlVendor", String.valueOf(Config.openGlVendor));
+      details.addCrashSection("OpenGlVersion", String.valueOf(RenderDevice.openGlVersion));
+      details.addCrashSection("OpenGlRenderer", String.valueOf(RenderDevice.openGlRenderer));
+      details.addCrashSection("OpenGlVendor", String.valueOf(RenderDevice.openGlVendor));
       details.addCrashSection("CpuCount", Runtime.getRuntime().availableProcessors());
    }
 

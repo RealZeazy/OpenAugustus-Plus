@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.block.Block;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,14 +21,13 @@ import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
-import net.optifine.config.Config;
 import org.lwjgl.util.vector.Vector3f;
 
 public class BlockModelUtils {
    private static final float VERTEX_COORD_ACCURACY = 1.0E-6F;
 
    public static IBakedModel makeModel2(String str, String str2, String str3) {
-      TextureMap textureMapBlocks = Config.getMc().getTextureMapBlocks();
+      TextureMap textureMapBlocks = Minecraft.getMinecraft().getTextureMapBlocks();
       return makeModel(str, textureMapBlocks.getSpriteSafe(str2), textureMapBlocks.getSpriteSafe(str3));
    }
 
@@ -45,7 +45,7 @@ public class BlockModelUtils {
    }
 
    public static IBakedModel makeModelCube2(String str, int n) {
-      return makeModelCube(Config.getMc().getTextureMapBlocks().getAtlasSprite(str), n);
+      return makeModelCube(Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(str), n);
    }
 
    public static BakedQuad makeBakedQuad(EnumFacing facing, TextureAtlasSprite textureAtlasSprite, int n) {
@@ -87,7 +87,7 @@ public class BlockModelUtils {
 
    public static IBakedModel makeModel(String str, TextureAtlasSprite textureAtlasSprite, TextureAtlasSprite textureAtlasSprite2) {
       if (textureAtlasSprite != null && textureAtlasSprite2 != null) {
-         ModelManager modelManager = Config.getModelManager();
+         ModelManager modelManager = Minecraft.getMinecraft().getRenderItem().modelManager;
          if (modelManager == null) {
             return null;
          } else {

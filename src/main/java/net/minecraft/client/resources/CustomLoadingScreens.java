@@ -1,9 +1,9 @@
 package net.minecraft.client.resources;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.util.HashMap;
 import java.util.Properties;
 import net.minecraft.network.PacketThreadUtil;
-import net.optifine.config.Config;
 import net.minecraft.client.resources.PackIndex;
 
 public class CustomLoadingScreens {
@@ -13,7 +13,7 @@ public class CustomLoadingScreens {
       String root = "optifine/gui/loading/background";
       HashMap<Integer, CustomLoadingScreen> parsed = new HashMap<>();
       for (String path : index.find(root, ".png")) {
-         int world = Config.parseInt(path.substring(root.length(), path.length() - 4), Integer.MIN_VALUE);
+         int world = PackValues.parseInt(path.substring(root.length(), path.length() - 4), Integer.MIN_VALUE);
          if (world == Integer.MIN_VALUE) {
             warn("Invalid dimension ID in " + path);
          } else {
@@ -28,11 +28,11 @@ public class CustomLoadingScreens {
    }
 
    public static void dbg(String str) {
-      Config.dbg("CustomLoadingScreen: " + str);
+      RenderLog.debug("CustomLoadingScreen: " + str);
    }
 
    public static void warn(String str) {
-      Config.warn("CustomLoadingScreen: " + str);
+      RenderLog.warn("CustomLoadingScreen: " + str);
    }
 
    public static void update() {

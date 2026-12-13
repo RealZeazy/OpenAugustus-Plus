@@ -11,6 +11,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.model.anim.ModelResolver;
@@ -20,9 +21,9 @@ import net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 
 public class CustomEntityModels {
    private static final RendererOverrides<Render> entities = new RendererOverrides<>();
@@ -50,7 +51,7 @@ public class CustomEntityModels {
       RenderManager manager = Minecraft.getMinecraft().getRenderManager();
       TileEntityRendererDispatcher dispatcher = TileEntityRendererDispatcher.instance;
       reload(manager == null ? null : manager.getEntityRenderMap(), dispatcher == null ? null : dispatcher.mapSpecialRenderers,
-            Config.isCustomEntityModels() ? Config.getResourceManager() : null);
+            VideoSettings.current().ofCustomEntityModels ? Minecraft.getMinecraft().getResourceManager() : null);
    }
 
    static void reload(Map<Class<?>, Render> entityMap, Map<Class<?>, TileEntitySpecialRenderer> tileMap, IResourceManager resources) {
@@ -106,7 +107,7 @@ public class CustomEntityModels {
             installed = true;
             active = true;
          } catch (Exception e) {
-            Config.warn("Custom model " + location + ": " + e);
+            RenderLog.warn("Custom model " + location + ": " + e);
          } finally {
             loadingThread = null;
             if (!installed) {

@@ -7,11 +7,11 @@ import baritone.utils.BlockStateInterface;
 import java.nio.FloatBuffer;
 import java.util.BitSet;
 import java.util.concurrent.locks.ReentrantLock;
-import net.augustus.modules.Module;
+import net.augustus.Augustus;
 import net.augustus.events.EventRenderBlock;
 import net.augustus.events.listeners.ChunkUnloadListener;
-import net.augustus.Augustus;
 import net.augustus.events.listeners.RenderBlockListener;
+import net.augustus.modules.Module;
 import net.augustus.utils.MutableReference;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCactus;
@@ -28,9 +28,12 @@ import net.minecraft.client.renderer.RegionRenderCacheBuilder;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.ViewFrustum;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.block.model.CustomBlockLayers;
+import net.minecraft.client.renderer.culling.AabbFrame;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
@@ -40,11 +43,9 @@ import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.optifine.BlockPosM;
-import net.minecraft.client.renderer.block.model.CustomBlockLayers;
-import net.optifine.config.Config;
-import net.minecraft.client.renderer.culling.AabbFrame;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;
+import net.optifine.shaders.Shaders;
 
 public class RenderChunk {
    public static final EnumWorldBlockLayer[] ENUM_WORLD_BLOCK_LAYERS = EnumWorldBlockLayer.values();
@@ -155,7 +156,7 @@ public class RenderChunk {
 
    private void preRenderBlocks(WorldRenderer target, int x, int y, int z) {
       target.begin(7, DefaultVertexFormats.BLOCK);
-      if (Config.isRenderRegions()) {
+      if (VideoSettings.current().ofRenderRegions) {
          target.setTranslation(-(x & ~255), -(y & ~255), -(z & ~255));
       } else {
          target.setTranslation(-x, -y, -z);
@@ -294,7 +295,7 @@ public class RenderChunk {
             mesh.setLayerStarted(layer);
             if (target.getVertexCount() > 0) {
                mesh.setLayerUsed(layer);
-               if (Config.isShaderPackLoaded()) SVertexBuilder.calcNormalChunkLayer(target);
+               if (Shaders.shaderPackLoaded) SVertexBuilder.calcNormalChunkLayer(target);
                if (target.animatedSprites != null && !target.animatedSprites.isEmpty()) {
                   mesh.setAnimatedSprites(layer, (BitSet)target.animatedSprites.clone());
                }
@@ -376,7 +377,7 @@ public class RenderChunk {
 
    public RenderChunk(World world2, RenderGlobal renderGlobal2, BlockPos pos, int n) {
       this.world = world2;
-      this.isMipmaps = world2 != null && Config.isMipmaps();
+      this.isMipmaps = world2 != null && VideoSettings.isMipmaps();
       this.renderGlobal = renderGlobal2;
       this.index = n;
       if (!pos.equals(this.getPosition())) {

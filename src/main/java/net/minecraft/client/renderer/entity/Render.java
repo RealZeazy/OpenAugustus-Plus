@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity;
 
+import net.minecraft.client.settings.VideoSettings;
 import java.awt.Color;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.render.NameTagBackground;
@@ -38,7 +39,6 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -248,7 +248,7 @@ public abstract class Render implements IEntityRenderer {
       GlStateManager.enableBlend();
       GlStateManager.blendFunc(770, 771);
       GlStateManager.disableTexture2D();
-      boolean flag2 = ClientManagers.moduleManager.nameTags.blur.getValue() && ClientManagers.moduleManager.blur.isToggled() && !Config.isShaderPackLoaded() && BlurShadowManager.isShadersCompatible();
+      boolean flag2 = ClientManagers.moduleManager.nameTags.blur.getValue() && ClientManagers.moduleManager.blur.isToggled() && !Shaders.shaderPackLoaded && BlurShadowManager.isShadersCompatible();
       BlurShadowManager.enableOneShotPass(flag2, ClientManagers.moduleManager.nameTags.shadow.getValue() && ClientManagers.moduleManager.shadow.isToggled());
       FormattedUnicodeFontRenderer customFontRenderer = ClientManagers.moduleManager.nameTags.customFontRenderer;
       if (customFontRenderer != null) {
@@ -484,13 +484,13 @@ public abstract class Render implements IEntityRenderer {
          }
 
          int n2 = fontRenderer.getStringWidth(str) / 2;
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.disableTexture2D();
          }
 
          GlStateManager.disableTexture2D();
          NameTagBackground.draw(n2, b);
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.enableTexture2D();
          }
 
@@ -608,7 +608,7 @@ public abstract class Render implements IEntityRenderer {
    }
 
    private void renderShadow(Entity entity, double d, double d2, double d3, float f, float f2) {
-      if (!Config.isShaderPackLoaded() || !Shaders.shouldSkipDefaultShadow) {
+      if (!Shaders.shaderPackLoaded || !Shaders.shouldSkipDefaultShadow) {
          GlStateManager.enableBlend();
          GlStateManager.blendFunc(770, 771);
          this.renderManager.renderEngine.bindTexture(shadowTextures);
@@ -1017,7 +1017,7 @@ public abstract class Render implements IEntityRenderer {
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
       float f7 = 0.0F;
       int n = 0;
-      boolean isMultiTexture = Config.isMultiTexture();
+      boolean isMultiTexture = VideoSettings.isMultiTexture();
       if (isMultiTexture) {
          worldRenderer.setBlockLayer(EnumWorldBlockLayer.SOLID);
       }

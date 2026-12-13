@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 
 public class CapeUtils {
    private static final Pattern PATTERN_USERNAME = Pattern.compile("[a-zA-Z0-9_]+");
@@ -20,7 +19,7 @@ public class CapeUtils {
    public static void reloadCape(AbstractClientPlayer clientPlayer) {
       String nameClear = clientPlayer.getNameClear();
       ResourceLocation location = new ResourceLocation("capeof/" + nameClear);
-      TextureManager textureManager = Config.getTextureManager();
+      TextureManager textureManager = Minecraft.getMinecraft().getTextureManager();
       ITextureObject texture = textureManager.getTexture(location);
       if (texture instanceof SimpleTexture) {
          ((SimpleTexture)texture).deleteGlTexture();

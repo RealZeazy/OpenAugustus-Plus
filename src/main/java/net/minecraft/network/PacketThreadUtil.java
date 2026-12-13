@@ -9,14 +9,13 @@ import net.minecraft.network.play.server.S02PacketChat;
 import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.util.IThreadListener;
-import net.optifine.config.Config;
 
 public class PacketThreadUtil {
    public static int lastDimensionId = Integer.MIN_VALUE;
 
    public static void clientPreProcessPacket(Packet packet) {
       if (packet instanceof S08PacketPlayerPosLook) {
-         Config.getRenderGlobal().checkFirstWorldLoad();
+         Minecraft.getMinecraft().renderGlobal.checkFirstWorldLoad();
       }
 
       if (packet instanceof S07PacketRespawn) {

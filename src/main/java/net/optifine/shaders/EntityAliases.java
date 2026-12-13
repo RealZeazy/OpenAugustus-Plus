@@ -1,11 +1,12 @@
 package net.optifine.shaders;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.shader.IShaderPack;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.shaders.config.MacroProcessor;
 import net.optifine.util.PropertiesOrdered;
@@ -69,7 +70,7 @@ public class EntityAliases {
             PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
             propertiesOrdered.load(in);
             in.close();
-            Config.dbg("[Shaders] Parsing entity mappings: " + str);
+            RenderLog.debug("[Shaders] Parsing entity mappings: " + str);
             ConnectedParser connectedParser = new ConnectedParser("Shaders");
 
             for (Object obj : propertiesOrdered.keySet()) {
@@ -77,11 +78,11 @@ public class EntityAliases {
                String property = propertiesOrdered.getProperty(str2);
                String str3 = "entity.";
                if (!str2.startsWith(str3)) {
-                  Config.warn("[Shaders] Invalid entity ID: " + str2);
+                  RenderLog.warn("[Shaders] Invalid entity ID: " + str2);
                } else {
-                  int n = Config.parseInt(StrUtils.removePrefix(str2, str3), -1);
+                  int n = PackValues.parseInt(StrUtils.removePrefix(str2, str3), -1);
                   if (n < 0) {
-                     Config.warn("[Shaders] Invalid entity alias ID: " + n);
+                     RenderLog.warn("[Shaders] Invalid entity alias ID: " + n);
                   } else {
                      int[] ints = connectedParser.parseEntities(property);
                      if (ints != null && ints.length >= 1) {
@@ -89,13 +90,13 @@ public class EntityAliases {
                            addToList(list, ints[i], n);
                         }
                      } else {
-                        Config.warn("[Shaders] Invalid entity ID mapping: " + str2 + "=" + property);
+                        RenderLog.warn("[Shaders] Invalid entity ID mapping: " + str2 + "=" + property);
                      }
                   }
                }
             }
          } catch (IOException e) {
-            Config.warn("[Shaders] Error reading: " + str);
+            RenderLog.warn("[Shaders] Error reading: " + str);
          }
       }
    }

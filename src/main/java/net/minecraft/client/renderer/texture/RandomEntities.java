@@ -1,8 +1,5 @@
 package net.minecraft.client.renderer.texture;
 
-import net.minecraft.client.renderer.color.CustomColors;
-import net.minecraft.client.renderer.color.CustomSky;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -12,10 +9,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import net.minecraft.client.resources.IResourceManager;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.color.CustomSky;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.DataWatcher;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.EntityHorse;
@@ -23,10 +27,8 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
 import net.optifine.util.IntegratedServerUtils;
 import net.optifine.util.PropertiesOrdered;
-import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
 
 public class RandomEntities {
@@ -65,7 +67,7 @@ public class RandomEntities {
          }
          paths.add(path);
          if (file.endsWith(SUFFIX_PNG) && stem.length() > base.length()) {
-            int id = Config.parseInt(stem.substring(base.length()), -1);
+            int id = PackValues.parseInt(stem.substring(base.length()), -1);
             if (id > 1) {
                variants.computeIfAbsent(base + SUFFIX_PNG, ignored -> new TreeMap<>()).put(id, new ResourceLocation(file));
             }
@@ -172,7 +174,7 @@ public class RandomEntities {
    }
 
    public static void warn(String str) {
-      Config.warn("RandomEntities: " + str);
+      RenderLog.warn("RandomEntities: " + str);
    }
 
    public static void worldChanged(World world, World world2) {
@@ -217,11 +219,11 @@ public class RandomEntities {
    }
 
    public static void update() {
-      renderGlobal = Config.getRenderGlobal();
+      renderGlobal = Minecraft.getMinecraft().renderGlobal;
       tileEntityRendererDispatcher = TileEntityRendererDispatcher.instance;
       randomEntity.setEntity(null);
       randomTileEntity.setTileEntity(null);
-      mapProperties = Config.isRandomEntities() ? load(PackIndex.current(), Config.getResourceManager()) : java.util.Collections.emptyMap();
+      mapProperties = VideoSettings.current().ofRandomEntities ? load(PackIndex.current(), Minecraft.getMinecraft().getResourceManager()) : java.util.Collections.emptyMap();
    }
 
    private static ResourceLocation getLocationProperties(IResourceManager resources, ResourceLocation random) {
@@ -249,7 +251,7 @@ public class RandomEntities {
    }
 
    public static void dbg(String str) {
-      Config.dbg("RandomEntities: " + str);
+      RenderLog.debug("RandomEntities: " + str);
    }
 
    private static IRandomEntity getRandomEntityRendered() {

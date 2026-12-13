@@ -4,14 +4,14 @@ import com.google.common.collect.Maps;
 import java.util.Map;
 import java.util.Map.Entry;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.CustomItems;
 import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.resources.model.CustomItems;
-import net.optifine.config.Config;
 
 public class ItemModelMesher {
    private final Map simpleShapes = Maps.newHashMap();
@@ -61,7 +61,7 @@ public class ItemModelMesher {
          itemModel = this.modelManager.getMissingModel();
       }
 
-      if (Config.isCustomItems()) {
+      if (VideoSettings.current().ofCustomItems) {
          itemModel = CustomItems.getCustomItemModel(stack, itemModel, (ResourceLocation)null, true);
       }
 

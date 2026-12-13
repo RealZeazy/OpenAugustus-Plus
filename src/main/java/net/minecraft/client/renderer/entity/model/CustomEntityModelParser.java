@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.Minecraft;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,7 +18,6 @@ import java.util.Map.Entry;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.minecraft.client.renderer.entity.model.anim.ModelUpdater;
 import net.minecraft.client.renderer.entity.model.anim.ModelVariableUpdater;
@@ -62,7 +63,7 @@ public class CustomEntityModelParser {
    }
 
    public static JsonObject loadJson(ResourceLocation location) throws IOException, JsonParseException {
-      return loadJson(Config.getResourceManager(), location);
+      return loadJson(Minecraft.getMinecraft().getResourceManager(), location);
    }
 
    static JsonObject loadJson(IResourceManager resources, ResourceLocation location) throws IOException {
@@ -79,7 +80,7 @@ public class CustomEntityModelParser {
    }
 
    public static CustomEntityRenderer parseEntityRender(JsonObject json, String str) {
-      return parseEntityRender(json, str, new Parts(Config.getResourceManager()));
+      return parseEntityRender(json, str, new Parts(Minecraft.getMinecraft().getResourceManager()));
    }
 
    static CustomEntityRenderer parseEntityRender(JsonObject json, String str, Parts parts) {
@@ -141,7 +142,7 @@ public class CustomEntityModelParser {
       if (string != null) {
          JsonObject json2 = (JsonObject)map.get(string);
          if (json2 == null) {
-            Config.warn("BaseID not found: " + string);
+            RenderLog.warn("BaseID not found: " + string);
          } else {
             copyJsonElements(json2, json);
          }
@@ -152,9 +153,9 @@ public class CustomEntityModelParser {
       String string = Json.getString(json, "id");
       if (string != null) {
          if (string.length() < 1) {
-            Config.warn("Empty model ID: " + string);
+            RenderLog.warn("Empty model ID: " + string);
          } else if (map.containsKey(string)) {
-            Config.warn("Duplicate model ID: " + string);
+            RenderLog.warn("Duplicate model ID: " + string);
          } else {
             map.put(string, json);
          }

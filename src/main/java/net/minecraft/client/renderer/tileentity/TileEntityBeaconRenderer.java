@@ -9,7 +9,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBeacon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -19,7 +18,7 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
    public void renderTileEntityAt(TileEntityBeacon tileEntityBeacon, double d, double d2, double d3, float f, int n) {
       float f2 = tileEntityBeacon.shouldBeamRender();
       if ((double)f2 > 0.0) {
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.beginBeaconBeam();
          }
 
@@ -121,14 +120,14 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
             GlStateManager.enableFog();
          }
 
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.endBeaconBeam();
          }
       }
    }
 
    public static void renderBeaconBeam(double d, double d2, double d3, float f, long l, int n, float[] floats) {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.beginBeaconBeam();
       }
 
@@ -220,7 +219,7 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
       GlStateManager.enableTexture2D();
       GlStateManager.depthMask(true);
       GlStateManager.enableFog();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.endBeaconBeam();
       }
    }

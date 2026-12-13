@@ -1,5 +1,6 @@
 package net.minecraft.client.multiplayer;
 
+import net.minecraft.client.settings.VideoSettings;
 import java.util.concurrent.Callable;
 import net.minecraft.client.particle.EntityFirework;
 import baritone.api.BaritoneAPI;
@@ -46,7 +47,6 @@ import net.minecraft.world.storage.SaveHandlerMP;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraft.client.resources.CustomGuis;
 import net.minecraft.client.renderer.lighting.DynamicLights;
-import net.optifine.config.Config;
 import net.optifine.override.PlayerControllerOF;
 
 public class WorldClient extends World {
@@ -402,7 +402,7 @@ public class WorldClient extends World {
    @Override
    public int getCombinedLight(int n, int n2, int n3, int n4) {
       int combinedLight = super.getCombinedLight(n, n2, n3, n4);
-      if (Config.isDynamicLights()) {
+      if (VideoSettings.isDynamicLights()) {
          combinedLight = DynamicLights.getCombinedLight(n, n2, n3, combinedLight);
       }
 

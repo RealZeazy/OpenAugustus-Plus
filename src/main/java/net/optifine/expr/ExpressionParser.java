@@ -1,5 +1,6 @@
 package net.optifine.expr;
 
+import net.minecraft.client.resources.PackValues;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -8,7 +9,6 @@ import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
-import net.optifine.config.Config;
 
 public class ExpressionParser {
    private IExpressionResolver expressionResolver;
@@ -77,7 +77,7 @@ public class ExpressionParser {
    }
 
    private static IExpression makeConstantFloat(Token token) throws ParseException {
-      float f = Config.parseFloat(token.getText(), Float.NaN);
+      float f = PackValues.parseFloat(token.getText(), Float.NaN);
       if (f == Float.NaN) {
          throw new ParseException("Invalid float value: " + token);
       } else {

@@ -1,24 +1,25 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import net.augustus.Augustus;
+import net.augustus.ClientManagers;
+import net.augustus.events.listeners.RenderListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.events.listeners.RenderListener;
-import net.augustus.ClientManagers;
-import net.augustus.settings.MultiOptionSetting;
-import net.augustus.ui.notifications.NotificationManager;
-import net.augustus.ui.notifications.HudNotification;
 import net.augustus.render.RenderUtil;
-import net.augustus.utils.render.ColorUtil;
-import net.augustus.Augustus;
-import net.augustus.utils.render.BlurShaderRenderer;
-import net.augustus.settings.options.NotificationCategoryOption;
 import net.augustus.settings.BooleanValue;
-import net.augustus.settings.StringValue;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.MultiOptionSetting;
+import net.augustus.settings.StringValue;
+import net.augustus.settings.options.NotificationCategoryOption;
+import net.augustus.ui.notifications.HudNotification;
+import net.augustus.ui.notifications.NotificationManager;
+import net.augustus.utils.render.BlurShaderRenderer;
+import net.augustus.utils.render.ColorUtil;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.MathHelper;
-import net.optifine.config.Config;
 
 public class Notifications extends Module implements RenderListener {
    private static final BlurShaderRenderer BLUR_RENDERER;
@@ -65,7 +66,7 @@ public class Notifications extends Module implements RenderListener {
    public void renderNotifications(boolean flag) {
       if (!NotificationManager.isEmpty()) {
          NotificationManager.updateNotifications();
-         if (this.blur.getValue() && !Config.isFastRender() && !Config.isAntialiasing() && !Config.isAnisotropicFiltering()) {
+         if (this.blur.getValue() && !VideoSettings.current().ofFastRender && !RenderDevice.isAntialiasing() && !VideoSettings.isAnisotropicFiltering()) {
             BLUR_RENDERER.beginMaskCapture(true, flag);
             NotificationManager.renderNotifications();
             BLUR_RENDERER.endMaskCapture();

@@ -1,12 +1,13 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.optifine.shaders.Shaders;
+import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import net.minecraft.block.state.BlockStateBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumWorldBlockLayer;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.MatchBlock;
 import net.optifine.shaders.BlockAliases;
@@ -18,7 +19,7 @@ public class CustomBlockLayers {
    public static boolean active = false;
 
    private static void readLayers(String str, Properties properties, List list) {
-      Config.dbg("CustomBlockLayers: " + str);
+      RenderLog.debug("CustomBlockLayers: " + str);
       readLayer("solid", EnumWorldBlockLayer.SOLID, properties, list);
       readLayer("cutout", EnumWorldBlockLayer.CUTOUT, properties, list);
       readLayer("cutout_mipped", EnumWorldBlockLayer.CUTOUT_MIPPED, properties, list);
@@ -38,7 +39,7 @@ public class CustomBlockLayers {
                   }
 
                   if (list.get(blockId) != null) {
-                     Config.warn("CustomBlockLayers: Block layer is already set, block: " + blockId + ", layer: " + str);
+                     RenderLog.warn("CustomBlockLayers: Block layer is already set, block: " + blockId + ", layer: " + str);
                   }
 
                   list.set(blockId, enumWorldBlockLayer);
@@ -74,7 +75,7 @@ public class CustomBlockLayers {
          readLayers(str, properties, list);
       }
 
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          PropertiesOrdered blockLayerProperties = BlockAliases.getBlockLayerProperties();
          if (blockLayerProperties != null) {
             readLayers("shaders/block.properties", blockLayerProperties, list);

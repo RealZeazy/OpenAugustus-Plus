@@ -1,5 +1,8 @@
 package net.optifine.gui;
 
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ClientRuntime;
 import com.mojang.authlib.exceptions.InvalidCredentialsException;
 import java.math.BigInteger;
 import java.net.URI;
@@ -9,7 +12,6 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 
 public class GuiScreenCapeOF extends GuiScreenOF {
    private final GuiScreen parentScreen2;
@@ -18,7 +20,7 @@ public class GuiScreenCapeOF extends GuiScreenOF {
    private long messageHideTimeMs;
    private String linkUrl;
    private GuiButtonOF buttonCopyLink;
-   private FontRenderer fontRenderer = Config.getMc().fontRendererObj;
+   private FontRenderer fontRenderer = Minecraft.getMinecraft().fontRendererObj;
 
    private void showMessage(String str, long l) {
       this.message = str;
@@ -52,20 +54,20 @@ public class GuiScreenCapeOF extends GuiScreenOF {
                String str2 = new BigInteger(128, rand).xor(new BigInteger(128, rand2)).toString(16);
                this.mc.getSessionService().joinServer(this.mc.getSession().getProfile(), token, str2);
                String str3 = "https://optifine.net/capeChange?u=" + str + "&n=" + name + "&s=" + str2;
-               if (Config.openWebLink(new URI(str3))) {
+               if (ClientRuntime.openWebLink(new URI(str3))) {
                   this.showMessage(Lang.get("of.message.capeOF.openEditor"), 10000L);
                } else {
                   this.showMessage(Lang.get("of.message.capeOF.openEditorError"), 10000L);
                   this.setLinkUrl(str3);
                }
             } catch (InvalidCredentialsException e) {
-               Config.showGuiMessage(I18n.format("of.message.capeOF.error1", new Object[0]), I18n.format("of.message.capeOF.error2", new Object[]{e.getMessage()}));
-               Config.warn("Mojang authentication failed");
-               Config.warn(e.getClass().getName() + ": " + e.getMessage());
+               ClientRuntime.showGuiMessage(I18n.format("of.message.capeOF.error1", new Object[0]), I18n.format("of.message.capeOF.error2", new Object[]{e.getMessage()}));
+               RenderLog.warn("Mojang authentication failed");
+               RenderLog.warn(e.getClass().getName() + ": " + e.getMessage());
             } catch (Exception e2) {
                e2.printStackTrace();
-               Config.warn("Error opening OptiFine cape link");
-               Config.warn(e2.getClass().getName() + ": " + e2.getMessage());
+               RenderLog.warn("Error opening OptiFine cape link");
+               RenderLog.warn(e2.getClass().getName() + ": " + e2.getMessage());
             }
          }
 

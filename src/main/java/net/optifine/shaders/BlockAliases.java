@@ -1,11 +1,12 @@
 package net.optifine.shaders;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.shader.IShaderPack;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.MatchBlock;
 import net.optifine.shaders.config.MacroProcessor;
@@ -31,7 +32,7 @@ public class BlockAliases {
             PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
             propertiesOrdered.load(in);
             in.close();
-            Config.dbg("[Shaders] Parsing block mappings: " + str);
+            RenderLog.debug("[Shaders] Parsing block mappings: " + str);
             ConnectedParser connectedParser = new ConnectedParser("Shaders");
 
             for (Object obj : propertiesOrdered.keySet()) {
@@ -46,24 +47,24 @@ public class BlockAliases {
                } else {
                   String str3 = "block.";
                   if (!str2.startsWith(str3)) {
-                     Config.warn("[Shaders] Invalid block ID: " + str2);
+                     RenderLog.warn("[Shaders] Invalid block ID: " + str2);
                   } else {
-                     int n = Config.parseInt(StrUtils.removePrefix(str2, str3), -1);
+                     int n = PackValues.parseInt(StrUtils.removePrefix(str2, str3), -1);
                      if (n < 0) {
-                        Config.warn("[Shaders] Invalid block ID: " + str2);
+                        RenderLog.warn("[Shaders] Invalid block ID: " + str2);
                      } else {
                         MatchBlock[] matchBlocks = connectedParser.parseMatchBlocks(property);
                         if (matchBlocks != null && matchBlocks.length >= 1) {
                            addToList(list, new BlockAlias(n, matchBlocks));
                         } else {
-                           Config.warn("[Shaders] Invalid block ID mapping: " + str2 + "=" + property);
+                           RenderLog.warn("[Shaders] Invalid block ID mapping: " + str2 + "=" + property);
                         }
                      }
                   }
                }
             }
          } catch (IOException e) {
-            Config.warn("[Shaders] Error reading: " + str);
+            RenderLog.warn("[Shaders] Error reading: " + str);
          }
       }
    }

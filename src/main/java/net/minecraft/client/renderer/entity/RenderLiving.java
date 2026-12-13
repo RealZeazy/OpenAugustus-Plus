@@ -12,7 +12,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 
 public abstract class RenderLiving extends RendererLivingEntity {
@@ -38,7 +37,7 @@ public abstract class RenderLiving extends RendererLivingEntity {
    }
 
    public void renderLeash(EntityLiving entityLiving, double d, double d2, double d3, float f, float f2) {
-      if (!Config.isShaderPackLoaded() || !Shaders.isShadowPass) {
+      if (!Shaders.shaderPackLoaded || !Shaders.isShadowPass) {
          Entity leashedToEntity = entityLiving.getLeashedToEntity();
          if (leashedToEntity != null) {
             d2 -= (1.6 - (double)entityLiving.height) * 0.5;
@@ -75,7 +74,7 @@ public abstract class RenderLiving extends RendererLivingEntity {
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
             GlStateManager.disableCull();
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                Shaders.beginLeash();
             }
 
@@ -140,7 +139,7 @@ public abstract class RenderLiving extends RendererLivingEntity {
             }
 
             instance.draw();
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                Shaders.endLeash();
             }
 

@@ -1,9 +1,9 @@
 package net.minecraft.client.renderer.entity.model.anim;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.tileentity.TileEntity;
-import net.optifine.config.Config;
 import net.minecraft.client.renderer.entity.model.CustomModelRenderer;
 import net.minecraft.client.renderer.entity.model.ModelAdapter;
 import net.optifine.expr.IExpression;
@@ -21,7 +21,7 @@ public class ModelResolver implements IModelResolver {
       if (str == null) {
          return null;
       } else if (str.indexOf(":") >= 0) {
-         String[] strings = Config.tokenize(str, ":");
+         String[] strings = PackValues.tokenize(str, ":");
          ModelRenderer modelRenderer = this.getModelRenderer(strings[0]);
 
          for (int i = 1; i < strings.length; i++) {
@@ -77,7 +77,7 @@ public class ModelResolver implements IModelResolver {
 
    @Override
    public ModelVariableFloat getModelVariable(String str) {
-      String[] strings = Config.tokenize(str, ".");
+      String[] strings = PackValues.tokenize(str, ".");
       if (strings.length != 2) {
          return null;
       } else {

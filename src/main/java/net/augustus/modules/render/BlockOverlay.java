@@ -22,7 +22,6 @@ import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -69,7 +68,7 @@ public class BlockOverlay extends Module implements BlockOverlayListener {
          GlStateManager.color(0.0F, 0.0F, 0.0F, 0.4F);
          GL11.glLineWidth(2.0F);
          GlStateManager.disableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.disableTexture2D();
          }
 
@@ -98,7 +97,7 @@ public class BlockOverlay extends Module implements BlockOverlayListener {
 
          GlStateManager.depthMask(true);
          GlStateManager.enableTexture2D();
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.enableTexture2D();
          }
 

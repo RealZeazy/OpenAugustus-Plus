@@ -1,7 +1,7 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.resources.PackValues;
 import java.util.Properties;
-import net.optifine.config.Config;
 import org.apache.commons.lang3.ArrayUtils;
 
 public class Property {
@@ -29,7 +29,7 @@ public class Property {
 
    @Override
    public String toString() {
-      return "" + this.propertyName + "=" + this.getPropertyValue() + " [" + Config.arrayToString3(this.propertyValues) + "], value: " + this.value;
+      return "" + this.propertyName + "=" + this.getPropertyValue() + " [" + PackValues.arrayToString(this.propertyValues) + "], value: " + this.value;
    }
 
    public void saveTo(Properties properties) {
@@ -97,7 +97,7 @@ public class Property {
    public void nextValue(boolean flag) {
       byte b = 0;
       int n = this.propertyValues.length - 1;
-      this.value = Config.limit(this.value, b, n);
+      this.value = PackValues.clamp(this.value, b, n);
       if (flag) {
          this.value++;
          if (this.value > n) {

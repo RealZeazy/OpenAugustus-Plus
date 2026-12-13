@@ -1,5 +1,9 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import net.optifine.BlockDir;
 
 import java.io.InputStream;
@@ -28,7 +32,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.config.Config;
 import net.optifine.render.RenderEnv;
 import net.optifine.util.PropertiesOrdered;
 import net.minecraft.client.resources.PackIndex;
@@ -353,7 +356,7 @@ public class ConnectedTextures {
 
       if (b == 0) {
          return b;
-      } else if (!Config.isConnectedTexturesFancy()) {
+      } else if (!VideoSettings.isConnectedTexturesFancy()) {
          return b;
       } else {
          switch (n2) {
@@ -617,7 +620,7 @@ public class ConnectedTextures {
          for (int i = 0; i < connectedProperties.matchBlocks.length; i++) {
             int blockId = connectedProperties.matchBlocks[i].getBlockId();
             if (blockId < 0) {
-               Config.warn("Invalid block ID: " + blockId);
+               RenderLog.warn("Invalid block ID: " + blockId);
             } else {
                addToList(connectedProperties, list, blockId);
             }
@@ -1263,9 +1266,9 @@ public class ConnectedTextures {
 
    public static void updateIcons(TextureMap atlas) {
       reset();
-      if (Config.isConnectedTextures()) {
+      if (VideoSettings.isConnectedTextures()) {
          PackIndex packs = PackIndex.current();
-         load(atlas, packs, packs.getPacks(), Config.getDefaultResourcePack());
+         load(atlas, packs, packs.getPacks(), RenderResources.getDefaultResourcePack());
       }
    }
 
@@ -1351,11 +1354,11 @@ public class ConnectedTextures {
          for (int i = 0; i < connectedProperties.matchTileIcons.length; i++) {
             TextureAtlasSprite textureAtlasSprite = connectedProperties.matchTileIcons[i];
             if (!(textureAtlasSprite instanceof TextureAtlasSprite)) {
-               Config.warn("TextureAtlasSprite is not TextureAtlasSprite: " + textureAtlasSprite + ", name: " + textureAtlasSprite.getIconName());
+               RenderLog.warn("TextureAtlasSprite is not TextureAtlasSprite: " + textureAtlasSprite + ", name: " + textureAtlasSprite.getIconName());
             } else {
                int indexInMap = textureAtlasSprite.getIndexInMap();
                if (indexInMap < 0) {
-                  Config.warn("Invalid tile ID: " + indexInMap + ", icon: " + textureAtlasSprite.getIconName());
+                  RenderLog.warn("Invalid tile ID: " + indexInMap + ", icon: " + textureAtlasSprite.getIconName());
                } else {
                   addToList(connectedProperties, list, indexInMap);
                }
@@ -1439,16 +1442,16 @@ public class ConnectedTextures {
    private static String[] getDefaultCtmPaths() {
       ArrayList list = new ArrayList();
       String str = "mcpatcher/ctm/default/";
-      if (Config.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/glass.png"))) {
+      if (RenderResources.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/glass.png"))) {
          list.add(str + "glass.properties");
          list.add(str + "glasspane.properties");
       }
 
-      if (Config.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/bookshelf.png"))) {
+      if (RenderResources.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/bookshelf.png"))) {
          list.add(str + "bookshelf.properties");
       }
 
-      if (Config.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/sandstone_normal.png"))) {
+      if (RenderResources.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/sandstone_normal.png"))) {
          list.add(str + "sandstone.properties");
       }
 
@@ -1458,7 +1461,7 @@ public class ConnectedTextures {
 
       for (int i = 0; i < strings.length; i++) {
          String str2 = strings[i];
-         if (Config.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/glass_" + str2 + ".png"))) {
+         if (RenderResources.isFromDefaultResourcePack(new ResourceLocation("textures/blocks/glass_" + str2 + ".png"))) {
             list.add(str + i + "_glass_" + str2 + "/glass_" + str2 + ".properties");
             list.add(str + i + "_glass_" + str2 + "/glass_pane_" + str2 + ".properties");
          }
@@ -1492,7 +1495,7 @@ public class ConnectedTextures {
                addToBlockList(rule, blocks);
             }
          } catch (Exception e) {
-            Config.warn("Invalid CTM rule " + pack.getPackName() + ":" + path + ": " + e);
+            RenderLog.warn("Invalid CTM rule " + pack.getPackName() + ":" + path + ": " + e);
          }
       }
    }
@@ -1520,10 +1523,10 @@ public class ConnectedTextures {
             }
          }
 
-         int n3 = Config.getRandom(pos, n2) & 2147483647;
+         int n3 = PackValues.getRandom(pos, n2) & 2147483647;
 
          for (int j = 0; j < connectedProperties.randomLoops; j++) {
-            n3 = Config.intHash(n3);
+            n3 = PackValues.intHash(n3);
          }
 
          int n4 = 0;
@@ -1556,7 +1559,7 @@ public class ConnectedTextures {
          if (faceQuads == null) {
             return null;
          } else {
-            if (Config.isBetterGrass()) {
+            if (VideoSettings.isBetterGrass()) {
                faceQuads = BetterGrass.getFaceQuads(world, state2, pos, facing, faceQuads);
             }
 
@@ -1618,7 +1621,7 @@ public class ConnectedTextures {
          }
 
          if (connectedProperties.connectTileIcons != null) {
-            if (!Config.isSameOne(getNeighbourIcon(world, state, pos, blockState, n), connectedProperties.connectTileIcons)) {
+            if (!PackValues.isSameOne(getNeighbourIcon(world, state, pos, blockState, n), connectedProperties.connectTileIcons)) {
                return false;
             }
          }

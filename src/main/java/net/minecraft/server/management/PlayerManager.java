@@ -1,11 +1,5 @@
 package net.minecraft.server.management;
 
-import net.minecraft.network.Packet;
-import net.minecraft.network.play.server.S21PacketChunkData;
-import net.minecraft.network.play.server.S22PacketMultiBlockChange;
-import net.minecraft.network.play.server.S23PacketBlockChange;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.chunk.Chunk;
 import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,18 +9,23 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.Map.Entry;
-import net.optifine.ChunkPosComparator;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S21PacketChunkData;
+import net.minecraft.network.play.server.S22PacketMultiBlockChange;
+import net.minecraft.network.play.server.S23PacketBlockChange;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.LongHashMap;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.ChunkCoordIntPair;
-import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
-import net.optifine.config.Config;
+import net.minecraft.world.chunk.Chunk;
+import net.optifine.ChunkPosComparator;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -54,7 +53,7 @@ public class PlayerManager {
             if (n2 > 0) {
                for (int i = n3 - n; i <= n3 + n; i++) {
                   for (int j = n4 - n; j <= n4 + n; j++) {
-                     if (Config.isLazyChunkLoading()) {
+                     if (VideoSettings.current().ofLazyChunkLoading) {
                         pendingEntriesSafe.add(new ChunkCoordIntPair(i, j));
                      } else {
                         PlayerManager.PlayerInstance playerInstance = this.getPlayerInstance(i, j, true);
@@ -279,7 +278,7 @@ public class PlayerManager {
                it.remove();
             } else {
                int n = this.playerViewRadius / 3 + 1;
-               if (!Config.isLazyChunkLoading()) {
+               if (!VideoSettings.current().ofLazyChunkLoading) {
                   n = this.playerViewRadius * 2 + 1;
                }
 
@@ -343,7 +342,7 @@ public class PlayerManager {
             for (int i = n - playerViewRadius2; i <= n + playerViewRadius2; i++) {
                for (int j = n2 - playerViewRadius2; j <= n2 + playerViewRadius2; j++) {
                   if (!this.overlaps(i, j, n3, n4, playerViewRadius2)) {
-                     if (Config.isLazyChunkLoading()) {
+                     if (VideoSettings.current().ofLazyChunkLoading) {
                         pendingEntriesSafe.add(new ChunkCoordIntPair(i, j));
                      } else {
                         this.getPlayerInstance(i, j, true).addPlayer(entityPlayerMP);
@@ -371,7 +370,6 @@ public class PlayerManager {
       long l = (long)n + 2147483647L | (long)n2 + 2147483647L << 32;
       return this.playerInstances.getValueByKey(l) != null;
    }
-
 
    public static class PlayerInstance {
       private final List playersWatchingChunk;

@@ -1,33 +1,37 @@
 package net.minecraft.client.renderer.texture;
 
-import java.nio.ByteBuffer;
-import java.util.concurrent.Callable;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.Callable;
 import java.util.zip.CRC32;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.StitcherException;
+import net.minecraft.client.renderer.block.model.BetterGrass;
+import net.minecraft.client.renderer.block.model.ConnectedTextures;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.RenderResources;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
 import net.minecraft.client.resources.data.TextureMetadataSection;
+import net.minecraft.client.resources.model.CustomItems;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.renderer.block.model.BetterGrass;
-import net.minecraft.client.renderer.block.model.ConnectedTextures;
-import net.minecraft.client.resources.model.CustomItems;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersTex;
 import net.optifine.util.CounterInt;
@@ -175,7 +179,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          }
       }
 
-      if (Config.isMultiTexture()) {
+      if (VideoSettings.isMultiTexture()) {
          for (TextureAtlasSprite textureAtlasSprite2 : (Iterable<TextureAtlasSprite>)(this.listAnimatedSprites)) {
             if (this.isTerrainAnimationActive(textureAtlasSprite2)) {
                TextureAtlasSprite spriteSingle = textureAtlasSprite2.spriteSingle;
@@ -191,7 +195,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          TextureUtil.bindTexture(this.getGlTextureId());
       }
 
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          if (flag) {
             TextureUtil.bindTexture(this.getMultiTexID().norm);
 
@@ -223,7 +227,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          }
       }
 
-      int frameCount = Config.getMc().entityRenderer.frameCount;
+      int frameCount = Minecraft.getMinecraft().entityRenderer.frameCount;
       if (frameCount != this.frameCountAnimations) {
          this.countAnimationsActive = n;
          this.frameCountAnimations = frameCount;
@@ -276,7 +280,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       iconCreator2.registerSprites(this);
       if (this.mipmapLevels >= 4) {
          this.mipmapLevels = this.detectMaxMipmapLevel(this.mapRegisteredSprites, resourceManager);
-         Config.log("Mipmap levels: " + this.mipmapLevels);
+         RenderLog.log("Mipmap levels: " + this.mipmapLevels);
       }
 
       this.initMissingImage();
@@ -371,7 +375,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       String suffixEmissive = EmissiveTextures.getSuffixEmissive();
       if (suffixEmissive != null && !location.getResourcePath().endsWith(suffixEmissive)) {
          ResourceLocation location2 = new ResourceLocation(location.getResourceDomain(), location.getResourcePath() + suffixEmissive);
-         if (Config.hasResource(this.completeResourceLocation(location2))) {
+         if (RenderResources.hasResource(this.completeResourceLocation(location2))) {
             TextureAtlasSprite textureAtlasSprite2 = this.registerSprite(location2);
             textureAtlasSprite2.isEmissive = true;
             textureAtlasSprite.spriteEmissive = textureAtlasSprite2;
@@ -495,7 +499,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
    }
 
    public void loadTextureAtlas(IResourceManager resourceManager) {
-      Config.dbg("Multitexture: " + Config.isMultiTexture());
+      RenderLog.debug("Multitexture: " + VideoSettings.isMultiTexture());
       if (!this.mapUploadedSprites.isEmpty()) {
          this.clearUploadedSprites();
       }
@@ -521,11 +525,11 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                if (!value.load(resourceManager, location)) {
                   maxvalue = Math.min(maxvalue, Math.min(value.getIconWidth(), value.getIconHeight()));
                   stitcher.addSprite(value);
-                  Config.detail("Custom loader (skipped): " + value);
+                  RenderLog.detail("Custom loader (skipped): " + value);
                   n3++;
                }
 
-               Config.detail("Custom loader: " + value);
+               RenderLog.detail("Custom loader: " + value);
                n2++;
             } else {
                try {
@@ -535,7 +539,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                   int width = images[0].getWidth();
                   int height = images[0].getHeight();
                   if (width < 1 || height < 1) {
-                     Config.warn("Invalid sprite size: " + value);
+                     RenderLog.warn("Invalid sprite size: " + value);
                      continue;
                   }
 
@@ -543,9 +547,9 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                      int n4 = this.mipmapLevels > 0 ? TextureUtils.scaleToGrid(width, minSpriteSize) : TextureUtils.scaleToMin(width, minSpriteSize);
                      if (n4 != width) {
                         if (!TextureUtils.isPowerOfTwo(width)) {
-                           Config.log("Scaled non power of 2: " + value.getIconName() + ", " + width + " -> " + n4);
+                           RenderLog.log("Scaled non power of 2: " + value.getIconName() + ", " + width + " -> " + n4);
                         } else {
-                           Config.log("Scaled too small texture: " + value.getIconName() + ", " + width + " -> " + n4);
+                           RenderLog.log("Scaled too small texture: " + value.getIconName() + ", " + width + " -> " + n4);
                         }
 
                         int n5 = height * n4 / width;
@@ -606,11 +610,11 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       }
 
       if (n2 > 0) {
-         Config.dbg("Custom loader sprites: " + n2);
+         RenderLog.debug("Custom loader sprites: " + n2);
       }
 
       if (n3 > 0) {
-         Config.dbg("Custom loader sprites (skipped): " + n3);
+         RenderLog.debug("Custom loader sprites (skipped): " + n3);
       }
 
       int n8 = Math.min(maxvalue, n);
@@ -653,7 +657,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       }
 
       LOGGER.info("Created: {}x{} {}-atlas", new Object[]{stitcher.getCurrentWidth(), stitcher.getCurrentHeight(), this.basePath});
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          ShadersTex.allocateTextureMap(this.getGlTextureId(), this.mipmapLevels, stitcher.getCurrentWidth(), stitcher.getCurrentHeight(), stitcher, this);
       } else {
          TextureUtil.allocateTextureImpl(this.getGlTextureId(), this.mipmapLevels, stitcher.getCurrentWidth(), stitcher.getCurrentHeight());
@@ -666,7 +670,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          this.mapUploadedSprites.put(iconName, textureAtlasSprite3);
 
          try {
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                textureAtlasSprite3.spriteNormal = Shaders.configNormalMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_n") : null;
                textureAtlasSprite3.spriteSpecular = Shaders.configSpecularMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_s") : null;
                ShadersTex.uploadTexSubForLoadAtlas(
@@ -707,8 +711,8 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
       this.flatNormals.clear();
       this.flatSpeculars.clear();
-      Config.log("Animated sprites: " + this.listAnimatedSprites.size());
-      if (Config.isMultiTexture()) {
+      RenderLog.log("Animated sprites: " + this.listAnimatedSprites.size());
+      if (VideoSettings.isMultiTexture()) {
          int currentWidth = stitcher.getCurrentWidth();
          int currentHeight = stitcher.getCurrentHeight();
 
@@ -739,7 +743,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
             }
          }
 
-         Config.getMc().getTextureManager().bindTexture(locationBlocksTexture);
+         Minecraft.getMinecraft().getTextureManager().bindTexture(locationBlocksTexture);
       }
 
       // Copy fallback UVs and the optional single-texture ID only after its upload.
@@ -749,8 +753,8 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          }
       }
       this.updateIconGrid(stitcher.getCurrentWidth(), stitcher.getCurrentHeight());
-      if (Config.equals(System.getProperty("saveTextureMap"), "true")) {
-         Config.dbg("Exporting texture map: " + this.basePath);
+      if (PackValues.equals(System.getProperty("saveTextureMap"), "true")) {
+         RenderLog.debug("Exporting texture map: " + this.basePath);
          TextureUtils.saveGlTexture(
             "debug/" + this.basePath.replaceAll("/", "_"), this.getGlTextureId(), this.mipmapLevels, stitcher.getCurrentWidth(), stitcher.getCurrentHeight()
          );
@@ -770,7 +774,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
             textureAtlasSprite = TextureAtlasSprite.makeAtlasSprite(location);
             this.mapRegisteredSprites.put(location.toString(), textureAtlasSprite);
             textureAtlasSprite.updateIndexInMap(this.counterIndexInMap);
-            if (Config.isEmissiveTextures()) {
+            if (VideoSettings.current().ofEmissiveTextures) {
                this.checkEmissive(location, textureAtlasSprite);
             }
          }
@@ -807,7 +811,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
       n = MathHelper.roundUpToPowerOfTwo(n);
       if (n > 16) {
-         Config.log("Sprite size: " + n);
+         RenderLog.log("Sprite size: " + n);
       }
 
       int n2 = MathHelper.calculateLogBaseTwo(n);
@@ -820,18 +824,17 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
    private boolean isTerrainAnimationActive(TextureAtlasSprite textureAtlasSprite) {
       return textureAtlasSprite == TextureUtils.iconWaterStill || textureAtlasSprite == TextureUtils.iconWaterFlow
-         ? Config.isAnimatedWater()
+         ? VideoSettings.isAnimatedWater()
          : (
             textureAtlasSprite == TextureUtils.iconLavaStill || textureAtlasSprite == TextureUtils.iconLavaFlow
-               ? Config.isAnimatedLava()
+               ? VideoSettings.isAnimatedLava()
                : (
                   textureAtlasSprite == TextureUtils.iconFireLayer0 || textureAtlasSprite == TextureUtils.iconFireLayer1
-                     ? Config.isAnimatedFire()
-                     : (textureAtlasSprite == TextureUtils.iconPortal ? Config.isAnimatedPortal() : (textureAtlasSprite != TextureUtils.iconClock && textureAtlasSprite != TextureUtils.iconCompass ? Config.isAnimatedTerrain() : true))
+                     ? VideoSettings.current().ofAnimatedFire
+                     : (textureAtlasSprite == TextureUtils.iconPortal ? VideoSettings.current().ofAnimatedPortal : (textureAtlasSprite != TextureUtils.iconClock && textureAtlasSprite != TextureUtils.iconCompass ? VideoSettings.current().ofAnimatedTerrain : true))
                )
          );
    }
-
 
    public static class ValueCallable implements Callable {
       public final TextureAtlasSprite sprite;

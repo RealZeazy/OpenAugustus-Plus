@@ -1,5 +1,6 @@
 package net.minecraft.client.model;
 
+import net.minecraft.client.Minecraft;
 import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,6 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.minecraft.client.renderer.entity.model.anim.ModelUpdater;
 import net.optifine.shaders.SVertexFormat;
@@ -160,14 +160,14 @@ public class ModelRenderer {
          }
 
          int n = 0;
-         RenderGlobal renderGlobal = this.textureLocation == null ? null : Config.getRenderGlobal();
+         RenderGlobal renderGlobal = this.textureLocation == null ? null : Minecraft.getMinecraft().renderGlobal;
          if (this.textureLocation != null && (renderGlobal == null || !renderGlobal.renderOverlayDamaged)) {
             if (renderGlobal != null && renderGlobal.renderOverlayEyes) {
                return;
             }
 
             n = GlStateManager.getBoundTexture();
-            Config.getTextureManager().bindTexture(this.textureLocation);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(this.textureLocation);
          }
 
          if (this.modelUpdater != null) {
@@ -269,14 +269,14 @@ public class ModelRenderer {
          }
 
          int n = 0;
-         RenderGlobal renderGlobal = this.textureLocation == null ? null : Config.getRenderGlobal();
+         RenderGlobal renderGlobal = this.textureLocation == null ? null : Minecraft.getMinecraft().renderGlobal;
          if (this.textureLocation != null && (renderGlobal == null || !renderGlobal.renderOverlayDamaged)) {
             if (renderGlobal != null && renderGlobal.renderOverlayEyes) {
                return;
             }
 
             n = GlStateManager.getBoundTexture();
-            Config.getTextureManager().bindTexture(this.textureLocation);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(this.textureLocation);
          }
 
          if (this.modelUpdater != null) {
@@ -325,7 +325,7 @@ public class ModelRenderer {
       try {
          if (!this.cubeList.isEmpty()) {
             WorldRenderer renderer = tessellator.getWorldRenderer();
-            renderer.begin(GL11.GL_QUADS, Config.isShaderPackLoaded()
+            renderer.begin(GL11.GL_QUADS, Shaders.shaderPackLoaded
                   ? SVertexFormat.defVertexFormatTextured : DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
             for (int i = 0; i < this.cubeList.size(); ++i) {
                ((ModelBox)this.cubeList.get(i)).render(renderer, f);

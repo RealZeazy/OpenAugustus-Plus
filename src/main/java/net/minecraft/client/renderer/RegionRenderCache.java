@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import net.minecraft.client.settings.VideoSettings;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,7 +18,6 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 import net.optifine.BlockPosM;
 import net.minecraft.client.renderer.lighting.DynamicLights;
-import net.optifine.config.Config;
 
 public class RegionRenderCache extends ChunkCache {
    private static final int CACHE_LIMIT = 17;
@@ -38,7 +38,7 @@ public class RegionRenderCache extends ChunkCache {
    private IBlockState[] states;
 
    public RegionRenderCache(World world, int x, int y, int z, int maxX, int maxY, int maxZ, int pad) {
-      this(world, x, y, z, maxX, maxY, maxZ, pad, Config.isDynamicLights());
+      this(world, x, y, z, maxX, maxY, maxZ, pad, VideoSettings.isDynamicLights());
    }
 
    RegionRenderCache(World world, int x, int y, int z, int maxX, int maxY, int maxZ, int pad, boolean dynamic) {

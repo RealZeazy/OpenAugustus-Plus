@@ -10,8 +10,9 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import org.apache.commons.io.Charsets;
 import org.apache.commons.io.IOUtils;
 
@@ -87,13 +88,13 @@ public class Lang {
       String str2 = "en_US";
       String str3 = ".lang";
       list.add(str + str2 + str3);
-      if (!Config.getGameSettings().language.equals(str2)) {
-         list.add(str + Config.getGameSettings().language + str3);
+      if (!VideoSettings.current().language.equals(str2)) {
+         list.add(str + VideoSettings.current().language + str3);
       }
 
       String[] strings = (String[])list.toArray(new String[list.size()]);
-      loadResources(Config.getDefaultResourcePack(), strings, localeProperties);
-      IResourcePack[] resourcePacks = Config.getResourcePacks();
+      loadResources(RenderResources.getDefaultResourcePack(), strings, localeProperties);
+      IResourcePack[] resourcePacks = RenderResources.getResourcePacks();
 
       for (int i = 0; i < resourcePacks.length; i++) {
          loadResources(resourcePacks[i], strings, localeProperties);

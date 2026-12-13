@@ -1,5 +1,8 @@
 package net.minecraft.client.renderer.color;
 
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import net.optifine.BlockPosM;
 
 import net.optifine.config.Matches;
@@ -18,7 +21,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.MatchBlock;
 import net.minecraft.client.renderer.texture.TextureUtils;
@@ -97,7 +99,7 @@ public class CustomColormap implements IColorizer {
    }
 
    public int getColor(int n) {
-      n = Config.limit(n, 0, this.colors.length - 1);
+      n = PackValues.clamp(n, 0, this.colors.length - 1);
       return this.colors[n] & 16777215;
    }
 
@@ -111,7 +113,7 @@ public class CustomColormap implements IColorizer {
 
          String str = this.source + ".png";
          BufferedImage image;
-         try (InputStream input = Config.getResourceStream(new ResourceLocation(str))) {
+         try (InputStream input = RenderResources.getResourceStream(new ResourceLocation(str))) {
             if (input == null) {
                return;
             }
@@ -144,7 +146,7 @@ public class CustomColormap implements IColorizer {
    }
 
    private static void dbg(String str) {
-      Config.dbg("CustomColors: " + str);
+      RenderLog.debug("CustomColors: " + str);
    }
 
    public int getColorRandom() {
@@ -250,7 +252,7 @@ public class CustomColormap implements IColorizer {
       } else {
          Matcher matcher = Pattern.compile("^block([0-9]+).*$").matcher(this.name);
          if (matcher.matches()) {
-            int n = Config.parseInt(matcher.group(1), -1);
+            int n = PackValues.parseInt(matcher.group(1), -1);
             if (n >= 0) {
                return new MatchBlock[]{new MatchBlock(n)};
             }
@@ -308,8 +310,8 @@ public class CustomColormap implements IColorizer {
    }
 
    public int getColor3(int n, int n2) {
-      n = Config.limit(n, 0, this.width - 1);
-      n2 = Config.limit(n2, 0, this.height - 1);
+      n = PackValues.clamp(n, 0, this.width - 1);
+      n2 = PackValues.clamp(n2, 0, this.height - 1);
       return this.colors[n2 * this.width + n] & 16777215;
    }
 
@@ -346,7 +348,7 @@ public class CustomColormap implements IColorizer {
    }
 
    private static void warn(String str) {
-      Config.warn("CustomColors: " + str);
+      RenderLog.warn("CustomColors: " + str);
    }
 
    public void addMatchBlock(int n, int n2) {
@@ -369,7 +371,7 @@ public class CustomColormap implements IColorizer {
          this.matchBlocks = new MatchBlock[0];
       }
 
-      this.matchBlocks = (MatchBlock[])Config.addObjectToArray(this.matchBlocks, matchBlock);
+      this.matchBlocks = (MatchBlock[])PackValues.addObjectToArray(this.matchBlocks, matchBlock);
    }
 
    public int getColor2(IBlockAccess world, BlockPos pos) {
@@ -397,7 +399,7 @@ public class CustomColormap implements IColorizer {
       int biomeID = biomeGenBase.biomeID;
       int n = pos.getY() - this.yOffset;
       if (this.yVariance > 0) {
-         int n5 = (Config.intHash(pos.getX() << 16 + pos.getZ()) & 0xFF) % (this.yVariance * 2 + 1) - this.yVariance;
+         int n5 = (PackValues.intHash(pos.getX() << 16 + pos.getZ()) & 0xFF) % (this.yVariance * 2 + 1) - this.yVariance;
          n += n5;
       }
 
@@ -410,7 +412,7 @@ public class CustomColormap implements IColorizer {
 
    @Override
    public String toString() {
-      return "" + this.basePath + "/" + this.name + ", blocks: " + Config.arrayToString3(this.matchBlocks) + ", source: " + this.source;
+      return "" + this.basePath + "/" + this.name + ", blocks: " + PackValues.arrayToString(this.matchBlocks) + ", source: " + this.source;
    }
 
    private int getColorVanilla(BiomeGenBase biomeGenBase, BlockPos pos) {

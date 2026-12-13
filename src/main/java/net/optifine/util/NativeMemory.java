@@ -1,8 +1,8 @@
 package net.optifine.util;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import net.optifine.config.Config;
 
 public class NativeMemory {
    private static LongSupplier bufferAllocatedSupplier = makeLongSupplier2(
@@ -59,7 +59,7 @@ public class NativeMemory {
       }
 
       for (Throwable t : (Iterable<Throwable>)(list)) {
-         Config.warn("" + t.getClass().getName() + ": " + t.getMessage());
+         RenderLog.warn("" + t.getClass().getName() + ": " + t.getMessage());
       }
 
       return null;
@@ -80,7 +80,7 @@ public class NativeMemory {
             try {
                return (Long)this.method.invoke(this.object);
             } catch (Throwable e) {
-               Config.warn("" + e.getClass().getName() + ": " + e.getMessage());
+               RenderLog.warn("" + e.getClass().getName() + ": " + e.getMessage());
                this.disabled = true;
                return -1L;
             }

@@ -25,7 +25,6 @@ import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -546,7 +545,7 @@ public class RenderUtil implements MC {
       GL11.glEnable(2848);
       GlStateManager.disableDepth();
       GlStateManager.disableTexture2D();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.disableTexture2D();
       }
 
@@ -886,7 +885,7 @@ public class RenderUtil implements MC {
       GlStateManager.depthMask(true);
       GlStateManager.enableCull();
       GlStateManager.enableTexture2D();
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.enableTexture2D();
       }
 

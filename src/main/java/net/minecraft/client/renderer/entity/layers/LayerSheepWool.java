@@ -2,13 +2,13 @@ package net.minecraft.client.renderer.entity.layers;
 
 import net.minecraft.client.model.ModelSheep1;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.entity.RenderSheep;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
 
 public class LayerSheepWool implements LayerRenderer {
    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/sheep/sheep_fur.png");
@@ -41,7 +41,7 @@ public class LayerSheepWool implements LayerRenderer {
             float f8 = ((float)(entitySheep.ticksExisted % 25) + f3) / 25.0F;
             float[] dyeRgb = EntitySheep.getDyeRgb(EnumDyeColor.byMetadata(n2));
             float[] dyeRgb2 = EntitySheep.getDyeRgb(EnumDyeColor.byMetadata(n3));
-            if (Config.isCustomColors()) {
+            if (VideoSettings.current().ofCustomColors) {
                dyeRgb = CustomColors.getSheepColors(EnumDyeColor.byMetadata(n2), dyeRgb);
                dyeRgb2 = CustomColors.getSheepColors(EnumDyeColor.byMetadata(n3), dyeRgb2);
             }
@@ -51,7 +51,7 @@ public class LayerSheepWool implements LayerRenderer {
             );
          } else {
             float[] dyeRgb3 = EntitySheep.getDyeRgb(entitySheep.getFleeceColor());
-            if (Config.isCustomColors()) {
+            if (VideoSettings.current().ofCustomColors) {
                dyeRgb3 = CustomColors.getSheepColors(entitySheep.getFleeceColor(), dyeRgb3);
             }
 

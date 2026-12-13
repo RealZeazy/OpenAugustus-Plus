@@ -4,13 +4,13 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.texture.ITextureObject;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.resources.IResourceManager;
-import net.optifine.config.Config;
+import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.util.ResourceLocation;
 import net.optifine.util.PropertiesOrdered;
 
 public class EmissiveTextures {
@@ -64,7 +64,7 @@ public class EmissiveTextures {
             Object obj = (ITextureObject)map.get(locationEmissive);
             if (obj == null) {
                obj = new SimpleTexture(locationEmissive, true);
-               if (!Config.getTextureManager().loadTexture(locationEmissive, (ITextureObject)obj)) {
+               if (!Minecraft.getMinecraft().getTextureManager().loadTexture(locationEmissive, (ITextureObject)obj)) {
                   return (ITextureObject)map.get(locationEmissive);
                }
             }
@@ -94,14 +94,14 @@ public class EmissiveTextures {
    }
 
    public static void update() {
-      update(Config.getResourceManager());
+      update(Minecraft.getMinecraft().getResourceManager());
    }
 
    static void update(IResourceManager manager) {
       render = false;
       renderEmissive = false;
       hasEmissive = false;
-      suffixEmissive = Config.getGameSettings() != null && Config.isEmissiveTextures() ? readSuffix(manager) : null;
+      suffixEmissive = VideoSettings.current() != null && VideoSettings.current().ofEmissiveTextures ? readSuffix(manager) : null;
       suffixEmissivePng = suffixEmissive == null ? null : suffixEmissive + ".png";
       active = suffixEmissivePng != null;
    }
@@ -116,13 +116,13 @@ public class EmissiveTextures {
       } catch (FileNotFoundException e) {
          return null;
       } catch (IOException | IllegalArgumentException e) {
-         Config.warn("Invalid " + file + ": " + e);
+         RenderLog.warn("Invalid " + file + ": " + e);
          return null;
       }
    }
 
    public static void loadTexture(ResourceLocation location, SimpleTexture simpleTexture) {
-      loadTexture(location, simpleTexture, Config.getResourceManager());
+      loadTexture(location, simpleTexture, Minecraft.getMinecraft().getResourceManager());
    }
 
    static void loadTexture(ResourceLocation location, SimpleTexture simpleTexture, IResourceManager manager) {

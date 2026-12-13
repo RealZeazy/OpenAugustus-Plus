@@ -17,7 +17,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.tileentity.TileEntityEndPortal;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -357,7 +356,7 @@ public class ShadersRender {
          return false;
       } else {
          GlStateManager.disableLighting();
-         Config.getTextureManager().bindTexture(END_PORTAL_TEXTURE);
+         Minecraft.getMinecraft().getTextureManager().bindTexture(END_PORTAL_TEXTURE);
          Tessellator instance = Tessellator.getInstance();
          WorldRenderer worldRenderer = instance.getWorldRenderer();
          worldRenderer.begin(7, DefaultVertexFormats.BLOCK);

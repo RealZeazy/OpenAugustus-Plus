@@ -1,7 +1,6 @@
 package net.minecraft.client.gui;
 
 import com.google.common.base.Predicate;
-import net.minecraft.util.MovingObjectPosition;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import java.awt.image.BufferedImage;
@@ -10,33 +9,35 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Random;
 import javax.imageio.ImageIO;
-import net.augustus.modules.render.AntiStrike;
-import net.augustus.utils.render.ShaderRenderPass;
-import net.augustus.utils.TextFormatUtil;
-import net.augustus.events.listeners.RenderListener;
-import net.augustus.settings.BlurShadowSettings;
-import net.augustus.utils.HolidayDetector;
-import net.augustus.ClientManagers;
-import net.augustus.render.RenderUtil;
-import net.augustus.utils.render.ColorUtil;
-import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.Augustus;
+import net.augustus.ClientManagers;
 import net.augustus.events.RenderPassType;
+import net.augustus.events.listeners.RenderListener;
+import net.augustus.modules.render.AntiStrike;
+import net.augustus.render.RenderUtil;
+import net.augustus.settings.BlurShadowSettings;
 import net.augustus.ui.GuiIngameHook;
-import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.ClientHoliday;
+import net.augustus.utils.HolidayDetector;
+import net.augustus.utils.TextFormatUtil;
+import net.augustus.utils.player.SilentSlotManager;
+import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.render.ShaderRenderPass;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -57,11 +58,10 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.FoodStats;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StringUtils;
 import net.minecraft.world.border.WorldBorder;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
 import org.lwjgl.opengl.GL11;
 
 public class GuiIngame extends Gui {
@@ -167,7 +167,7 @@ public class GuiIngame extends Gui {
       if (this.mc.thePlayer.experienceLevel > 0) {
          this.mc.mcProfiler.startSection("expLevel");
          int n5 = 8453920;
-         if (Config.isCustomColors()) {
+         if (VideoSettings.current().ofCustomColors) {
             n5 = CustomColors.getExpBarTextColor(n5);
          }
 
@@ -401,7 +401,7 @@ public class GuiIngame extends Gui {
       this.mc.entityRenderer.setupOverlayRendering(sr);
       RenderListener.onRender(f, sr, RenderPassType.RENDER2D_PRE);
       GlStateManager.enableBlend();
-      if (!this.disableVignette && Config.isVignetteEnabled()) {
+      if (!this.disableVignette && VideoSettings.isVignetteEnabled()) {
          this.renderVignette(this.mc.thePlayer.getBrightness(f), sr);
       } else {
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
@@ -1128,7 +1128,7 @@ public class GuiIngame extends Gui {
    }
 
    public void renderVignette(float f, ScaledResolution sr) {
-      if (!Config.isVignetteEnabled()) {
+      if (!VideoSettings.isVignetteEnabled()) {
          GlStateManager.enableDepth();
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
       } else {
@@ -1197,8 +1197,6 @@ public class GuiIngame extends Gui {
          GlStateManager.disableBlend();
       }
    }
-
-
 
    public static class FilterPredicate implements Predicate {
       public final GuiIngame guiIngame;

@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelSilverfish;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderSilverfish;
 import net.minecraft.entity.monster.EntitySilverfish;
-import net.optifine.config.Config;
 
 public class ModelAdapterSilverfish extends ModelAdapter {
 
@@ -39,7 +39,7 @@ public class ModelAdapterSilverfish extends ModelAdapter {
          String str2 = "body";
          if (str.startsWith(str2)) {
             ModelRenderer[] silverfishBodyParts = modelSilverfish.silverfishBodyParts;
-            int n = Config.parseInt(str.substring(str2.length()), -1);
+            int n = PackValues.parseInt(str.substring(str2.length()), -1);
             n--;
             return n >= 0 && n < silverfishBodyParts.length ? silverfishBodyParts[n] : null;
          } else {
@@ -48,7 +48,7 @@ public class ModelAdapterSilverfish extends ModelAdapter {
                return null;
             } else {
                ModelRenderer[] silverfishWings = modelSilverfish.silverfishWings;
-               int n2 = Config.parseInt(str.substring(str4.length()), -1);
+               int n2 = PackValues.parseInt(str.substring(str4.length()), -1);
                n2--;
                return n2 >= 0 && n2 < silverfishWings.length ? silverfishWings[n2] : null;
             }

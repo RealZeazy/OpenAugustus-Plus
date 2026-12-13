@@ -1,5 +1,6 @@
 package net.optifine.shaders.gui;
 
+import net.minecraft.client.resources.PackValues;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Properties;
@@ -11,7 +12,6 @@ import net.minecraft.client.renderer.shader.IShaderPack;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.ResUtils;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 
 public class GuiSlotShaders extends GuiSlot {
@@ -33,7 +33,7 @@ public class GuiSlotShaders extends GuiSlot {
                return true;
             } else {
                property = property.trim();
-               if (Config.compareRelease("M5", property) >= 0) {
+               if (PackValues.compareRelease("M5", property) >= 0) {
                   return true;
                } else {
                   String str3 = ("HD_U_" + property).replace('_', ' ');

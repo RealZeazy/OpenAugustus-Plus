@@ -7,14 +7,15 @@ import net.minecraft.client.gui.GuiUtilRenderComponents;
 import net.minecraft.client.gui.inventory.GuiEditSign;
 import net.minecraft.client.model.ModelSign;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -24,8 +25,8 @@ public class TileEntitySignRenderer extends TileEntitySpecialRenderer {
    public ModelSign model = new ModelSign();
 
    public static void updateTextRenderDistance() {
-      Minecraft mc = Config.getMc();
-      double d = (double)Config.limit3(mc.gameSettings.gammaSetting, 1.0F, 120.0F);
+      Minecraft mc = Minecraft.getMinecraft();
+      double d = (double)PackValues.clamp(mc.gameSettings.gammaSetting, 1.0F, 120.0F);
       double d2 = Math.max(1.5 * (double)mc.displayHeight / d, 16.0);
       textRenderDistanceSq = d2 * d2;
    }
@@ -38,11 +39,11 @@ public class TileEntitySignRenderer extends TileEntitySpecialRenderer {
    private static boolean isRenderText(TileEntitySign tileEntitySign) {
       if (Shaders.isShadowPass) {
          return false;
-      } else if (Config.getMc().currentScreen instanceof GuiEditSign) {
+      } else if (Minecraft.getMinecraft().currentScreen instanceof GuiEditSign) {
          return true;
       } else {
-         if (!Config.zoomMode && tileEntitySign.lineBeingEdited < 0) {
-            Entity renderViewEntity = Config.getMc().getRenderViewEntity();
+         if (!VideoSettings.zoomMode && tileEntitySign.lineBeingEdited < 0) {
+            Entity renderViewEntity = Minecraft.getMinecraft().getRenderViewEntity();
             if (tileEntitySign.getDistanceSq(renderViewEntity.posX, renderViewEntity.posY, renderViewEntity.posZ) > textRenderDistanceSq) {
                return false;
             }
@@ -105,7 +106,7 @@ public class TileEntitySignRenderer extends TileEntitySpecialRenderer {
          GL11.glNormal3f(0.0F, 0.0F, -1.0F * f5);
          GlStateManager.depthMask(false);
          int n2 = 0;
-         if (Config.isCustomColors()) {
+         if (VideoSettings.current().ofCustomColors) {
             n2 = CustomColors.getSignTextColor(n2);
          }
 

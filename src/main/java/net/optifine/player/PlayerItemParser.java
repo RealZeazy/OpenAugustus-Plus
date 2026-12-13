@@ -1,5 +1,7 @@
 package net.optifine.player;
 
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.renderer.RenderLog;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -12,7 +14,6 @@ import java.util.Map.Entry;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.minecraft.client.renderer.entity.model.CustomEntityModelParser;
 import net.optifine.util.Json;
 
@@ -55,7 +56,7 @@ public class PlayerItemParser {
 
    public static PlayerItemModel parseItemModel(JsonObject json) {
       String string = Json.getString(json, "type");
-      if (!Config.equals(string, "PlayerItem")) {
+      if (!PackValues.equals(string, "PlayerItem")) {
          throw new JsonParseException("Unknown model type: " + string);
       } else {
          int[] ints = Json.parseIntArray(json.get("textureSize"), 2);
@@ -74,7 +75,7 @@ public class PlayerItemParser {
             if (string2 != null) {
                JsonObject json3 = (JsonObject)map.get(string2);
                if (json3 == null) {
-                  Config.warn("BaseID not found: " + string2);
+                  RenderLog.warn("BaseID not found: " + string2);
                   continue;
                }
 
@@ -90,7 +91,7 @@ public class PlayerItemParser {
                if (!map.containsKey(string3)) {
                   map.put(string3, json2);
                } else {
-                  Config.warn("Duplicate model ID: " + string3);
+                  RenderLog.warn("Duplicate model ID: " + string3);
                }
             }
 
@@ -134,7 +135,7 @@ public class PlayerItemParser {
       } else if (str.equals("cape")) {
          return 6;
       } else {
-         Config.warn("Unknown attachModel: " + str);
+         RenderLog.warn("Unknown attachModel: " + str);
          return 0;
       }
    }
@@ -326,7 +327,7 @@ public class PlayerItemParser {
             ModelRenderer modelRenderer3 = parseModelRenderer((JsonObject)array.get(m), modelBase, ints2, str);
             if (modelRenderer3.getId() != null) {
                if (modelRenderer.getChild(modelRenderer3.getId()) != null) {
-                  Config.warn("Duplicate model ID: " + modelRenderer3.getId());
+                  RenderLog.warn("Duplicate model ID: " + modelRenderer3.getId());
                }
             }
 
@@ -339,8 +340,8 @@ public class PlayerItemParser {
 
    public static PlayerItemRenderer parseItemRenderer(JsonObject json, Dimension dimension) {
       String string = Json.getString(json, "type");
-      if (!Config.equals(string, "ModelBox")) {
-         Config.warn("Unknown model type: " + string);
+      if (!PackValues.equals(string, "ModelBox")) {
+         RenderLog.warn("Unknown model type: " + string);
          return null;
       } else {
          int n = parseAttachModel(Json.getString(json, "attachTo"));

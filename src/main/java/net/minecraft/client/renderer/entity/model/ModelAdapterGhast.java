@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.entity.model;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelGhast;
@@ -7,7 +8,6 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.entity.RenderGhast;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.monster.EntityGhast;
-import net.optifine.config.Config;
 
 public class ModelAdapterGhast extends ModelAdapter {
 
@@ -48,7 +48,7 @@ public class ModelAdapterGhast extends ModelAdapter {
                return null;
             } else {
                ModelRenderer[] tentacles = modelGhast.tentacles;
-               int n = Config.parseInt(str.substring(str2.length()), -1);
+               int n = PackValues.parseInt(str.substring(str2.length()), -1);
                n--;
                return n >= 0 && n < tentacles.length ? tentacles[n] : null;
             }

@@ -1,27 +1,31 @@
 package net.minecraft.client.renderer.texture;
 
+import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.awt.image.ImageObserver;
-import java.awt.Dimension;
-import java.util.HashMap;
-import java.util.Map;
-import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.client.resources.SimpleReloadableResourceManager;
-import java.io.IOException;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 import javax.imageio.ImageIO;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourcePack;
-import net.minecraft.client.settings.GameSettings;
-import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
-import net.optifine.util.PropertiesOrdered;
 import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.resources.SimpleReloadableResourceManager;
+import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.util.ResourceLocation;
+import net.optifine.util.PropertiesOrdered;
 
 public class TextureAnimations {
    private static TextureAnimation[] textureAnimations = null;
@@ -29,7 +33,7 @@ public class TextureAnimations {
    private static int frameCountAnimations = 0;
 
    private static byte[] getCustomTextureData(IResourceManager manager, String str, int n) {
-      GameSettings gameSettings = Config.getGameSettings();
+      GameSettings gameSettings = VideoSettings.current();
 
       try {
          InputStream resourceStream = manager.getResource(new ResourceLocation(str)).getInputStream();
@@ -100,7 +104,7 @@ public class TextureAnimations {
                   animations.add(rule);
                }
             } catch (IOException | RuntimeException e) {
-               Config.warn("Invalid animation " + file + ": " + e);
+               RenderLog.warn("Invalid animation " + file + ": " + e);
             }
          }
       }
@@ -132,9 +136,9 @@ public class TextureAnimations {
    }
 
    public static void updateAnimations() {
-      if (textureAnimations != null && Config.isAnimatedTextures()) {
-         int n = tick(Config.getTextureManager());
-         int frameCount = Config.getMc().entityRenderer.frameCount;
+      if (textureAnimations != null && VideoSettings.current().ofAnimatedTextures) {
+         int n = tick(Minecraft.getMinecraft().getTextureManager());
+         int frameCount = Minecraft.getMinecraft().entityRenderer.frameCount;
          if (frameCount != frameCountAnimations) {
             countAnimationsActive = n;
             frameCountAnimations = frameCount;
@@ -150,10 +154,10 @@ public class TextureAnimations {
 
    private static TextureAnimation makeTextureAnimation(IResourceManager manager, Properties options, ResourceLocation file,
       IResourcePack pack, Map<ResourceLocation, Dimension> dimensions) throws IOException {
-      int x = Config.parseInt(options.getProperty("x"), -1);
-      int y = Config.parseInt(options.getProperty("y"), -1);
-      int width = Config.parseInt(options.getProperty("w"), -1);
-      int height = Config.parseInt(options.getProperty("h"), -1);
+      int x = PackValues.parseInt(options.getProperty("x"), -1);
+      int y = PackValues.parseInt(options.getProperty("y"), -1);
+      int width = PackValues.parseInt(options.getProperty("w"), -1);
+      int height = PackValues.parseInt(options.getProperty("h"), -1);
       if (x < 0 || y < 0 || width <= 0 || height <= 0 || (long)width * height > Integer.MAX_VALUE / 4) {
          throw new IOException("Invalid coordinates or size");
       }
@@ -165,7 +169,7 @@ public class TextureAnimations {
       }
       ResourceLocation target = new ResourceLocation(to);
       IResourcePack winner = manager instanceof SimpleReloadableResourceManager
-         ? ((SimpleReloadableResourceManager)manager).getDefiningPack(target) : Config.getDefiningResourcePack(target);
+         ? ((SimpleReloadableResourceManager)manager).getDefiningPack(target) : RenderResources.getDefiningResourcePack(target);
       if (winner != pack) {
          return null;
       }
@@ -225,7 +229,7 @@ public class TextureAnimations {
    }
 
    public static void update() {
-      reload(Config.getResourceManager());
+      reload(Minecraft.getMinecraft().getResourceManager());
       updateAnimations();
    }
 

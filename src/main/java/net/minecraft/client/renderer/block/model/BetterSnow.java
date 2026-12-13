@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockDoublePlant;
@@ -23,7 +24,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.config.Config;
 
 public class BetterSnow {
    private static IBakedModel modelSnowLayer = null;
@@ -33,7 +33,7 @@ public class BetterSnow {
    }
 
    public static void update() {
-      modelSnowLayer = Config.getMc().getBlockRendererDispatcher().getBlockModelShapes().getModelForState(Blocks.snow_layer.getDefaultState());
+      modelSnowLayer = Minecraft.getMinecraft().getBlockRendererDispatcher().getBlockModelShapes().getModelForState(Blocks.snow_layer.getDefaultState());
    }
 
    private static boolean checkBlock(Block block, IBlockState state) {

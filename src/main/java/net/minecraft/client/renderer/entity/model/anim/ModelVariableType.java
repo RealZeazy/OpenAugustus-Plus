@@ -1,7 +1,7 @@
 package net.minecraft.client.renderer.entity.model.anim;
 
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.model.ModelRenderer;
-import net.optifine.config.Config;
 
 public enum ModelVariableType {
    POS_X("tx"),
@@ -69,7 +69,7 @@ public static ModelVariableType parse(String str) {
             modelRenderer.scaleZ = f;
             return;
          default:
-            Config.warn("SetFloat not supported for: " + this);
+            RenderLog.warn("SetFloat not supported for: " + this);
       }
    }
 
@@ -104,7 +104,7 @@ public static ModelVariableType parse(String str) {
          case 12:
             return modelRenderer.scaleZ;
          default:
-            Config.warn("GetFloat not supported for: " + this);
+            RenderLog.warn("GetFloat not supported for: " + this);
             return 0.0F;
       }
    }

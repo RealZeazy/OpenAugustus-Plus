@@ -1,6 +1,7 @@
 package net.optifine;
 
-import net.optifine.config.Config;
+import net.minecraft.client.renderer.RenderLog;
+
 
 public class GlErrors {
    private static boolean frameStarted = false;
@@ -38,7 +39,7 @@ public class GlErrors {
 
       if (System.currentTimeMillis() > timeCheckStartMs + 3000L) {
          if (countErrorsSuppressed > 0) {
-            Config.error("Suppressed " + countErrors + " OpenGL errors");
+            RenderLog.error("Suppressed " + countErrors + " OpenGL errors");
          }
 
          suppressionEnabled = countErrors > 10;

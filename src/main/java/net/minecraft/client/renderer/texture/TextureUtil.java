@@ -10,8 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -139,7 +139,7 @@ public class TextureUtil {
          GL11.glTexParameteri(3553, 10241, flag2 ? 9987 : 9729);
          GL11.glTexParameteri(3553, 10240, 9729);
       } else {
-         int filter = flag2 ? (Config.getGameSettings() == null ? GL11.GL_NEAREST_MIPMAP_LINEAR : Config.getMipmapType()) : GL11.GL_NEAREST;
+         int filter = flag2 ? (VideoSettings.current() == null ? GL11.GL_NEAREST_MIPMAP_LINEAR : VideoSettings.getMipmapType()) : GL11.GL_NEAREST;
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
          GL11.glTexParameteri(3553, 10240, 9728);
       }

@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 
 public class PlayerItemModel {
    private Dimension textureSize = null;
@@ -70,7 +69,7 @@ public class PlayerItemModel {
    }
 
    public void render(ModelBiped modelBiped, AbstractClientPlayer clientPlayer, float f, float f2) {
-      TextureManager textureManager = Config.getTextureManager();
+      TextureManager textureManager = Minecraft.getMinecraft().getTextureManager();
       if (this.usePlayerTexture) {
          textureManager.bindTexture(clientPlayer.getLocationSkin());
       } else if (this.textureLocation != null) {

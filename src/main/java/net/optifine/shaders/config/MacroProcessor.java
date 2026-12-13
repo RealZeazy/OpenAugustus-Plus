@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
-import net.optifine.config.Config;
+import net.minecraft.client.resources.PackFiles;
 import net.optifine.shaders.Shaders;
 
 public class MacroProcessor {
@@ -85,7 +85,7 @@ public class MacroProcessor {
    }
 
    public static InputStream process(InputStream in, String str) throws IOException {
-      String str2 = Config.readInputStream(in, "ASCII");
+      String str2 = PackFiles.readText(in);
       String macroHeader = getMacroHeader(str2);
       if (!macroHeader.isEmpty()) {
          str2 = macroHeader + str2;

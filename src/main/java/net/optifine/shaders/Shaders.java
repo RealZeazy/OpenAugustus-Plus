@@ -38,16 +38,18 @@ import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.block.model.CustomBlockLayers;
 import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.shader.BuiltinShaderPack;
 import net.minecraft.client.renderer.shader.IShaderPack;
+import net.minecraft.client.renderer.shader.ProgramUniforms;
 import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
 import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
-import net.minecraft.client.renderer.shader.ProgramUniforms;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.InternalFormat;
 import net.minecraft.client.renderer.texture.PixelFormat;
@@ -56,8 +58,11 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.texture.TextureType;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.resources.PackFiles;
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.resources.data.TextureMetadataSection;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.Item;
@@ -73,7 +78,6 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.optifine.GlErrors;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.expr.IExpressionBool;
 import net.optifine.render.GlAlphaState;
@@ -104,10 +108,10 @@ import org.lwjgl.opengl.ARBGeometryShader4;
 import org.lwjgl.opengl.ARBShaderObjects;
 import org.lwjgl.opengl.ARBVertexShader;
 import org.lwjgl.opengl.EXTFramebufferObject;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.util.glu.GLU;
 import org.lwjgl.util.vector.Vector4f;
@@ -591,7 +595,7 @@ public class Shaders {
 
    private static ICustomTexture loadCustomTextureRaw(int n, String str) {
       ConnectedParser connectedParser = new ConnectedParser("Shaders");
-      String[] strings = Config.tokenize(str, " ");
+      String[] strings = PackValues.tokenize(str, " ");
       ArrayDeque arrayDeque = new ArrayDeque<>(Arrays.asList(strings));
       String str2 = (String)arrayDeque.poll();
       TextureType textureType = (TextureType)connectedParser.parseEnum((String)arrayDeque.poll(), TextureType.values(), "texture type");
@@ -797,7 +801,7 @@ public class Shaders {
       ShaderOption[] shaderOptions = (ShaderOption[])shaderPackOptions.clone();
       if (shaderPackGuiScreens == null) {
          if (shaderPackProfiles != null) {
-            shaderOptions = (ShaderOption[])Config.addObjectToArray(shaderOptions, new ShaderOptionProfile(shaderPackProfiles, shaderOptions), 0);
+            shaderOptions = (ShaderOption[])PackValues.addObjectToArray(shaderOptions, new ShaderOptionProfile(shaderPackProfiles, shaderOptions), 0);
          }
 
          return getVisibleOptions(shaderOptions);
@@ -1124,9 +1128,9 @@ public class Shaders {
       try {
          File file = new File(shaderPacksDir, "debug/" + str);
          file.getParentFile().mkdirs();
-         Config.writeFile(file, str2);
+         PackFiles.writeFile(file, str2);
       } catch (IOException e) {
-         Config.warn("Error saving: " + str);
+         RenderLog.warn("Error saving: " + str);
          e.printStackTrace();
       }
    }
@@ -1239,7 +1243,7 @@ public class Shaders {
 
       if (shaderPackDimensions.size() > 0) {
          Integer[] nums = (Integer[])shaderPackDimensions.toArray(new Integer[shaderPackDimensions.size()]);
-         Config.dbg("[Shaders] Worlds: " + Config.arrayToString3(nums));
+         RenderLog.debug("[Shaders] Worlds: " + PackValues.arrayToString(nums));
       }
    }
 
@@ -1390,7 +1394,7 @@ public class Shaders {
             SMCLog.warning("Raw texture not found: " + str2);
             return null;
          } else {
-            byte[] bytes = Config.readAll(resourceAsStream);
+            byte[] bytes = PackFiles.readAll(resourceAsStream);
             IOUtils.closeQuietly(resourceAsStream);
             ByteBuffer buf = GLAllocation.createDirectByteBuffer(bytes.length);
             buf.put(bytes);
@@ -2308,8 +2312,8 @@ public class Shaders {
          String str2 = "en_US";
          String str3 = ".lang";
          list.add(str + str2 + str3);
-         if (!Config.getGameSettings().language.equals(str2)) {
-            list.add(str + Config.getGameSettings().language + str3);
+         if (!VideoSettings.current().language.equals(str2)) {
+            list.add(str + VideoSettings.current().language + str3);
          }
 
          try {
@@ -2406,10 +2410,10 @@ public class Shaders {
    public static int checkGLError(String str) {
       int n = GlStateManager.glGetError();
       if (n != 0 && GlErrors.isEnabled(n)) {
-         String glErrorString = Config.getGlErrorString(n);
+         String glErrorString = RenderDevice.getGlErrorString(n);
          String glErrorDetails = getGlErrorDetails(n, str);
          SMCLog.severe(String.format("OpenGL error: %s (%s)%s, at: %s", n, glErrorString, glErrorDetails, str));
-         if (Config.isShowGlErrors() && TimedEvent.isActive("ShowGlErrorShaders", 10000L)) {
+         if (VideoSettings.current().ofShowGlErrors && TimedEvent.isActive("ShowGlErrorShaders", 10000L)) {
             printChat(I18n.format("of.message.openglError", new Object[]{n, glErrorString}));
          }
       }
@@ -2448,25 +2452,25 @@ public class Shaders {
 
       switch (Shaders.ProgramStageSwitchMap.SWITCH_MAP_ENUM_SHADER_OPTION[enumShaderOption.ordinal()]) {
          case 1:
-            configAntialiasingLevel = Config.parseInt(str, 0);
+            configAntialiasingLevel = PackValues.parseInt(str, 0);
             break;
          case 2:
-            configNormalMap = Config.parseBoolean2(str, true);
+            configNormalMap = PackValues.parseOptionalBoolean(str, true);
             break;
          case 3:
-            configSpecularMap = Config.parseBoolean2(str, true);
+            configSpecularMap = PackValues.parseOptionalBoolean(str, true);
             break;
          case 4:
-            configRenderResMul = Config.parseFloat(str, 1.0F);
+            configRenderResMul = PackValues.parseFloat(str, 1.0F);
             break;
          case 5:
-            configShadowResMul = Config.parseFloat(str, 1.0F);
+            configShadowResMul = PackValues.parseFloat(str, 1.0F);
             break;
          case 6:
-            configHandDepthMul = Config.parseFloat(str, 0.125F);
+            configHandDepthMul = PackValues.parseFloat(str, 0.125F);
             break;
          case 7:
-            configCloudShadow = Config.parseBoolean2(str, true);
+            configCloudShadow = PackValues.parseOptionalBoolean(str, true);
             break;
          case 8:
             configOldHandLight.setPropertyValue(str);
@@ -2478,28 +2482,28 @@ public class Shaders {
             currentShaderName = str;
             break;
          case 11:
-            configTweakBlockDamage = Config.parseBoolean2(str, true);
+            configTweakBlockDamage = PackValues.parseOptionalBoolean(str, true);
             break;
          case 12:
-            configShadowClipFrustrum = Config.parseBoolean2(str, true);
+            configShadowClipFrustrum = PackValues.parseOptionalBoolean(str, true);
             break;
          case 13:
-            configTexMinFilB = Config.parseInt(str, 0);
+            configTexMinFilB = PackValues.parseInt(str, 0);
             break;
          case 14:
-            configTexMinFilN = Config.parseInt(str, 0);
+            configTexMinFilN = PackValues.parseInt(str, 0);
             break;
          case 15:
-            configTexMinFilS = Config.parseInt(str, 0);
+            configTexMinFilS = PackValues.parseInt(str, 0);
             break;
          case 16:
-            configTexMagFilB = Config.parseInt(str, 0);
+            configTexMagFilB = PackValues.parseInt(str, 0);
             break;
          case 17:
-            configTexMagFilB = Config.parseInt(str, 0);
+            configTexMagFilB = PackValues.parseInt(str, 0);
             break;
          case 18:
-            configTexMagFilB = Config.parseInt(str, 0);
+            configTexMagFilB = PackValues.parseInt(str, 0);
             break;
          default:
             throw new IllegalArgumentException("Unknown option: " + enumShaderOption);
@@ -2982,7 +2986,7 @@ public class Shaders {
       try {
          saveOptionProperties(shaderPack2, propertiesOrdered);
       } catch (IOException e) {
-         Config.warn("[Shaders] Error saving configuration for " + shaderPack.getName());
+         RenderLog.warn("[Shaders] Error saving configuration for " + shaderPack.getName());
          e.printStackTrace();
       }
    }
@@ -3065,7 +3069,7 @@ public class Shaders {
             ShaderPackParser.parseRenderScales(propertiesOrdered);
             ShaderPackParser.parseBuffersFlip(propertiesOrdered);
          } catch (IOException e) {
-            Config.warn("[Shaders] Error reading: " + str);
+            RenderLog.warn("[Shaders] Error reading: " + str);
          }
       }
    }
@@ -3339,7 +3343,7 @@ public class Shaders {
       Boolean[] buffersFlip = program.getBuffersFlip();
 
       for (int i = 0; i < usedColorBuffers; i++) {
-         if (Config.isTrue(buffersFlip[i])) {
+         if (PackValues.isTrue(buffersFlip[i])) {
             dfbColorTexturesFlip.flip(i);
             flag = true;
          }
@@ -3405,7 +3409,7 @@ public class Shaders {
                      ShaderLine shaderLine = ShaderParser.parseLine(str2);
                      if (shaderLine != null) {
                         if (shaderLine.isExtension("GL_ARB_geometry_shader4")) {
-                           String str3 = Config.normalize(shaderLine.getValue());
+                           String str3 = PackValues.normalize(shaderLine.getValue());
                            if (str3.equals("enable") || str3.equals("require") || str3.equals("warn")) {
                               progArbGeometryShader4 = true;
                            }
@@ -3454,7 +3458,7 @@ public class Shaders {
          try {
             init();
          } catch (IllegalStateException e) {
-            if (Config.normalize(e.getMessage()).equals("Function is not supported")) {
+            if (PackValues.normalize(e.getMessage()).equals("Function is not supported")) {
                printChatAndLogError("[Shaders] Error: " + e.getMessage());
                e.printStackTrace();
                setShaderPack("OFF");
@@ -3519,12 +3523,12 @@ public class Shaders {
          if (mc.thePlayer != null) {
             nightVision = 0.0F;
             if (mc.thePlayer.isPotionActive(Potion.nightVision)) {
-               nightVision = Config.getMc().entityRenderer.getNightVisionBrightness(mc.thePlayer, f);
+               nightVision = Minecraft.getMinecraft().entityRenderer.getNightVisionBrightness(mc.thePlayer, f);
             }
 
             blindness = 0.0F;
             if (mc.thePlayer.isPotionActive(Potion.blindness) && !((Module)ClientManagers.moduleManager.antiBlind).isToggled()) {
-               blindness = Config.limit3((float)mc.thePlayer.getActivePotionEffect(Potion.blindness).getDuration() / 20.0F, 0.0F, 1.0F);
+               blindness = PackValues.clamp((float)mc.thePlayer.getActivePotionEffect(Potion.blindness).getDuration() / 20.0F, 0.0F, 1.0F);
             }
          }
 
@@ -3802,14 +3806,14 @@ public class Shaders {
             if (property != null) {
                shaderOption.resetValue();
                if (!shaderOption.setValue(property)) {
-                  Config.warn("[Shaders] Invalid value, option: " + shaderOption.getName() + ", value: " + property);
+                  RenderLog.warn("[Shaders] Invalid value, option: " + shaderOption.getName() + ", value: " + property);
                }
             }
          }
 
          return shaderOptions;
       } catch (IOException e) {
-         Config.warn("[Shaders] Error reading configuration for " + shaderPack.getName());
+         RenderLog.warn("[Shaders] Error reading configuration for " + shaderPack.getName());
          e.printStackTrace();
          return null;
       }
@@ -4151,17 +4155,17 @@ public class Shaders {
       }
 
       boolean flag2 = false;
-      if (Config.isAntialiasing()) {
-         SMCLog.info("Shaders can not be loaded, Antialiasing is enabled: " + Config.getAntialiasingLevel() + "x");
+      if (RenderDevice.isAntialiasing()) {
+         SMCLog.info("Shaders can not be loaded, Antialiasing is enabled: " + RenderDevice.getAntialiasingLevel() + "x");
          flag2 = true;
       }
 
-      if (Config.isAnisotropicFiltering()) {
-         SMCLog.info("Shaders can not be loaded, Anisotropic Filtering is enabled: " + Config.getAnisotropicFilterLevel() + "x");
+      if (VideoSettings.isAnisotropicFiltering()) {
+         SMCLog.info("Shaders can not be loaded, Anisotropic Filtering is enabled: " + VideoSettings.current().ofAfLevel + "x");
          flag2 = true;
       }
 
-      if (Config.isFastRender()) {
+      if (VideoSettings.current().ofFastRender) {
          SMCLog.info("Shaders can not be loaded, Fast Render is enabled.");
          flag2 = true;
       }
@@ -4198,7 +4202,6 @@ public class Shaders {
          CustomBlockLayers.update();
       }
 
-
       if ((flag3 || flag4) && mc.getResourceManager() != null) {
          mc.scheduleResourcesRefresh();
       }
@@ -4218,7 +4221,7 @@ public class Shaders {
       }
 
       configAntialiasingLevel = configAntialiasingLevel / 2 * 2;
-      configAntialiasingLevel = Config.limit(configAntialiasingLevel, 0, 4);
+      configAntialiasingLevel = PackValues.clamp(configAntialiasingLevel, 0, 4);
    }
 
    private static void drawCompositeQuad() {
@@ -4379,7 +4382,7 @@ public class Shaders {
                            sunPathRotation = shaderLine.getValueFloat();
                            SMCLog.info("Sun path rotation: " + sunPathRotation);
                         } else if (shaderLine.isConstFloat("ambientOcclusionLevel")) {
-                           aoLevel = Config.limit3(shaderLine.getValueFloat(), 0.0F, 1.0F);
+                           aoLevel = PackValues.clamp(shaderLine.getValueFloat(), 0.0F, 1.0F);
                            SMCLog.info("AO Level: " + aoLevel);
                         } else if (shaderLine.isConstInt("superSamplingLevel")) {
                            int valueInt = shaderLine.getValueInt();
@@ -4672,8 +4675,6 @@ public class Shaders {
          checkGLError("Shaders.init");
       }
    }
-
-
 
    public static class ProgramStageSwitchMap {
       public static final int[] SWITCH_MAP_ENUM_SHADER_OPTION;

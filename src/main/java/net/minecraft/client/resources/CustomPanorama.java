@@ -1,12 +1,12 @@
 package net.minecraft.client.resources;
 
+import net.minecraft.client.renderer.RenderLog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 import java.util.Random;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.resources.PackIndex;
-import net.optifine.config.Config;
 import net.optifine.util.PropertiesOrdered;
 
 public class CustomPanorama {
@@ -20,7 +20,7 @@ public class CustomPanorama {
       folders.put(-1, "textures/gui/title/background");
       for (String path : index.find(prefix, suffix)) {
          int end = path.length() - suffix.length();
-         int id = Config.parseInt(path.substring(prefix.length(), end), -1);
+         int id = PackValues.parseInt(path.substring(prefix.length(), end), -1);
          if (id >= 0) {
             folders.put(id, path.substring(0, end));
          }
@@ -40,7 +40,7 @@ public class CustomPanorama {
          if (properties == null) {
             ints[i] = 1;
          } else {
-            ints[i] = Config.parseInt(properties.getProperty("weight", (String)null), 1);
+            ints[i] = PackValues.parseInt(properties.getProperty("weight", (String)null), 1);
          }
       }
 
@@ -97,16 +97,16 @@ public class CustomPanorama {
          if (i == 0) {
             str = "optifine/gui";
          } else {
-            Config.dbg("CustomPanorama: " + str);
+            RenderLog.debug("CustomPanorama: " + str);
          }
 
          ResourceLocation location = new ResourceLocation(str + "/background.properties");
 
-         try (InputStream resourceStream = Config.getResourceStream(location)) {
+         try (InputStream resourceStream = RenderResources.getResourceStream(location)) {
             if (resourceStream != null) {
                PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
                propertiesOrdered.load(resourceStream);
-               Config.dbg("CustomPanorama: " + location.getResourcePath());
+               RenderLog.debug("CustomPanorama: " + location.getResourcePath());
                propertiesArr[i] = propertiesOrdered;
             }
          } catch (IOException e) {

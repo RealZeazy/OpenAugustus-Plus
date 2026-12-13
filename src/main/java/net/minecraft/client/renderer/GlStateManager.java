@@ -6,7 +6,6 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import net.optifine.render.GlAlphaState;
 import net.minecraft.client.renderer.texture.SmartAnimations;
-import net.optifine.config.Config;
 import net.optifine.render.GlBlendState;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.LockCounter;
@@ -242,7 +241,7 @@ public class GlStateManager {
       if (n != fogState.mode) {
          fogState.mode = n;
          GL11.glFogi(2917, n);
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.setFogMode(n);
          }
       }
@@ -337,13 +336,13 @@ public class GlStateManager {
    }
 
    public static void checkBoundTexture() {
-      if (Config.isMinecraftThread()) {
+      if (RenderDevice.isMinecraftThread()) {
          int n = GL11.glGetInteger(34016);
          int n2 = GL11.glGetInteger(32873);
          int activeTextureUnit2 = getActiveTextureUnit();
          int boundTexture = getBoundTexture();
          if (boundTexture > 0 && (n != activeTextureUnit2 || n2 != boundTexture)) {
-            Config.dbg("checkTexture: act: " + activeTextureUnit2 + ", glAct: " + n + ", tex: " + boundTexture + ", glTex: " + n2);
+            RenderLog.debug("checkTexture: act: " + activeTextureUnit2 + ", glAct: " + n + ", tex: " + boundTexture + ", glTex: " + n2);
          }
       }
    }
@@ -530,7 +529,7 @@ public class GlStateManager {
 
    public static void callList(int n) {
       GL11.glCallList(n);
-      if (Config.isShaderPackLoaded() && !creatingDisplayList) {
+      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
          int countInstances = Shaders.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {
@@ -581,7 +580,7 @@ public class GlStateManager {
 
    public static void callLists(IntBuffer intBuffer) {
       GL11.glCallLists(intBuffer);
-      if (Config.isShaderPackLoaded() && !creatingDisplayList) {
+      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
          int countInstances = Shaders.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {
@@ -633,7 +632,7 @@ public class GlStateManager {
       if (f != fogState.density) {
          fogState.density = f;
          GL11.glFogf(2914, f);
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.setFogDensity(f);
          }
       }
@@ -741,7 +740,7 @@ public class GlStateManager {
 
    public static void glDrawArrays(int n, int n2, int n3) {
       GL11.glDrawArrays(n, n2, n3);
-      if (Config.isShaderPackLoaded() && !creatingDisplayList) {
+      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
          int countInstances = Shaders.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {
@@ -817,7 +816,7 @@ public class GlStateManager {
          blendState.dstFactor = n2;
          blendState.srcFactorAlpha = n;
          blendState.dstFactorAlpha = n2;
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.uniform_blendFunc.setValue(n, n2, n, n2);
          }
 
@@ -865,7 +864,7 @@ public class GlStateManager {
          blendState.dstFactor = n2;
          blendState.srcFactorAlpha = n3;
          blendState.dstFactorAlpha = n4;
-         if (Config.isShaderPackLoaded()) {
+         if (Shaders.shaderPackLoaded) {
             Shaders.uniform_blendFunc.setValue(n, n2, n3, n4);
          }
 
@@ -889,7 +888,7 @@ public class GlStateManager {
 
    public static void glMultiDrawArrays(int n, IntBuffer intBuffer, IntBuffer intBuffer2) {
       GL14.glMultiDrawArrays(n, intBuffer, intBuffer2);
-      if (Config.isShaderPackLoaded() && !creatingDisplayList) {
+      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
          int countInstances = Shaders.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {

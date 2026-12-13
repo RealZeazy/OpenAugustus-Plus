@@ -1,5 +1,9 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.Minecraft;
 import net.minecraft.block.BlockPlanks;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +17,6 @@ import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 
 public class SmartLeaves {
    private static final String[] WOODS = {"acacia", "birch", "dark_oak", "jungle", "oak", "spruce"};
@@ -23,7 +26,7 @@ public class SmartLeaves {
       if (bakedModel == null) {
          return null;
       } else if (bakedModel.getGeneralQuads().size() > 0) {
-         Config.warn("SmartLeaves: Model is not cube, general quads: " + bakedModel.getGeneralQuads().size() + ", model: " + bakedModel);
+         RenderLog.warn("SmartLeaves: Model is not cube, general quads: " + bakedModel.getGeneralQuads().size() + ", model: " + bakedModel);
          return bakedModel;
       } else {
          EnumFacing[] values = EnumFacing.VALUES;
@@ -32,7 +35,7 @@ public class SmartLeaves {
             EnumFacing facing = values[i];
             List faceQuads = bakedModel.getFaceQuads(facing);
             if (faceQuads.size() != 1) {
-               Config.warn("SmartLeaves: Model is not cube, side: " + facing + ", quads: " + faceQuads.size() + ", model: " + bakedModel);
+               RenderLog.warn("SmartLeaves: Model is not cube, side: " + facing + ", quads: " + faceQuads.size() + ", model: " + bakedModel);
                return bakedModel;
             }
          }
@@ -85,7 +88,7 @@ public class SmartLeaves {
    }
 
    public static IBakedModel getLeavesModel(IBakedModel bakedModel, IBlockState state) {
-      if (!Config.isTreesSmart()) {
+      if (!VideoSettings.isTreesSmart()) {
          return bakedModel;
       }
       IBakedModel model = doubleSided.get(bakedModel.getGeneralQuads());
@@ -93,14 +96,14 @@ public class SmartLeaves {
    }
 
    public static IBakedModel getModelCull(String str, List list) {
-      ModelManager modelManager = Config.getModelManager();
+      ModelManager modelManager = Minecraft.getMinecraft().getRenderItem().modelManager;
       if (modelManager == null) {
          return null;
       } else {
-         if (Config.getDefiningResourcePack(new ResourceLocation("blockstates/" + str + "_leaves.json")) != Config.getDefaultResourcePack()) {
+         if (RenderResources.getDefiningResourcePack(new ResourceLocation("blockstates/" + str + "_leaves.json")) != RenderResources.getDefaultResourcePack()) {
             return null;
          } else {
-            if (Config.getDefiningResourcePack(new ResourceLocation("models/block/" + str + "_leaves.json")) != Config.getDefaultResourcePack()) {
+            if (RenderResources.getDefiningResourcePack(new ResourceLocation("models/block/" + str + "_leaves.json")) != RenderResources.getDefaultResourcePack()) {
                return null;
             } else {
                IBakedModel model = modelManager.getModel(new ModelResourceLocation(str + "_leaves", "normal"));

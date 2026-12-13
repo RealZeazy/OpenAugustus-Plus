@@ -18,7 +18,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
@@ -86,7 +85,7 @@ public class RenderEntityItem extends Render {
             this.itemRenderer.renderItem(entityItem3, itemModel, true, false, false);
             if (ClientManagers.moduleManager.itemESP.isToggled() && ClientManagers.moduleManager.itemESP.mode.getSelectedValue().equals("Box") && entityItem.getEntityItem() != null) {
                if (ItemESP.isItemWhitelisted(entityItem.getEntityItem().getItem())) {
-                  if (Config.isShaderPackLoaded() && EntityRenderer.shaderProgramSwitchEnabled) {
+                  if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
                      Shaders.useProgram(Shaders.ProgramNone);
                   }
 
@@ -106,7 +105,7 @@ public class RenderEntityItem extends Render {
                   RenderUtil.setGlColorRgba(1, 1, 1, 1);
                   GL11.glPopMatrix();
                   GlStateManager.popMatrix();
-                  if (Config.isShaderPackLoaded() && EntityRenderer.shaderProgramSwitchEnabled) {
+                  if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
                      Shaders.useProgram(Shaders.activeProgram);
                   }
                }
@@ -127,7 +126,7 @@ public class RenderEntityItem extends Render {
 
       if (!itemModel.isGui3d() && ClientManagers.moduleManager.itemESP.isToggled() && ClientManagers.moduleManager.itemESP.mode.getSelectedValue().equals("Box") && entityItem.getEntityItem() != null) {
          if (ItemESP.isItemWhitelisted(entityItem.getEntityItem().getItem())) {
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                Shaders.useProgram(Shaders.ProgramNone);
             }
 
@@ -149,7 +148,7 @@ public class RenderEntityItem extends Render {
             RenderUtil.setGlColorRgba(1, 1, 1, 1);
             GL11.glPopMatrix();
             GlStateManager.popMatrix();
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                Shaders.useProgram(Shaders.activeProgram);
             }
          }

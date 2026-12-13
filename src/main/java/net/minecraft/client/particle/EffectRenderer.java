@@ -1,11 +1,11 @@
 package net.minecraft.client.particle;
 
-import java.util.concurrent.Callable;
 import com.google.common.collect.Maps;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.Callable;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.entity.Entity;
@@ -26,7 +27,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.optifine.config.Config;
 
 public class EffectRenderer {
    private static final ResourceLocation particleTextures = new ResourceLocation("textures/particle/particles.png");
@@ -381,7 +381,7 @@ public class EffectRenderer {
    }
 
    public void addEffect(EntityFX entityFX) {
-      if (entityFX != null && (!(entityFX instanceof EntityFirework.SparkFX) || Config.isFireworkParticles())) {
+      if (entityFX != null && (!(entityFX instanceof EntityFirework.SparkFX) || VideoSettings.current().ofFireworkParticles)) {
          int fxLayer = entityFX.getFXLayer();
          int n = entityFX.getAlpha() != 1.0F ? 0 : 1;
          if (this.fxLayers[fxLayer][n].size() >= 4000) {
@@ -395,7 +395,6 @@ public class EffectRenderer {
    public void registerParticle(int n, IParticleFactory particleFactory) {
       this.particleTypes.put(n, particleFactory);
    }
-
 
    public static class ValueCallable implements Callable {
       public final EntityFX particle;

@@ -1,6 +1,5 @@
 package net.minecraft.client.renderer.texture;
 
-import net.minecraft.client.resources.IResourceManagerReloadListener;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -17,28 +16,30 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.entity.layers.LayerMooshroomMushroom;
-import net.minecraft.client.resources.IReloadableResourceManager;
-import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.util.MathHelper;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.block.model.BetterGrass;
 import net.minecraft.client.renderer.block.model.BetterSnow;
 import net.minecraft.client.renderer.block.model.CustomBlockLayers;
+import net.minecraft.client.renderer.block.model.NaturalTextures;
+import net.minecraft.client.renderer.block.model.SmartLeaves;
 import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.color.CustomSky;
+import net.minecraft.client.renderer.entity.layers.LayerMooshroomMushroom;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.minecraft.client.resources.CustomGuis;
 import net.minecraft.client.resources.CustomLoadingScreens;
 import net.minecraft.client.resources.CustomPanorama;
-import net.minecraft.client.renderer.color.CustomSky;
+import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.IResourceManagerReloadListener;
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
 import net.optifine.Lang;
-import net.minecraft.client.renderer.block.model.NaturalTextures;
-import net.minecraft.client.renderer.block.model.SmartLeaves;
-import net.optifine.config.Config;
-import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
 
 public class TextureUtils {
    public static final String texGrassTop = null;
@@ -140,12 +141,12 @@ public class TextureUtils {
    }
 
    public static ITextureObject getTexture(ResourceLocation location) {
-      return Config.getTextureManager().getOrLoadTexture(location);
+      return Minecraft.getMinecraft().getTextureManager().getOrLoadTexture(location);
    }
 
    public static void resourcesReloaded(IResourceManager resourceManager) {
       if (getTextureMapBlocks() != null) {
-         Config.dbg("*** Reloading custom textures ***");
+         RenderLog.debug("*** Reloading custom textures ***");
          CustomSky.reset();
          TextureAnimations.reset();
          update();
@@ -159,14 +160,14 @@ public class TextureUtils {
          CustomEntityModels.update();
          Shaders.resourcesReloaded();
          Lang.resourcesReloaded();
-         Config.updateTexturePackClouds();
+         VideoSettings.updateTexturePackClouds();
          SmartLeaves.updateLeavesModels();
          CustomPanorama.update();
          CustomGuis.update();
          LayerMooshroomMushroom.update();
          CustomLoadingScreens.update();
          CustomBlockLayers.update();
-         Config.getTextureManager().tick();
+         Minecraft.getMinecraft().getTextureManager().tick();
       }
    }
 
@@ -230,10 +231,10 @@ public class TextureUtils {
 
          try {
             ImageIO.write(image, "png", file3);
-            Config.dbg("Exported: " + file3);
+            RenderLog.debug("Exported: " + file3);
          } catch (Exception e) {
-            Config.warn("Error writing: " + file3);
-            Config.warn("" + e.getClass().getName() + ": " + e.getMessage());
+            RenderLog.warn("Error writing: " + file3);
+            RenderLog.warn("" + e.getClass().getName() + ": " + e.getMessage());
          }
       }
    }
@@ -251,7 +252,7 @@ public class TextureUtils {
    }
 
    public static void registerResourceListener() {
-      IResourceManager resourceManager = Config.getResourceManager();
+      IResourceManager resourceManager = Minecraft.getMinecraft().getResourceManager();
       if (resourceManager instanceof IReloadableResourceManager) {
          ((IReloadableResourceManager)resourceManager).registerReloadListener(new TextureUtils.DefaultResourceManagerReloadListener());
       }
@@ -336,9 +337,9 @@ public class TextureUtils {
       for (int i = 0; i < frameTextureData.length; i++) {
          int[] ints = frameTextureData[i];
          if (ints == null) {
-            Config.dbg("" + i + ": " + ints);
+            RenderLog.debug("" + i + ": " + ints);
          } else {
-            Config.dbg("" + i + ": " + ints.length);
+            RenderLog.debug("" + i + ": " + ints.length);
          }
       }
    }
@@ -346,7 +347,7 @@ public class TextureUtils {
    public static void applyAnisotropicLevel() {
       if (GL.getCapabilities().GL_EXT_texture_filter_anisotropic) {
          float f = GL11.glGetFloat(34047);
-         float anisotropicFilterLevel = (float)Config.getAnisotropicFilterLevel();
+         float anisotropicFilterLevel = (float)VideoSettings.current().ofAfLevel;
          anisotropicFilterLevel = Math.min(anisotropicFilterLevel, f);
          GL11.glTexParameterf(3553, 34046, anisotropicFilterLevel);
       }
@@ -468,7 +469,6 @@ public class TextureUtils {
       sprite.setFramesTextureData(frames);
       sprite.generateMipmaps(levels);
    }
-
 
    public static final class DefaultResourceManagerReloadListener implements IResourceManagerReloadListener {
       @Override

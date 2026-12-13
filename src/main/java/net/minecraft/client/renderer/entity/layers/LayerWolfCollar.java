@@ -1,14 +1,14 @@
 package net.minecraft.client.renderer.entity.layers;
 
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.entity.RenderWolf;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.config.Config;
 
 public class LayerWolfCollar implements LayerRenderer {
    private static final ResourceLocation WOLF_COLLAR = new ResourceLocation("textures/entity/wolf/wolf_collar.png");
@@ -23,7 +23,7 @@ public class LayerWolfCollar implements LayerRenderer {
          this.wolfRenderer.bindTexture(WOLF_COLLAR);
          EnumDyeColor enumDyeColor = EnumDyeColor.byMetadata(entityWolf.getCollarColor().getMetadata());
          float[] dyeRgb = EntitySheep.getDyeRgb(enumDyeColor);
-         if (Config.isCustomColors()) {
+         if (VideoSettings.current().ofCustomColors) {
             dyeRgb = CustomColors.getWolfCollarColors(enumDyeColor, dyeRgb);
          }
 

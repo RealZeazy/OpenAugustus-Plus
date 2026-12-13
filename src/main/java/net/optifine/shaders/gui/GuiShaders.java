@@ -6,10 +6,11 @@ import java.net.URI;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
 import net.optifine.Lang;
-import net.optifine.config.Config;
 import net.optifine.gui.GuiScreenOF;
 import net.optifine.gui.TooltipManager;
 import net.optifine.gui.TooltipProviderEnumShaderOptions;
@@ -151,7 +152,7 @@ public class GuiShaders extends GuiScreenOF {
                      }
 
                      if (flag2) {
-                        Config.dbg("Opening via system class!");
+                        RenderLog.debug("Opening via system class!");
                         Sys.openURL("file://" + Shaders.shaderPacksDir.getAbsolutePath());
                      }
                      break;
@@ -162,8 +163,8 @@ public class GuiShaders extends GuiScreenOF {
                      this.mc.displayGuiScreen(parentGui2);
                      break;
                   case 203:
-                     GuiShaderOptions guiShaderOptions = new GuiShaderOptions(this, Config.getGameSettings());
-                     Config.getMc().displayGuiScreen((GuiScreen)guiShaderOptions);
+                     GuiShaderOptions guiShaderOptions = new GuiShaderOptions(this, VideoSettings.current());
+                     Minecraft.getMinecraft().displayGuiScreen((GuiScreen)guiShaderOptions);
                      break;
                   case 210:
                      try {
@@ -303,7 +304,7 @@ public class GuiShaders extends GuiScreenOF {
    }
 
    public void updateButtons() {
-      boolean isShaderPackLoaded = Config.isShaderPackLoaded();
+      boolean isShaderPackLoaded = Shaders.shaderPackLoaded;
 
       for (GuiButton button : (Iterable<GuiButton>)(this.buttonList)) {
          if (button.id != 201 && button.id != 202 && button.id != 210 && button.id != EnumShaderOption.ANTIALIASING.ordinal()) {
@@ -363,8 +364,6 @@ public class GuiShaders extends GuiScreenOF {
    public static String toStringValue(float f, float[] floats, String[] strings) {
       return strings[getValueIndex(f, floats)];
    }
-
-
 
    public static class EnumShaderOptionSwitchMap {
       public static final int[] ORDINAL_MAP = new int[EnumShaderOption.values().length];

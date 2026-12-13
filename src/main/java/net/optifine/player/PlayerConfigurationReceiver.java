@@ -1,8 +1,8 @@
 package net.optifine.player;
 
+import net.minecraft.client.renderer.RenderLog;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import net.optifine.config.Config;
 import net.optifine.http.IFileDownloadListener;
 
 public class PlayerConfigurationReceiver implements IFileDownloadListener {
@@ -24,7 +24,7 @@ public class PlayerConfigurationReceiver implements IFileDownloadListener {
                PlayerConfigurations.setPlayerConfiguration(this.player, playerConfiguration);
             }
          } catch (Exception e) {
-            Config.dbg("Error parsing configuration: " + str + ", " + e.getClass().getName() + ": " + e.getMessage());
+            RenderLog.debug("Error parsing configuration: " + str + ", " + e.getClass().getName() + ": " + e.getMessage());
          }
       }
    }

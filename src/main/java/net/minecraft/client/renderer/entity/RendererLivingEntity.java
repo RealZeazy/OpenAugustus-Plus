@@ -40,7 +40,6 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.client.renderer.texture.EmissiveTextures;
-import net.optifine.config.Config;
 import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;
 import org.apache.commons.lang3.StringUtils;
@@ -132,7 +131,7 @@ public abstract class RendererLivingEntity extends Render {
    }
 
    public boolean setBrightness(EntityLivingBase entity, float f, boolean flag) {
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.setEntityColor(0.0F, 0.0F, 0.0F, 0.0F);
       }
 
@@ -182,7 +181,7 @@ public abstract class RendererLivingEntity extends Render {
             this.brightnessBuffer.put(f8);
             this.brightnessBuffer.put(f9);
             this.brightnessBuffer.put(1.0F - f6);
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                Shaders.setEntityColor(f7, f8, f9, 1.0F - f6);
             }
          } else {
@@ -190,7 +189,7 @@ public abstract class RendererLivingEntity extends Render {
             this.brightnessBuffer.put(event.getGreen());
             this.brightnessBuffer.put(event.getBlue());
             this.brightnessBuffer.put(event.getAlpha());
-            if (Config.isShaderPackLoaded()) {
+            if (Shaders.shaderPackLoaded) {
                Shaders.setEntityColor(event.getRed(), event.getGreen(), event.getBlue(), event.getAlpha());
             }
          }
@@ -506,7 +505,7 @@ public abstract class RendererLivingEntity extends Render {
             }
 
             if (ClientManagers.moduleManager.chams.isToggled() && ClientManagers.moduleManager.chams.shouldRenderEntityChams(entity) && ClientManagers.moduleManager.chams.coloredEntityChams.getValue()) {
-               if (Config.isShaderPackLoaded() && EntityRenderer.shaderProgramSwitchEnabled) {
+               if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
                   Shaders.useProgram(Shaders.ProgramNone);
                }
 
@@ -548,7 +547,7 @@ public abstract class RendererLivingEntity extends Render {
                   );
                }
 
-               if (Config.isShaderPackLoaded() && EntityRenderer.shaderProgramSwitchEnabled) {
+               if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
                   Shaders.useProgram(Shaders.activeProgram);
                }
             } else {
@@ -800,7 +799,7 @@ public abstract class RendererLivingEntity extends Render {
       GL11.glTexEnvi(8960, OpenGlHelper.GL_OPERAND0_ALPHA, 770);
       GL11.glTexEnvi(8960, OpenGlHelper.GL_SOURCE0_ALPHA, 5890);
       GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          Shaders.setEntityColor(0.0F, 0.0F, 0.0F, 0.0F);
       }
    }
@@ -853,7 +852,7 @@ public abstract class RendererLivingEntity extends Render {
          float f = entity.isSneaking() ? NAME_TAG_RANGE_SNEAK : NAME_TAG_RANGE;
          boolean flag = entity instanceof EntityPlayer && ClientManagers.moduleManager.nameTags.isToggled();
          if (distanceSqToEntity < (double)(f * f) || flag) {
-            if (Config.isShaderPackLoaded() && EntityRenderer.shaderNameTagFix) {
+            if (Shaders.shaderPackLoaded && EntityRenderer.shaderNameTagFix) {
                Shaders.useProgram(Shaders.ProgramNone);
             }
 
@@ -903,7 +902,7 @@ public abstract class RendererLivingEntity extends Render {
                this.renderOffsetLivingLabel(entity, d, d2 - (entity.isChild() ? (double)(entity.height / 2.0F) : 0.0), d3, displayNameString, distanceSqToEntity, false);
             }
 
-            if (Config.isShaderPackLoaded() && EntityRenderer.shaderNameTagFix) {
+            if (Shaders.shaderPackLoaded && EntityRenderer.shaderNameTagFix) {
                Shaders.useProgram(Shaders.activeProgram);
             }
          }

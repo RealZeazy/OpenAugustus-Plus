@@ -1,5 +1,8 @@
 package net.minecraft.client.renderer.block.model;
 
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.renderer.RenderLog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -17,7 +20,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.config.Config;
 import net.optifine.util.PropertiesOrdered;
 
 public class BetterGrass {
@@ -61,7 +63,7 @@ public class BetterGrass {
    private static List getFaceQuadsMycelium(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, List list) {
       Block block = world.getBlockState(pos.up()).getBlock();
       boolean flag = block == Blocks.snow || block == Blocks.snow_layer;
-      if (Config.isBetterGrassFancy()) {
+      if (VideoSettings.isBetterGrassFancy()) {
          if (flag) {
             if (betterMyceliumSnow && getBlockAt(pos, facing, world) == Blocks.snow_layer) {
                return modelCubeSnow.getFaceQuads(facing);
@@ -86,7 +88,7 @@ public class BetterGrass {
          return list;
       } else {
          boolean flag = blockAt == Blocks.snow || blockAt == Blocks.snow_layer;
-         if (Config.isBetterGrassFancy()) {
+         if (VideoSettings.isBetterGrassFancy()) {
             if (flag) {
                if (betterPodzolSnow && getBlockAt(pos, facing, world) == Blocks.snow_layer) {
                   return modelCubeSnow.getFaceQuads(facing);
@@ -126,8 +128,8 @@ public class BetterGrass {
       }
 
       ResourceLocation location = new ResourceLocation("textures/" + property + ".png");
-      if (!Config.hasResource(location)) {
-         Config.warn("BetterGrass texture not found: " + location);
+      if (!RenderResources.hasResource(location)) {
+         RenderLog.warn("BetterGrass texture not found: " + location);
          property = str2;
       }
 
@@ -137,7 +139,7 @@ public class BetterGrass {
    private static List getFaceQuadsGrass(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, List list) {
       Block block = world.getBlockState(pos.up()).getBlock();
       boolean flag = block == Blocks.snow || block == Blocks.snow_layer;
-      if (Config.isBetterGrassFancy()) {
+      if (VideoSettings.isBetterGrassFancy()) {
          if (flag) {
             if (betterGrassSnow && getBlockAt(pos, facing, world) == Blocks.snow_layer) {
                return modelCubeSnow.getFaceQuads(facing);
@@ -191,12 +193,12 @@ public class BetterGrass {
 
       try {
          ResourceLocation location = new ResourceLocation(str);
-         if (!Config.hasResource(location)) {
+         if (!RenderResources.hasResource(location)) {
             return;
          }
 
          PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
-         try (InputStream resourceStream = Config.getResourceStream(location)) {
+         try (InputStream resourceStream = RenderResources.getResourceStream(location)) {
             propertiesOrdered.load(resourceStream);
          }
          betterGrass = getBoolean(propertiesOrdered, "grass", true);
@@ -212,7 +214,7 @@ public class BetterGrass {
          spritePodzol = registerSprite(propertiesOrdered, "texture.podzol", "blocks/dirt_podzol_top", textureMap);
          spriteSnow = registerSprite(propertiesOrdered, "texture.snow", "blocks/snow", textureMap);
       } catch (IOException e) {
-         Config.warn("Error reading: " + str + ", " + e.getClass().getName() + ": " + e.getMessage());
+         RenderLog.warn("Error reading: " + str + ", " + e.getClass().getName() + ": " + e.getMessage());
       }
    }
 

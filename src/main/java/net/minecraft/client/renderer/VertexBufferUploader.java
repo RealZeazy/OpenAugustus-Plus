@@ -1,12 +1,12 @@
 package net.minecraft.client.renderer;
 
+import net.minecraft.client.settings.VideoSettings;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import net.minecraft.client.renderer.vertex.VboRange;
 import net.minecraft.client.renderer.vertex.VboRegion;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
-import net.optifine.config.Config;
 
 public class VertexBufferUploader extends WorldVertexBufferUploader {
    private static final int STAGING_BYTES = 512 * 1024;
@@ -17,7 +17,7 @@ public class VertexBufferUploader extends WorldVertexBufferUploader {
    private int size;
 
    private static void prepare(VertexBuffer buffer, WorldRenderer data) {
-      if (data.getDrawMode() == 7 && Config.isQuadsToTriangles()) data.quadsToTriangles();
+      if (data.getDrawMode() == 7 && VideoSettings.isQuadsToTriangles()) data.quadsToTriangles();
       buffer.setDrawMode(data.getDrawMode());
    }
 

@@ -6,11 +6,13 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.lighting.LightSectionIndex.Light;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
@@ -27,7 +29,6 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
-import net.optifine.config.Config;
 
 public final class DynamicLights {
    private static final long UPDATE_NANOS = 50000000L;
@@ -47,7 +48,7 @@ public final class DynamicLights {
 
    public static int getCombinedLight(int x, int y, int z, int packed) {
       LightSectionIndex snapshot = index;
-      return snapshot.size == 0 ? packed : snapshot.combine(x, y, z, packed, Config.isClearWater());
+      return snapshot.size == 0 ? packed : snapshot.combine(x, y, z, packed, VideoSettings.current().ofClearWater);
    }
 
    public static int getCombinedLight(Entity entity, int packed) {
@@ -67,7 +68,7 @@ public final class DynamicLights {
       }
 
       lastUpdate = now;
-      boolean fast = Config.isDynamicLightsFast();
+      boolean fast = VideoSettings.isDynamicLightsFast();
       List<?> entities = world.getLoadedEntityList();
       for (int i = 0; i < entities.size(); i++) {
          Entity entity = (Entity)entities.get(i);
@@ -154,7 +155,7 @@ public final class DynamicLights {
    }
 
    private static int emission(Entity entity) {
-      if (entity == null || entity == Config.getMc().getRenderViewEntity() && !Config.isDynamicHandLight()) {
+      if (entity == null || entity == Minecraft.getMinecraft().getRenderViewEntity() && !VideoSettings.isDynamicHandLight()) {
          return 0;
       }
       if (entity instanceof EntityPlayer && ((EntityPlayer)entity).isSpectator()) {

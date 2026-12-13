@@ -1,17 +1,18 @@
 package net.minecraft.server.integrated;
 
 import com.google.common.collect.Lists;
-import java.util.concurrent.Callable;
-import net.minecraft.client.ClientBrandRetriever;
-import net.minecraft.entity.player.EntityPlayerMP;
 import com.google.common.util.concurrent.Futures;
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
+import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ThreadLanServerPing;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.command.ServerCommandManager;
 import net.minecraft.crash.CrashReport;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketThreadUtil;
 import net.minecraft.network.play.server.S2BPacketChangeGameState;
@@ -32,7 +33,6 @@ import net.minecraft.world.demo.DemoWorldServer;
 import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.WorldInfo;
 import net.optifine.ClearWater;
-import net.optifine.config.Config;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -260,17 +260,17 @@ public class IntegratedServer extends MinecraftServer {
    }
 
    private void onTick(WorldServer world) {
-      if (!Config.isTimeDefault()) {
+      if (!VideoSettings.isTimeDefault()) {
          this.fixWorldTime(world);
       }
 
-      if (!Config.isWeatherEnabled()) {
+      if (!VideoSettings.current().ofWeather) {
          this.fixWorldWeather(world);
       }
 
-      if (Config.waterOpacityChanged) {
-         Config.waterOpacityChanged = false;
-         ClearWater.updateWaterOpacity(Config.getGameSettings(), world);
+      if (VideoSettings.waterOpacityChanged) {
+         VideoSettings.waterOpacityChanged = false;
+         ClearWater.updateWaterOpacity(VideoSettings.current(), world);
       }
 
       if (this.difficultyUpdateWorld == world && this.difficultyUpdatePos != null) {
@@ -335,7 +335,7 @@ public class IntegratedServer extends MinecraftServer {
       if (world.getWorldInfo().getGameType().getID() == 1) {
          long worldTime = world.getWorldTime();
          long l = worldTime % 24000L;
-         if (Config.isTimeDayOnly()) {
+         if (VideoSettings.isTimeDayOnly()) {
             if (l <= 1000L) {
                world.setWorldTime(worldTime - l + 1001L);
             }
@@ -345,7 +345,7 @@ public class IntegratedServer extends MinecraftServer {
             }
          }
 
-         if (Config.isTimeNightOnly()) {
+         if (VideoSettings.isTimeNightOnly()) {
             if (l <= 14000L) {
                world.setWorldTime(worldTime - l + 14001L);
             }
@@ -419,7 +419,6 @@ public class IntegratedServer extends MinecraftServer {
    public void finalTick(CrashReport crashReport) {
       this.mc.crashed(crashReport);
    }
-
 
    public static class ValueCallable implements Callable {
       public final IntegratedServer integratedServer;

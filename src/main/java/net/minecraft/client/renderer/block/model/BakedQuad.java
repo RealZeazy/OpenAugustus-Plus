@@ -2,8 +2,9 @@ package net.minecraft.client.renderer.block.model;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.EnumFacing;
-import net.optifine.config.Config;
+import net.optifine.shaders.Shaders;
 
 public class BakedQuad {
    public final int tintIndex;
@@ -21,10 +22,10 @@ public class BakedQuad {
    }
 
    public void fixVertexData() {
-      if (Config.getGameSettings() == null) {
+      if (VideoSettings.current() == null) {
          return;
       }
-      if (Config.isShaderPackLoaded()) {
+      if (Shaders.shaderPackLoaded) {
          if (this.vertexData.length == 28) {
             this.vertexDataSingle = null;
             this.vertexData = expandVertexData(this.vertexData);

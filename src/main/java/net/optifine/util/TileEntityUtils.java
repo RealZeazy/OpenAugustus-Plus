@@ -1,5 +1,6 @@
 package net.optifine.util;
 
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBeacon;
 import net.minecraft.tileentity.TileEntityBrewingStand;
@@ -11,7 +12,6 @@ import net.minecraft.tileentity.TileEntityHopper;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.IWorldNameable;
-import net.optifine.config.Config;
 
 public class TileEntityUtils {
    public static boolean setTileEntityRawName(TileEntity tileEntity, String str) {
@@ -85,7 +85,7 @@ public class TileEntityUtils {
       BlockPos pos = tileEntity.getPos();
       if (getTileEntityRawName(tileEntity) == null) {
          String str = getServerTileEntityRawName(pos);
-         str = Config.normalize(str);
+         str = PackValues.normalize(str);
          setTileEntityRawName(tileEntity, str);
       }
    }

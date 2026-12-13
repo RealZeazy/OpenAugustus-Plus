@@ -15,10 +15,10 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.TextureUtil;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.event.ClickEvent;
 import net.minecraft.network.PacketThreadUtil;
-import net.optifine.config.Config;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.BufferUtils;
@@ -48,17 +48,17 @@ public class ScreenShotHelper {
          File file2 = new File(file, "screenshots");
          file2.mkdir();
          Minecraft minecraft = Minecraft.getMinecraft();
-         int particleSetting = Config.getGameSettings().particleSetting;
+         int particleSetting = VideoSettings.current().particleSetting;
          int scaleFactor = new ScaledResolution(minecraft).getScaleFactor();
-         int screenshotSize = Config.getScreenshotSize();
+         int screenshotSize = VideoSettings.current().ofScreenshotSize;
          boolean flag = OpenGlHelper.isFramebufferEnabled() && screenshotSize > 1;
          if (flag) {
-            Config.getGameSettings().particleSetting = scaleFactor * screenshotSize;
+            VideoSettings.current().particleSetting = scaleFactor * screenshotSize;
             resize(n * screenshotSize, n2 * screenshotSize);
             GlStateManager.pushMatrix();
             GlStateManager.clear(16640);
             minecraft.getFramebuffer().bindFramebuffer(true);
-            minecraft.entityRenderer.updateCameraAndRender(Config.renderPartialTicks, System.nanoTime(), 0L);
+            minecraft.entityRenderer.updateCameraAndRender(VideoSettings.renderPartialTicks, System.nanoTime(), 0L);
          }
 
          if (OpenGlHelper.isFramebufferEnabled()) {
@@ -110,7 +110,7 @@ public class ScreenShotHelper {
                if (flag) {
                   minecraft.getFramebuffer().unbindFramebuffer();
                   GlStateManager.popMatrix();
-                  Config.getGameSettings().particleSetting = particleSetting;
+                  VideoSettings.current().particleSetting = particleSetting;
                   resize(n4, n5);
                }
 
