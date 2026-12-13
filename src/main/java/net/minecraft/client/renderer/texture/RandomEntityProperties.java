@@ -1,7 +1,9 @@
-package net.optifine;
+package net.minecraft.client.renderer.texture;
 
 import java.util.ArrayList;
 import java.util.Properties;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
@@ -24,10 +26,14 @@ public class RandomEntityProperties {
    }
 
    public RandomEntityProperties(Properties properties, String str, ResourceLocation location) {
+      this(properties, str, location, Config.getResourceManager());
+   }
+
+   RandomEntityProperties(Properties properties, String str, ResourceLocation location, IResourceManager resources) {
       ConnectedParser connectedParser = new ConnectedParser("RandomEntities");
       this.name = connectedParser.parseName(str);
       this.basePath = connectedParser.parseBasePath(str);
-      this.rules = this.parseRules(properties, str, location, connectedParser);
+      this.rules = this.parseRules(properties, str, location, connectedParser, resources);
    }
 
    public boolean isValid(String str) {
@@ -46,7 +52,7 @@ public class RandomEntityProperties {
          if (this.resourceLocations != null) {
             for (int j = 0; j < this.resourceLocations.length; j++) {
                ResourceLocation location = this.resourceLocations[j];
-               if (!Config.hasResource(location)) {
+               if (!PackIndex.contains(Config.getResourceManager(), location)) {
                   Config.warn("Texture not found: " + location.getResourcePath());
                   return false;
                }
@@ -68,32 +74,33 @@ public class RandomEntityProperties {
       }
 
       if (this.resourceLocations != null) {
-         int n = randomEntity.getId() % this.resourceLocations.length;
+         int n = Math.floorMod(randomEntity.getId(), this.resourceLocations.length);
          return this.resourceLocations[n];
       } else {
          return location;
       }
    }
 
-   private RandomEntityRule[] parseRules(Properties properties, String str, ResourceLocation location, ConnectedParser connectedParser) {
-      ArrayList list = new ArrayList();
-      int size = properties.size();
-
-      for (int i = 0; i < size; i++) {
-         int n = i + 1;
-         String property = properties.getProperty("textures." + n);
-         if (property == null) {
-            property = properties.getProperty("skins." + n);
-         }
-
-         if (property != null) {
-            RandomEntityRule randomEntityRule = new RandomEntityRule(properties, str, location, n, property, connectedParser);
-            if (randomEntityRule.isValid(str)) {
-               list.add(randomEntityRule);
+   private RandomEntityRule[] parseRules(Properties options, String path, ResourceLocation base, ConnectedParser parser, IResourceManager resources) {
+      java.util.TreeSet<Integer> ids = new java.util.TreeSet<>();
+      for (String key : options.stringPropertyNames()) {
+         if (key.startsWith("textures.") || key.startsWith("skins.")) {
+            int id = Config.parseInt(key.substring(key.indexOf('.') + 1), -1);
+            if (id > 0) {
+               ids.add(id);
             }
          }
       }
-
-      return (RandomEntityRule[])list.toArray(new RandomEntityRule[list.size()]);
+      ArrayList<RandomEntityRule> valid = new ArrayList<>();
+      for (int id : ids) {
+         String value = options.getProperty("textures." + id, options.getProperty("skins." + id));
+         if (value != null) {
+            RandomEntityRule rule = new RandomEntityRule(options, path, base, id, value, parser);
+            if (rule.isValid(path, resources)) {
+               valid.add(rule);
+            }
+         }
+      }
+      return valid.isEmpty() ? null : valid.toArray(new RandomEntityRule[valid.size()]);
    }
 }

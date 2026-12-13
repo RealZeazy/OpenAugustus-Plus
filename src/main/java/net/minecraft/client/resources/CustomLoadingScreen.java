@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.resources;
 
 import java.util.Properties;
 import net.minecraft.client.renderer.GlStateManager;

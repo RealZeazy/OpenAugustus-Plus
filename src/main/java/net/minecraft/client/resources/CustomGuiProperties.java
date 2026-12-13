@@ -1,4 +1,7 @@
-package net.optifine;
+package net.minecraft.client.resources;
+
+import net.optifine.EnumGuiContainer;
+import net.optifine.EnumGuiVariant;
 
 import java.util.HashMap;
 import java.util.Map;

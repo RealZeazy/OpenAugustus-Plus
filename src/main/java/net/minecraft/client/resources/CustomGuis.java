@@ -1,4 +1,6 @@
-package net.optifine;
+package net.minecraft.client.resources;
+
+import net.optifine.EnumGuiContainer;
 
 import java.io.FileNotFoundException;
 import java.io.InputStream;
@@ -159,22 +161,22 @@ public class CustomGuis {
       }
    }
 
-   private static void update(IResourcePack resourcePack, List list) {
+   private static void update(IResourcePack resourcePack, List list, java.util.Set<String> claimed) {
       String[] strings = PackIndex.current().find(resourcePack, "optifine/gui/container/", ".properties", (String[])null);
       Arrays.sort(strings);
 
       for (int i = 0; i < strings.length; i++) {
          String str = strings[i];
-         Config.dbg("CustomGuis: " + str);
+         if (!claimed.add(str)) {
+            continue;
+         }
 
-         try {
-            InputStream inputStream = resourcePack.getInputStream(new ResourceLocation(str));
+         try (InputStream inputStream = resourcePack.getInputStream(new ResourceLocation(str))) {
             if (inputStream == null) {
                Config.warn("CustomGuis file not found: " + str);
             } else {
                PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
                propertiesOrdered.load(inputStream);
-               inputStream.close();
                CustomGuiProperties customGuiProperties = new CustomGuiProperties(propertiesOrdered, str);
                if (customGuiProperties.isValid(str)) {
                   addToList(customGuiProperties, list);
@@ -196,10 +198,11 @@ public class CustomGuis {
       guiProperties = (CustomGuiProperties[][])null;
       if (Config.isCustomGuis()) {
          ArrayList list = new ArrayList();
+         java.util.Set<String> claimed = new java.util.HashSet<>();
          IResourcePack[] resourcePacks = PackIndex.current().getPacks();
 
          for (int i = resourcePacks.length - 1; i >= 0; i--) {
-            update(resourcePacks[i], list);
+            update(resourcePacks[i], list, claimed);
          }
 
          guiProperties = propertyListToArray(list);

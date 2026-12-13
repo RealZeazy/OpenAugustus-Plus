@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.texture;
 
 import java.util.UUID;
 import net.minecraft.entity.Entity;

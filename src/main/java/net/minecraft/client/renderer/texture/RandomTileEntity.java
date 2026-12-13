@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.texture;
 
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockPos;

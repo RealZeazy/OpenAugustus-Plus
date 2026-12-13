@@ -104,7 +104,7 @@ import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.color.CustomSky;
 import net.optifine.DynamicLights;
 import net.optifine.Lagometer;
-import net.optifine.RandomEntities;
+import net.minecraft.client.renderer.texture.RandomEntities;
 import net.optifine.config.Config;
 import net.minecraft.client.renderer.block.model.BlockModelUtils;
 import net.optifine.render.ChunkVisibility;

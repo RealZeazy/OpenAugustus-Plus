@@ -1,32 +1,31 @@
-package net.optifine;
+package net.minecraft.client.resources;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.Properties;
 import java.util.Random;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.config.Config;
-import net.optifine.util.MathUtils;
 import net.optifine.util.PropertiesOrdered;
 
 public class CustomPanorama {
    private static CustomPanoramaProperties customPanoramaProperties = null;
    private static final Random random = new Random();
 
-   private static String[] getPanoramaFolders() {
-      ArrayList list = new ArrayList();
-      list.add("textures/gui/title/background");
-
-      for (int i = 0; i < 100; i++) {
-         String str = "optifine/gui/background" + i;
-         String str2 = str + "/panorama_0.png";
-         if (Config.hasResource(new ResourceLocation(str2))) {
-            list.add(str);
+   static String[] getPanoramaFolders(PackIndex index) {
+      String prefix = "optifine/gui/background";
+      String suffix = "/panorama_0.png";
+      java.util.TreeMap<Integer, String> folders = new java.util.TreeMap<>();
+      folders.put(-1, "textures/gui/title/background");
+      for (String path : index.find(prefix, suffix)) {
+         int end = path.length() - suffix.length();
+         int id = Config.parseInt(path.substring(prefix.length(), end), -1);
+         if (id >= 0) {
+            folders.put(id, path.substring(0, end));
          }
       }
-
-      return (String[])list.toArray(new String[list.size()]);
+      return folders.values().toArray(new String[folders.size()]);
    }
 
    private static int[] getWeights(Properties[] propertiesArr) {
@@ -54,7 +53,7 @@ public class CustomPanorama {
 
    public static void update() {
       customPanoramaProperties = null;
-      String[] panoramaFolders = getPanoramaFolders();
+      String[] panoramaFolders = getPanoramaFolders(PackIndex.current());
       if (panoramaFolders.length > 1) {
          Properties[] panoramaProperties = getPanoramaProperties(panoramaFolders);
          int randomIndex = getRandomIndex(getWeights(panoramaProperties));
@@ -73,18 +72,21 @@ public class CustomPanorama {
    }
 
    private static int getRandomIndex(int[] ints) {
-      int sum = MathUtils.getSum(ints);
-      int n = random.nextInt(sum);
-      int n2 = 0;
-
+      long sum = 0;
+      for (int weight : ints) {
+         sum += Math.max(0, weight);
+      }
+      if (sum == 0) {
+         return 0;
+      }
+      long pick = sum <= Integer.MAX_VALUE ? random.nextInt((int)sum) : (long)(random.nextDouble() * sum);
       for (int i = 0; i < ints.length; i++) {
-         n2 += ints[i];
-         if (n2 > n) {
+         pick -= Math.max(0, ints[i]);
+         if (pick < 0) {
             return i;
          }
       }
-
-      return ints.length - 1;
+      return 0;
    }
 
    private static Properties[] getPanoramaProperties(String[] strings) {
@@ -100,14 +102,12 @@ public class CustomPanorama {
 
          ResourceLocation location = new ResourceLocation(str + "/background.properties");
 
-         try {
-            InputStream resourceStream = Config.getResourceStream(location);
+         try (InputStream resourceStream = Config.getResourceStream(location)) {
             if (resourceStream != null) {
                PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
                propertiesOrdered.load(resourceStream);
                Config.dbg("CustomPanorama: " + location.getResourcePath());
                propertiesArr[i] = propertiesOrdered;
-               resourceStream.close();
             }
          } catch (IOException e) {
          }

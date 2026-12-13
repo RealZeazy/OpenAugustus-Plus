@@ -113,7 +113,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.client.renderer.color.CustomColors;
 import net.optifine.Lagometer;
-import net.optifine.RandomEntities;
+import net.minecraft.client.renderer.texture.RandomEntities;
 import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;

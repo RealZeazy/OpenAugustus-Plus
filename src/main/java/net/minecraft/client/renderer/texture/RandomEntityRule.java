@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.texture;
 
 import java.util.Properties;
 import net.optifine.config.VillagerProfession;
@@ -10,6 +10,8 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.BlockPos;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.optifine.config.Config;
@@ -157,6 +159,10 @@ public class RandomEntityRule {
    }
 
    public boolean isValid(String str) {
+      return isValid(str, Config.getResourceManager());
+   }
+
+   boolean isValid(String str, IResourceManager resources) {
       if (this.textures == null || this.textures.length == 0) {
          Config.warn("Invalid skins for rule: " + this.index);
          return false;
@@ -181,7 +187,7 @@ public class RandomEntityRule {
                      return false;
                   }
 
-                  if (!Config.hasResource(locationIndexed)) {
+                  if (!PackIndex.contains(resources, locationIndexed)) {
                      Config.warn("Texture not found: " + locationIndexed.getResourcePath());
                      return false;
                   }
@@ -220,6 +226,10 @@ public class RandomEntityRule {
                      return false;
                   }
 
+                  if (Integer.MAX_VALUE - n2 < this.weights[k]) {
+                     Config.warn("Weight overflow: " + str);
+                     return false;
+                  }
                   n2 += this.weights[k];
                   this.sumWeights[k] = n2;
                }
@@ -246,21 +256,21 @@ public class RandomEntityRule {
 
    public ResourceLocation getTextureLocation(ResourceLocation location, int n) {
       if (this.resourceLocations != null && this.resourceLocations.length != 0) {
-         int n2 = 0;
          if (this.weights == null) {
-            n2 = n % this.resourceLocations.length;
-         } else {
-            int n3 = n % this.sumAllWeights;
-
-            for (int i = 0; i < this.sumWeights.length; i++) {
-               if (this.sumWeights[i] > n3) {
-                  n2 = i;
-                  break;
-               }
+            return this.resourceLocations[Math.floorMod(n, this.resourceLocations.length)];
+         }
+         int value = Math.floorMod(n, this.sumAllWeights);
+         int low = 0;
+         int high = this.sumWeights.length;
+         while (low < high) {
+            int middle = (low + high) >>> 1;
+            if (this.sumWeights[middle] <= value) {
+               low = middle + 1;
+            } else {
+               high = middle;
             }
          }
-
-         return this.resourceLocations[n2];
+         return this.resourceLocations[low < this.resourceLocations.length ? low : 0];
       } else {
          return location;
       }
