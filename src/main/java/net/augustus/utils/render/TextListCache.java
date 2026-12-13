@@ -12,6 +12,7 @@ public final class TextListCache {
    public static final int FLAG_UNICODE = 4;
    public static final int FLAG_BIDI = 8;
    public static final int FLAG_CUSTOM_COLORS = 16;
+   public static final int FLAG_NAME_TAG = 32;
    private static final int BUCKETS = 2048;
    private static final int MAX_ENTRIES = 6144;
    private static final long SWEEP_INTERVAL_NS = 2000000000L;

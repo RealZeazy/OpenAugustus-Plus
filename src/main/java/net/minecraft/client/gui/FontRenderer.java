@@ -24,6 +24,7 @@ import net.augustus.utils.render.TextListCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlBlendState;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.color.CustomColors;
@@ -74,6 +75,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    private boolean blend = false;
    private GlBlendState oldBlendState = new GlBlendState();
    private final TextListCache listCache = new TextListCache();
+   private final TextWidthCache widths = new TextWidthCache(this::measureStringWidth);
    // Set while a string is built when its commands differ from draw to draw (obfuscated text picks random glyphs).
    private boolean listDynamic;
    private Pattern serverIpPattern;
@@ -292,7 +294,10 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    }
 
    public void setUnicodeFlag(boolean flag) {
-      this.unicodeFlag = flag;
+      if (this.unicodeFlag != flag) {
+         this.unicodeFlag = flag;
+         this.widths.clear();
+      }
    }
 
    private void renderStringAtPos(String str, WorldRenderer worldRenderer, float f, float f2, float f3, float f4, boolean flag) {
@@ -776,6 +781,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
    @Override
    public void onResourceManagerReload(IResourceManager resourceManager) {
+      this.widths.clear();
       this.locationFontTexture = FontUtils.getHdFontLocation(this.locationFontTextureBase);
 
       for (int i = 0; i < unicodePageLocations.length; i++) {
@@ -933,6 +939,20 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    }
 
    public int drawStringInternal(String str, float f, float f2, int n, boolean flag, boolean flag2, boolean flag3, boolean flag4, float f3) {
+      String text = flag2 ? this.filterText(str, !flag3) : str;
+      return this.drawPreparedString(text, f, f2, n, flag ? TextListCache.FLAG_SHADOW : 0, flag4, f3);
+   }
+
+   public void drawNameLayer(String text, float x, float y, int color) {
+      this.drawPreparedString(text, x, y, color, 0, false, 1.0F);
+   }
+
+   /** Both adjacent layers share the same filtered text, transform and atlas. */
+   public void drawNameTag(String text, int x, int y) {
+      this.drawPreparedString(text, x, y, 0x20FFFFFF, TextListCache.FLAG_NAME_TAG, false, 1.0F);
+   }
+
+   private int drawPreparedString(String str, float x, float y, int color, int layers, boolean keepColorCodes, float shadowOffset) {
       this.enableAlpha();
       // Glyph textures are alpha atlases. HUD code such as the F3 debug background
       // rectangles can leave blending disabled, so always set the blend state here.
@@ -941,21 +961,22 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       GlStateManager.blendFunc(770, 771);
 
       this.resetStyles();
-      if (flag2) {
-         str = this.filterText(str, !flag3);
-      }
-
       this.bindTexture(this.locationFontTexture);
       // A draw with the same inputs issues the same GL commands: they are recorded once and replayed afterwards.
       TextListCache.Entry cached = null;
       int recordList = 0;
       if (str != null && !ShaderPipeline.shaderPackLoaded) {
-         cached = this.listCache.get(str, f, f2, n, this.listFlags(flag, flag4), f3, System.nanoTime());
+         cached = this.listCache.get(str, x, y, color, this.listFlags(layers, keepColorCodes), shadowOffset, System.nanoTime());
          if (cached.list != 0) {
             // A list sets the current colour and texture coordinates for every vertex; a vertex-array draw leaves them alone.
             GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
             GL11.glCallList(cached.list);
             GL11.glPopAttrib();
+            if (layers == TextListCache.FLAG_NAME_TAG) {
+               // List replay bypasses the state manager's mirror of the second layer.
+               GlStateManager.enableDepth();
+               GlStateManager.depthMask(true);
+            }
             // Like any draw with a colour array, the recorded one leaves the current colour unknown.
             GlStateManager.resetColor();
             this.posX = cached.posX;
@@ -991,15 +1012,24 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       Tessellator instance = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance.getWorldRenderer();
       worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-      int n2;
-      if (flag) {
-         n2 = this.renderStringShadow(str, f + f3, f2 + f3, n, worldRenderer, flag4);
-         n2 = Math.max(n2, this.renderStringForeground(str, f, f2, n, worldRenderer, flag4));
+      int result;
+      if (layers == TextListCache.FLAG_SHADOW) {
+         result = this.renderStringShadow(str, x + shadowOffset, y + shadowOffset, color, worldRenderer, keepColorCodes);
+         result = Math.max(result, this.renderStringForeground(str, x, y, color, worldRenderer, keepColorCodes));
       } else {
-         n2 = this.renderStringForeground(str, f, f2, n, worldRenderer, flag4);
+         result = this.renderStringForeground(str, x, y, color, worldRenderer, keepColorCodes);
       }
 
       instance.draw();
+      if (layers == TextListCache.FLAG_NAME_TAG) {
+         GlStateManager.enableDepth();
+         GlStateManager.depthMask(true);
+         this.resetStyles();
+         worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+         result = this.renderStringForeground(str, x, y, -1, worldRenderer, false);
+         instance.draw();
+      }
+
       if (recordList != 0) {
          GL11.glEndList();
       }
@@ -1012,7 +1042,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
             }
          } else if (recordList != 0) {
             cached.list = recordList;
-            cached.result = n2;
+            cached.result = result;
             cached.posX = this.posX;
             cached.posY = this.posY;
             cached.red = this.red;
@@ -1030,12 +1060,11 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
       GlStateManager.setBlendState(this.oldBlendState);
 
-      return n2;
+      return result;
    }
 
    /** Everything besides the arguments of a draw that decides its GL commands. */
-   private int listFlags(boolean shadow, boolean keepColorCodes) {
-      int flags = shadow ? TextListCache.FLAG_SHADOW : 0;
+   private int listFlags(int flags, boolean keepColorCodes) {
       if (!keepColorCodes
          && ClientManagers.moduleManager.antiStrike.isToggled()
          && ClientManagers.moduleManager.antiStrike.removeColorCodes.getValue()
@@ -1073,32 +1102,36 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    public double getStringWidthFloat(String str) {
       if (str == null) {
          return 0.0;
-      } else {
-         float f = 0.0F;
-         boolean flag = false;
+      }
 
-         for (int i = 0; i < str.length(); i++) {
-            char ch = str.charAt(i);
-            float charWidthFloat = this.getCharWidthFloat(ch);
-            if (charWidthFloat < 0.0F && i < str.length() - 1) {
-               ch = str.charAt(++i);
-               if (ch == 'l' || ch == 'L') {
-                  flag = true;
-               } else if (ch == 'r' || ch == 'R') {
-                  flag = false;
-               }
+      return RenderDevice.isMinecraftThread() ? this.widths.get(str) : this.measureStringWidth(str);
+   }
 
-               charWidthFloat = 0.0F;
+   private double measureStringWidth(String str) {
+      float f = 0.0F;
+      boolean flag = false;
+
+      for (int i = 0; i < str.length(); i++) {
+         char ch = str.charAt(i);
+         float charWidthFloat = this.getCharWidthFloat(ch);
+         if (charWidthFloat < 0.0F && i < str.length() - 1) {
+            ch = str.charAt(++i);
+            if (ch == 'l' || ch == 'L') {
+               flag = true;
+            } else if (ch == 'r' || ch == 'R') {
+               flag = false;
             }
 
-            f += charWidthFloat;
-            if (flag && charWidthFloat > 0.0F) {
-               f += this.unicodeFlag ? 0.5F : this.offsetBold;
-            }
+            charWidthFloat = 0.0F;
          }
 
-         return (double)f;
+         f += charWidthFloat;
+         if (flag && charWidthFloat > 0.0F) {
+            f += this.unicodeFlag ? 0.5F : this.offsetBold;
+         }
       }
+
+      return (double)f;
    }
 
    private int renderStringShadow(String str, float f, float f2, int n, WorldRenderer worldRenderer, boolean flag) {
@@ -1203,6 +1236,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    }
 
    public void clearFilterPatterns() {
+      this.widths.clear();
       this.serverIpPattern = null;
       this.customDomainPattern = null;
       this.altDomainPattern = null;
