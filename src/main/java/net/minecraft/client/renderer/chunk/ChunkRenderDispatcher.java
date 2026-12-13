@@ -176,6 +176,7 @@ public class ChunkRenderDispatcher {
             if (task.getType() == Type.RESORT_TRANSPARENCY) {
                this.upload(task, EnumWorldBlockLayer.TRANSLUCENT);
             } else {
+               task.getCompiledChunk().resolveTileEntities();
                for (EnumWorldBlockLayer layer : RenderChunk.ENUM_WORLD_BLOCK_LAYERS) {
                   if (!task.getCompiledChunk().isLayerEmpty(layer)) this.upload(task, layer);
                }

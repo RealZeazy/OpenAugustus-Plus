@@ -29,8 +29,6 @@ import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.ViewFrustum;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.culling.ICamera;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
-import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.tileentity.TileEntity;
@@ -326,13 +324,7 @@ public class RenderChunk {
                if (block.isOpaqueCube()) graph.setOpaqueCube(pos);
                if (block.hasTileEntity()) {
                   TileEntity tile = region.getTileEntity(pos);
-                  if (tile != null) {
-                     TileEntitySpecialRenderer renderer = TileEntityRendererDispatcher.instance.getSpecialRenderer(tile);
-                     if (renderer != null) {
-                        mesh.addTileEntity(tile);
-                        if (renderer.forceTileEntityRender()) mesh.addGlobalTile(tile);
-                     }
-                  }
+                  if (tile != null) mesh.addTileEntity(tile);
                }
                if (block.getRenderType() == -1) continue;
                EnumWorldBlockLayer layer = this.fixBlockLayer(state, block.getBlockLayer());

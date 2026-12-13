@@ -95,6 +95,10 @@ public class RegionRenderCache extends ChunkCache {
                int sky = this.noSky ? 0 : chunk.getLightFor(EnumSkyBlock.SKY, x, y, z);
                int block = chunk.getLightFor(EnumSkyBlock.BLOCK, x, y, z);
                this.light[index] = sky << 28 | block << 24;
+               if (state.getBlock().getUseNeighborBrightness()
+                     && (dx == 0 || dy == 0 || dz == 0 || dx + 1 == this.width || dy + 1 == this.height || dz + 1 == this.depth)) {
+                  this.light[index] |= this.exteriorLight(x, y, z);
+               }
                if (state.getBlock().hasTileEntity()) {
                   BlockPos key = new BlockPos(x, y, z);
                   Chunk.EnumCreateEntityType lookup = dx >= 2 && dx < 18 && dy >= 2 && dy < 18 && dz >= 2 && dz < 18
@@ -108,6 +112,22 @@ public class RegionRenderCache extends ChunkCache {
             }
          }
       }
+   }
+
+   // Border slabs can sample beyond the AO snapshot. Seed the unresolved lightmap with the
+   // external maxima now, so a worker never has to sample a live chunk for an in-bounds cell.
+   private int exteriorLight(int x, int y, int z) {
+      int sky = 0;
+      int block = 0;
+      for (EnumFacing face : EnumFacing.VALUES) {
+         int nx = x + face.getFrontOffsetX();
+         int ny = y + face.getFrontOffsetY();
+         int nz = z + face.getFrontOffsetZ();
+         if (this.index(nx, ny, nz) >= 0) continue;
+         if (!this.noSky) sky = Math.max(sky, this.getLightFor(EnumSkyBlock.SKY, nx, ny, nz));
+         block = Math.max(block, this.getLightFor(EnumSkyBlock.BLOCK, nx, ny, nz));
+      }
+      return sky << 20 | block << 4;
    }
 
    private int index(int x, int y, int z) {
@@ -171,24 +191,34 @@ public class RegionRenderCache extends ChunkCache {
       int cached = index < 0 ? 0 : this.light[index];
       // The high byte holds raw sky/block nibbles. Bit 8 marks a resolved lightmap value.
       if ((cached & 256) == 0) {
-         int sky = 0;
-         int block = 0;
-         IBlockState state = this.getBlockState2(x, y, z);
+         int sky = cached >>> 20 & 15;
+         int block = cached >>> 4 & 15;
+         IBlockState state = index < 0 ? super.getBlockState2(x, y, z) : this.states[index];
          if (state.getBlock().getUseNeighborBrightness()) {
             for (EnumFacing face : EnumFacing.VALUES) {
                int nx = x + face.getFrontOffsetX();
                int ny = y + face.getFrontOffsetY();
                int nz = z + face.getFrontOffsetZ();
-               if (!this.noSky) sky = Math.max(sky, this.getLightFor(EnumSkyBlock.SKY, nx, ny, nz));
-               block = Math.max(block, this.getLightFor(EnumSkyBlock.BLOCK, nx, ny, nz));
+               int neighbor = this.index(nx, ny, nz);
+               if (neighbor >= 0) {
+                  int raw = this.light[neighbor];
+                  if (!this.noSky) sky = Math.max(sky, raw >>> 28);
+                  block = Math.max(block, raw >>> 24 & 15);
+               } else if (index < 0) {
+                  if (!this.noSky) sky = Math.max(sky, this.getLightFor(EnumSkyBlock.SKY, nx, ny, nz));
+                  block = Math.max(block, this.getLightFor(EnumSkyBlock.BLOCK, nx, ny, nz));
+               }
             }
+         } else if (index >= 0) {
+            if (!this.noSky) sky = cached >>> 28;
+            block = cached >>> 24 & 15;
          } else {
             if (!this.noSky) sky = this.getLightFor(EnumSkyBlock.SKY, x, y, z);
             block = this.getLightFor(EnumSkyBlock.BLOCK, x, y, z);
          }
          int packed = sky << 20 | block << 4;
          if (this.dynamic && !state.getBlock().isOpaqueCube()) packed = DynamicLights.getCombinedLight(x, y, z, packed);
-         cached |= packed | 256;
+         cached = (cached & 0xff000000) | packed | 256;
          if (index >= 0) this.light[index] = cached;
       }
       return (cached & 0xf00000) | Math.max(cached & 255, minimum << 4);

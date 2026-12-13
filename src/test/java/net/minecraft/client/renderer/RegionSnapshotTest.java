@@ -7,6 +7,7 @@ import net.minecraft.init.Bootstrap;
 import net.minecraft.profiler.Profiler;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.world.ChunkCache;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProviderSurface;
@@ -106,8 +107,46 @@ public final class RegionSnapshotTest {
             snapshot.freeBuffers();
             snapshot.freeBuffers();
          }
+         checkBorderLight(scene, noSky);
       }
-      System.out.println("RegionSnapshotTest OK: 32000 samples, skylight, neighbor brightness, biomes, tile and mutation");
+      System.out.println("RegionSnapshotTest OK: 32000 samples, six frozen light faces, skylight, neighbor brightness, biomes, tile and mutation");
+   }
+
+   // A slab on the outermost AO sample reads one more block than the state snapshot covers.
+   private static void checkBorderLight(Scene scene, boolean noSky) {
+      for (EnumFacing face : EnumFacing.VALUES) {
+         int floor = face == EnumFacing.DOWN ? 240 : 0;
+         int x = face == EnumFacing.WEST ? -18 : face == EnumFacing.EAST ? 1 : -8;
+         int y = floor + (face == EnumFacing.DOWN ? -2 : face == EnumFacing.UP ? 17 : 8);
+         int z = face == EnumFacing.NORTH ? -2 : face == EnumFacing.SOUTH ? 17 : 8;
+         BlockPos pos = new BlockPos(x, y, z);
+         storage(scene, pos).set(x & 15, y & 15, z & 15, Blocks.stone_slab.getDefaultState());
+         for (EnumFacing dir : EnumFacing.VALUES) {
+            setLight(scene, pos.offset(dir), dir == face ? 11 : 4, dir == face ? 13 : 6);
+         }
+         ChunkCache live = new ChunkCache(scene, -17, floor - 1, -1, 0, floor + 16, 16, 1);
+         int expected = live.getCombinedLight(x, y, z, 0);
+         check(expected == ((noSky ? 0 : 13 << 20) | 11 << 4));
+         RegionRenderCache frozen = new RegionRenderCache(scene, -17, floor - 1, -1, 0, floor + 16, 16, 1, false);
+         setLight(scene, pos.offset(face), 8, 10);
+         check(live.getCombinedLight(x, y, z, 0) != expected);
+         int got = frozen.getCombinedLight(x, y, z, 0);
+         if (got != expected) throw new AssertionError(face + " expected " + expected + " but got " + got);
+         check(frozen.getCombinedLight(x, y, z, 15) == (expected | 15 << 4));
+         check(frozen.getCombinedLight(x, y, z, 0) == expected);
+         frozen.freeBuffers();
+      }
+   }
+
+   private static ExtendedBlockStorage storage(Scene scene, BlockPos pos) {
+      return scene.getChunkFromChunkCoords(pos.getX() >> 4, pos.getZ() >> 4).getBlockStorageArray()[pos.getY() >> 4];
+   }
+
+   private static void setLight(Scene scene, BlockPos pos, int block, int sky) {
+      ExtendedBlockStorage data = storage(scene, pos);
+      int x = pos.getX() & 15, y = pos.getY() & 15, z = pos.getZ() & 15;
+      data.getBlocklightArray().set(x, y, z, block);
+      if (!scene.provider.getHasNoSky()) data.getSkylightArray().set(x, y, z, sky);
    }
 
    private static void check(boolean value) {
