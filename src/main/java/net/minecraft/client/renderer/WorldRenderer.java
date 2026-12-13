@@ -182,6 +182,15 @@ public class WorldRenderer {
       }
    }
 
+   void clearSectionResources() {
+      this.quadSprite = null;
+      this.quadSprites = null;
+      this.quadSpritesPrev = null;
+      this.renderEnv = null;
+      this.animatedSprites = null;
+      this.animatedSpritesCached.clear();
+   }
+
    public void reset() {
       this.vertexCount = 0;
       this.vertexFormatElement = null;

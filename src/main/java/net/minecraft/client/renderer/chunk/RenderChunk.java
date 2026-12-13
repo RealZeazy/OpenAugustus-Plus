@@ -57,7 +57,6 @@ public class RenderChunk {
    private final int index;
    private final VertexBuffer[] vertexBuffers = new VertexBuffer[ENUM_WORLD_BLOCK_LAYERS.length];
    private final boolean isMipmaps;
-   private final RenderChunk[] renderChunksOffset16 = new RenderChunk[6];
    public volatile CompiledChunk compiledChunk = CompiledChunk.DUMMY;
    public AxisAlignedBB boundingBox;
    public int regionX;
@@ -65,12 +64,11 @@ public class RenderChunk {
    public AabbFrame boundingBoxParent;
    private final World world;
    private BlockPos position;
-   private ChunkCompileTaskGenerator compileTask = null;
+   private volatile ChunkCompileTaskGenerator compileTask;
    private int frameIndex = -1;
    private volatile boolean needsUpdate = true;
    private final BlockPos[] positionOffsets16 = new BlockPos[EnumFacing.VALUES.length];
    private boolean playerUpdate = false;
-   private boolean renderChunksOffset16Updated = false;
    private Chunk chunk;
    private final RenderChunk[] renderChunkNeighbours = new RenderChunk[EnumFacing.VALUES.length];
    private final RenderChunk[] renderChunkNeighboursValid = new RenderChunk[EnumFacing.VALUES.length];
@@ -137,12 +135,20 @@ public class RenderChunk {
 
    void capture(ChunkCompileTaskGenerator task) {
       BlockPos pos = task.origin;
-      task.cachedBlocks = this.cachedBlocks();
-      if (!this.isChunkEmpty(pos, task.cachedBlocks)) {
+      BlockStateInterface cached = this.cachedBlocks();
+      if (!this.isChunkEmpty(pos, cached)) {
          int x = pos.getX();
          int y = pos.getY();
          int z = pos.getZ();
          task.region = this.createRegionRenderCache(this.world, x - 1, y - 1, z - 1, x + 16, y + 16, z + 16, 1);
+         if (cached != null) {
+            task.cachedBlocks = new IBlockState[4096];
+            BlockPosM cursor = new BlockPosM(x, y, z);
+            for (int i = 0; i < 4096; ++i) {
+               cursor.setXyz(x + (i & 15), y + (i >> 4 & 15), z + (i >> 8));
+               task.cachedBlocks[i] = cached.get0(cursor);
+            }
+         }
       }
    }
 
@@ -293,7 +299,7 @@ public class RenderChunk {
          for (int dy = 0; dy < 16; ++dy) {
             for (int dx = 0; dx < 16; ++dx) {
                pos.setXyz(x + dx, y + dy, z + dz);
-               IBlockState state = task.cachedBlocks == null ? region.getBlockState(pos) : task.cachedBlocks.get0(pos);
+               IBlockState state = task.cachedBlocks == null ? region.getBlockState(pos) : task.cachedBlocks[dz << 8 | dy << 4 | dx];
                Block block = state.getBlock();
                RenderBlockListener.onRenderBlock(pos, state, event);
                if (block.isOpaqueCube()) graph.setOpaqueCube(pos);
@@ -438,6 +444,7 @@ public class RenderChunk {
       if (this.renderGlobal != null) Augustus.getInstance().getModuleManager().chunkAnimator.onChunkPositionSet(this, pos);
       this.stopCompileTask();
       this.position = pos;
+      this.frameIndex = -1;
       byte b = 8;
       this.regionX = pos.getX() >> b << b;
       this.regionZ = pos.getZ() >> b << b;
@@ -447,7 +454,6 @@ public class RenderChunk {
          this.positionOffsets16[i] = null;
       }
 
-      this.renderChunksOffset16Updated = false;
       this.renderChunkNeighboursUpdated = false;
 
       for (int j = 0; j < this.renderChunkNeighbours.length; j++) {
@@ -462,16 +468,7 @@ public class RenderChunk {
    }
 
    public RenderChunk getRenderChunkOffset16(ViewFrustum viewFrustum, EnumFacing facing) {
-      if (!this.renderChunksOffset16Updated) {
-         for (int i = 0; i < EnumFacing.VALUES.length; i++) {
-            BlockPos blockPosOffset16 = this.getBlockPosOffset16(EnumFacing.VALUES[i]);
-            this.renderChunksOffset16[i] = viewFrustum.getRenderChunk(blockPosOffset16);
-         }
-
-         this.renderChunksOffset16Updated = true;
-      }
-
-      return this.renderChunksOffset16[facing.ordinal()];
+      return viewFrustum.getRenderChunk(this.getBlockPosOffset16(facing));
    }
 
    private void postRenderBlocks(EnumWorldBlockLayer enumWorldBlockLayer, float f, float f2, float f3, WorldRenderer worldRenderer, CompiledChunk compiledChunk2) {
@@ -485,6 +482,25 @@ public class RenderChunk {
 
    public ReentrantLock getLockCompileTask() {
       return this.lockCompileTask;
+   }
+
+   public boolean resolveEmpty() {
+      this.lockCompileTask.lock();
+      try {
+         if (!this.needsUpdate || !this.isEmpty()) return false;
+         this.finishCompileTask();
+         this.setCompiledChunk(CompiledChunk.EMPTY);
+         this.needsUpdate = false;
+         this.playerUpdate = false;
+         return true;
+      } finally {
+         this.lockCompileTask.unlock();
+      }
+   }
+
+   public boolean hasPendingGeometry() {
+      ChunkCompileTaskGenerator current = this.compileTask;
+      return this.needsUpdate || current != null && current.getType() == ChunkCompileTaskGenerator.Type.REBUILD_CHUNK;
    }
 
    public boolean isEmpty() {
@@ -542,7 +558,7 @@ public class RenderChunk {
          int n = x >> b << b;
          int n2 = y >> b << b;
          int n3 = z >> b << b;
-         if (n != x || n2 != y || n3 != z) {
+         if (this.renderGlobal != null && (n != x || n2 != y || n3 != z)) {
             RenderChunk parent = this.renderGlobal.getRenderChunk(new BlockPos(n, n2, n3));
             AabbFrame boundingBoxParent2 = parent != null ? parent.getBoundingBoxParent() : null;
             if (boundingBoxParent2 != null && boundingBoxParent2.minX == (double)n && boundingBoxParent2.minY == (double)n2 && boundingBoxParent2.minZ == (double)n3) {

@@ -176,6 +176,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public Entity renderedEntity;
    public Set chunksToResortTransparency = new LinkedHashSet();
    public Set chunksToUpdateForced = new LinkedHashSet();
+   private int traversalFrame;
    private final Deque<ContainerLocalRenderInformation> visibilityDeque = new ArrayDeque<>();
    private List renderInfosEntities = new ArrayList(1024);
    private List renderInfosTileEntities = new ArrayList(1024);
@@ -1232,9 +1233,13 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       Iterator urgent = this.chunksToUpdateForced.iterator();
       while (urgent.hasNext()) {
          RenderChunk section = (RenderChunk)urgent.next();
-         if (section.isNeedsUpdate() && !this.renderDispatcher.updateChunkLater(section)) break;
+         if (section.isNeedsUpdate()) {
+            if (section.resolveEmpty()) this.displayListEntitiesDirty = true;
+            else if (!this.renderDispatcher.updateChunkLater(section)) break;
+         }
          urgent.remove();
          this.chunksToResortTransparency.remove(section);
+         if (System.nanoTime() >= budget) break;
       }
 
       Iterator transparent = this.chunksToResortTransparency.iterator();
@@ -1242,13 +1247,14 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          transparent.remove();
       }
 
-      int remaining = Math.max(1, Config.getUpdatesPerFrame());
+      int limit = Math.max(1, Config.getUpdatesPerFrame());
+      int remaining = limit;
+      int inspected = 0;
       ObjectListIterator<RenderChunk> rebuilds = this.chunksToUpdate.iterator();
       while (rebuilds.hasNext()) {
          RenderChunk section = rebuilds.next();
          if (section.isNeedsUpdate()) {
-            if (section.isEmpty()) {
-               if (!this.renderDispatcher.updateChunkNow(section)) break;
+            if (section.resolveEmpty()) {
                this.displayListEntitiesDirty = true;
             } else {
                if (!this.renderDispatcher.updateChunkLater(section)) break;
@@ -1256,7 +1262,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             }
          }
          rebuilds.remove();
-         if (remaining == 0 || System.nanoTime() >= budget) break;
+         if (remaining == 0 || (++inspected >= 64 || remaining < limit) && System.nanoTime() >= budget) break;
       }
    }
 
@@ -2567,7 +2573,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
 
       // A second entrance can expose new exits even after the section has been drawn into the list.
-      int exits = !occlusion || direction == null || section.isNeedsUpdate() ? 63 : mesh.getVisibleExits(1 << direction.getOpposite().ordinal());
+      int exits = !occlusion || direction == null || section.hasPendingGeometry() ? 63 : mesh.getVisibleExits(1 << direction.getOpposite().ordinal());
       if (info.offerExits(exits)) {
          this.visibilityDeque.addLast(info);
       }
@@ -2614,14 +2620,14 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       int n4 = MathHelper.floor_double(d7);
       RenderChunk renderChunk = this.viewFrustum.getRenderChunk(n2, n3, n4);
       this.displayListEntitiesDirty = this.displayListEntitiesDirty
-         || entity.posX != this.lastViewEntityX
-         || entity.posY != this.lastViewEntityY
-         || entity.posZ != this.lastViewEntityZ
+         || d5 != this.lastViewEntityX
+         || d6 + entity.getEyeHeight() != this.lastViewEntityY
+         || d7 != this.lastViewEntityZ
          || (double)entity.rotationPitch != this.lastViewEntityPitch
          || (double)entity.rotationYaw != this.lastViewEntityYaw;
-      this.lastViewEntityX = entity.posX;
-      this.lastViewEntityY = entity.posY;
-      this.lastViewEntityZ = entity.posZ;
+      this.lastViewEntityX = d5;
+      this.lastViewEntityY = d6 + entity.getEyeHeight();
+      this.lastViewEntityZ = d7;
       this.lastViewEntityPitch = (double)entity.rotationPitch;
       this.lastViewEntityYaw = (double)entity.rotationYaw;
       boolean flag2 = this.debugFixedClippingHelper != null;
@@ -2676,7 +2682,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.clearRenderInfos();
          this.mc.mcProfiler.startSection("iteration");
          boolean occlusion = this.mc.renderChunksMany && !(flag && renderChunk != null && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube());
-         this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, n, occlusion);
+         this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, ++this.traversalFrame, occlusion);
          this.mc.mcProfiler.endSection();
       }
 
