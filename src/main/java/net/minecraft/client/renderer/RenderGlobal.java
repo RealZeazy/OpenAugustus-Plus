@@ -174,6 +174,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public Set chunksToUpdateForced = new LinkedHashSet();
    private int traversalFrame;
    private final Frustum.Snapshot terrainFrustum = new Frustum.Snapshot();
+   private final List<ContainerLocalRenderInformation> terrainOrder = new ArrayList<>();
+   private boolean terrainListsDirty;
+   private boolean traversalFog;
    private final ShadowSections shadowSections = new ShadowSections();
    private boolean lastSpectator;
    private boolean lastRenderChunksMany;
@@ -1723,6 +1726,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    private void clearTerrainLists() {
+      this.terrainFrustum.invalidate();
+      this.terrainOrder.clear();
       this.visibilityDeque.clear();
       this.renderInfosNormal.clear();
       this.renderInfosEntitiesNormal.clear();
@@ -2522,6 +2527,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    private void collectTerrain(RenderChunk eye, RenderChunk player, int x, int y, int z, int maxY, ICamera camera, int frame, boolean occlusion) {
+      this.terrainOrder.clear();
       this.visibilityDeque.clear();
       if (eye != null && eye.getPosition().getY() <= maxY) {
          this.visitSection(eye, null, camera, frame, occlusion, true);
@@ -2540,6 +2546,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
 
       boolean fog = VideoSettings.isFogOn();
+      this.traversalFog = fog;
       while (!this.visibilityDeque.isEmpty()) {
          ContainerLocalRenderInformation info = this.visibilityDeque.removeFirst();
          int exits = info.pendingExits;
@@ -2569,15 +2576,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
          info.seenExits = 0;
          info.initialize(direction, direction == null ? 0 : 1 << direction.ordinal());
-         if (!mesh.isEmpty() || section.isNeedsUpdate()) {
-            this.renderInfos.add(info);
-         }
-         if (section.getChunk().hasEntities) {
-            this.renderInfosEntities.add(info);
-         }
-         if (!mesh.getTileEntities().isEmpty()) {
-            this.renderInfosTileEntities.add(info);
-         }
+         info.recordVisibility();
+         this.terrainOrder.add(info);
+         this.addTerrainInfo(info, mesh);
       } else if (info.seenExits == 63) {
          return;
       }
@@ -2587,6 +2588,27 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       if (info.offerExits(exits)) {
          this.visibilityDeque.addLast(info);
       }
+   }
+
+   private void addTerrainInfo(ContainerLocalRenderInformation info, CompiledChunk mesh) {
+      RenderChunk section = info.renderChunk;
+      if (!mesh.isEmpty() || section.isNeedsUpdate()) this.renderInfos.add(info);
+      if (section.getChunk().hasEntities) this.renderInfosEntities.add(info);
+      if (!mesh.getTileEntities().isEmpty()) this.renderInfosTileEntities.add(info);
+   }
+
+   // The walk also crosses empty sections. Rebuild membership, not the graph, when all portals still match.
+   private boolean refreshTerrainLists() {
+      if (this.terrainOrder.isEmpty()) return false;
+      for (int i = 0; i < this.terrainOrder.size(); ++i) {
+         ContainerLocalRenderInformation info = this.terrainOrder.get(i);
+         if (!info.visibilityUnchanged()) {
+            this.clearRenderInfos();
+            return false;
+         }
+         this.addTerrainInfo(info, info.renderChunk.compiledChunk);
+      }
+      return true;
    }
 
    public void setupTerrain(Entity entity, double d, ICamera camera, int n, boolean flag) {
@@ -2606,6 +2628,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.frustumUpdatePosChunkY = entity.chunkCoordY;
          this.frustumUpdatePosChunkZ = entity.chunkCoordZ;
          this.viewFrustum.updateChunkPositions(entity.posX, entity.posZ);
+         this.terrainFrustum.invalidate();
          this.displayListEntitiesDirty = true;
       }
 
@@ -2630,12 +2653,14 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       int n3 = MathHelper.floor_double(d6 + (double)entity.getEyeHeight());
       int n4 = MathHelper.floor_double(d7);
       RenderChunk renderChunk = this.viewFrustum.getRenderChunk(n2, n3, n4);
-      this.displayListEntitiesDirty = this.displayListEntitiesDirty
-         || d5 != this.lastViewEntityX
+      if (d5 != this.lastViewEntityX
          || d6 + entity.getEyeHeight() != this.lastViewEntityY
          || d7 != this.lastViewEntityZ
          || (double)entity.rotationPitch != this.lastViewEntityPitch
-         || (double)entity.rotationYaw != this.lastViewEntityYaw;
+         || (double)entity.rotationYaw != this.lastViewEntityYaw) {
+         this.terrainFrustum.invalidate();
+         this.displayListEntitiesDirty = true;
+      }
       this.lastViewEntityX = d5;
       this.lastViewEntityY = d6 + entity.getEyeHeight();
       this.lastViewEntityZ = d7;
@@ -2647,12 +2672,13 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       int countLoadedChunks = this.getCountLoadedChunks();
       if (countLoadedChunks != this.countLoadedChunksPrev) {
          this.countLoadedChunksPrev = countLoadedChunks;
+         this.terrainFrustum.invalidate();
          this.displayListEntitiesDirty = true;
       }
 
       // A normal pass can consume a world change several frames before the next shadow map.
       if (!flag2 && this.displayListEntitiesDirty) {
-         this.terrainFrustum.invalidate();
+         this.terrainListsDirty = true;
          this.shadowSections.invalidate();
          this.displayListEntitiesDirty = false;
       }
@@ -2698,13 +2724,18 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.renderInfosEntities = this.renderInfosEntitiesNormal;
          this.renderInfosTileEntities = this.renderInfosTileEntitiesNormal;
          // Projection and interpolated rotation can change without moving the eye.
-         if (!flag2 && (this.terrainFrustum.update(camera) || this.lastSpectator != flag || this.lastRenderChunksMany != this.mc.renderChunksMany)) {
+         boolean viewChanged = !flag2 && (this.terrainFrustum.update(camera) || this.lastSpectator != flag
+            || this.lastRenderChunksMany != this.mc.renderChunksMany || this.traversalFog != VideoSettings.isFogOn());
+         if (!flag2 && (viewChanged || this.terrainListsDirty)) {
             this.lastSpectator = flag;
             this.lastRenderChunksMany = this.mc.renderChunksMany;
             this.clearRenderInfos();
             this.mc.mcProfiler.startSection("iteration");
             boolean occlusion = this.mc.renderChunksMany && !(flag && renderChunk != null && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube());
-            this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, ++this.traversalFrame, occlusion);
+            if (viewChanged || flag || renderChunk == null || !this.refreshTerrainLists()) {
+               this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, ++this.traversalFrame, occlusion);
+            }
+            this.terrainListsDirty = false;
             this.mc.mcProfiler.endSection();
          }
       }
@@ -2831,6 +2862,19 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       public int counter;
       private int seenExits;
       private int pendingExits;
+      private long visibility;
+
+      void recordVisibility() {
+         this.visibility = this.currentVisibility();
+      }
+
+      boolean visibilityUnchanged() {
+         return this.visibility == this.currentVisibility();
+      }
+
+      private long currentVisibility() {
+         return this.renderChunk.hasPendingGeometry() ? -1L : this.renderChunk.compiledChunk.getVisibilityMask();
+      }
 
       boolean offerExits(int exits) {
          int fresh = exits & ~this.seenExits;

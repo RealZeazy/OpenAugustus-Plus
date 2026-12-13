@@ -36,6 +36,10 @@ public class SetVisibility {
       return sb.toString();
    }
 
+   long mask() {
+      return this.bits;
+   }
+
    public boolean isVisible(EnumFacing a, EnumFacing b) {
       return (this.bits & bit(a, b)) != 0L;
    }

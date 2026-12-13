@@ -3,11 +3,14 @@ package net.minecraft.client.renderer;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
+import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.renderer.chunk.SetVisibility;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumWorldBlockLayer;
 import org.junit.Test;
 
 public final class SectionGridTest {
@@ -47,6 +50,47 @@ public final class SectionGridTest {
       checkShadowSections();
       grid.deleteGlResources();
       System.out.println("SectionGridTest OK: moving shadows, stationary zoom, 11 ring moves, six neighbors, negative and Y boundaries");
+   }
+
+   @Test
+   public void reusesOnlyUnchangedSectionPortals() {
+      RenderChunk section = new RenderChunk(null, null, new BlockPos(-16, 64, -32), 0);
+      RenderGlobal.ContainerLocalRenderInformation info = section.getRenderInfo();
+      section.setNeedsUpdate(false);
+      section.setCompiledChunk(corridor(EnumFacing.NORTH));
+      info.recordVisibility();
+
+      CompiledChunk replacement = corridor(EnumFacing.NORTH);
+      replacement.setLayerUsed(EnumWorldBlockLayer.TRANSLUCENT);
+      section.setCompiledChunk(replacement);
+      check(info.visibilityUnchanged());
+      section.setCompiledChunk(corridor(EnumFacing.SOUTH));
+      check(!info.visibilityUnchanged());
+
+      info.recordVisibility();
+      section.setNeedsUpdate(true);
+      check(!info.visibilityUnchanged());
+      info.recordVisibility();
+      section.setNeedsUpdate(false);
+      check(!info.visibilityUnchanged());
+
+      section.setCompiledChunk(CompiledChunk.DUMMY);
+      info.recordVisibility();
+      SetVisibility open = new SetVisibility();
+      open.setAllVisible(true);
+      replacement.setVisibility(open);
+      section.setCompiledChunk(replacement);
+      check(info.visibilityUnchanged());
+      open.setVisible(EnumFacing.DOWN, EnumFacing.EAST, false);
+      check(!info.visibilityUnchanged());
+   }
+
+   private static CompiledChunk corridor(EnumFacing exit) {
+      SetVisibility visibility = new SetVisibility();
+      visibility.setVisible(EnumFacing.UP, exit, true);
+      CompiledChunk mesh = new CompiledChunk();
+      mesh.setVisibility(visibility);
+      return mesh;
    }
 
    private static void checkShadowSections() {
