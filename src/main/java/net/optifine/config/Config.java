@@ -1,7 +1,5 @@
 package net.optifine.config;
 
-import net.augustus.ClientManagers;
-import net.augustus.modules.Module;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
@@ -68,8 +66,7 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GLContext;
-import org.lwjgl.opengl.PixelFormat;
+import org.lwjgl.opengl.GL;
 
 public class Config {
    public static final Float DEF_ALPHA_FUNC_LEVEL = 0.1F;
@@ -572,6 +569,7 @@ public class Config {
             fullscreenModeChecked = true;
             desktopModeChecked = false;
             DisplayMode displayMode = Display.getDisplayMode();
+            if ("Default".equals(gameSettings.ofFullscreenMode)) return;
             Dimension fullscreenDimension = getFullscreenDimension();
             if (fullscreenDimension == null) {
                return;
@@ -587,8 +585,8 @@ public class Config {
             }
 
             Display.setDisplayMode(displayMode2);
-            mc.displayWidth = Display.getDisplayMode().getWidth();
-            mc.displayHeight = Display.getDisplayMode().getHeight();
+            mc.displayWidth = Display.getWidth();
+            mc.displayHeight = Display.getHeight();
             if (mc.displayWidth <= 0) {
                mc.displayWidth = 1;
             }
@@ -605,7 +603,6 @@ public class Config {
             }
 
             updateFramebufferSize();
-            Display.setFullscreen(true);
             mc.gameSettings.updateVSync();
             GlStateManager.enableTexture2D();
          } else {
@@ -616,12 +613,7 @@ public class Config {
             desktopModeChecked = true;
             fullscreenModeChecked = false;
             mc.gameSettings.updateVSync();
-            Display.update();
             GlStateManager.enableTexture2D();
-            if (!Minecraft.isRunningOnMac) {
-               Display.setResizable(false);
-               Display.setResizable(true);
-            }
          }
       } catch (Exception e) {
          e.printStackTrace();
@@ -854,43 +846,9 @@ public class Config {
    }
 
    public static void checkDisplaySettings() {
-      int antialiasingLevel2 = getAntialiasingLevel();
-      if (antialiasingLevel2 > 0) {
-         DisplayMode displayMode = Display.getDisplayMode();
-         dbg("FSAA Samples: " + antialiasingLevel2);
-
-         try {
-            Display.destroy();
-            Display.setDisplayMode(displayMode);
-            Display.create(new PixelFormat().withDepthBits(24).withSamples(antialiasingLevel2));
-            Display.setResizable(false);
-            Display.setResizable(true);
-         } catch (LWJGLException e) {
-            warn("Error setting FSAA: " + antialiasingLevel2 + "x");
-            e.printStackTrace();
-
-            try {
-               Display.setDisplayMode(displayMode);
-               Display.create(new PixelFormat().withDepthBits(24));
-               Display.setResizable(false);
-               Display.setResizable(true);
-            } catch (LWJGLException e2) {
-               e2.printStackTrace();
-
-               try {
-                  Display.setDisplayMode(displayMode);
-                  Display.create();
-                  Display.setResizable(false);
-                  Display.setResizable(true);
-               } catch (LWJGLException e3) {
-                  e3.printStackTrace();
-               }
-            }
-         }
-
-         if (!Minecraft.isRunningOnMac && getDefaultResourcePack() != null) {
-            Minecraft.getMinecraft().setWindowIcon(((Module)ClientManagers.moduleManager.invisMode).isToggled());
-         }
+      // Recreating the window here would invalidate all GL objects allocated at startup.
+      if (Display.isCreated()) {
+         antialiasingLevel = GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_SAMPLES);
       }
    }
 
@@ -1348,16 +1306,16 @@ public class Config {
       openGlVendor = GL11.glGetString(7936);
       log("OpenGL: " + openGlRenderer + ", version " + openGlVersion + ", " + openGlVendor);
       log("OpenGL Version: " + getOpenGlVersionString());
-      if (!GLContext.getCapabilities().OpenGL12) {
+      if (!GL.getCapabilities().OpenGL12) {
          log("OpenGL Mipmap levels: Not available (GL12.GL_TEXTURE_MAX_LEVEL)");
       }
 
-      fancyFogAvailable = GLContext.getCapabilities().GL_NV_fog_distance;
+      fancyFogAvailable = GL.getCapabilities().GL_NV_fog_distance;
       if (!fancyFogAvailable) {
          log("OpenGL Fancy fog: Not available (GL_NV_fog_distance)");
       }
 
-      occlusionAvailable = GLContext.getCapabilities().GL_ARB_occlusion_query;
+      occlusionAvailable = GL.getCapabilities().GL_ARB_occlusion_query;
       if (!occlusionAvailable) {
          log("OpenGL Occlussion culling: Not available (GL_ARB_occlusion_query)");
       }
@@ -1368,7 +1326,6 @@ public class Config {
 
    public static void initDisplay() {
       checkInitialized();
-      antialiasingLevel = gameSettings.ofAaLevel;
       checkDisplaySettings();
       checkDisplayMode();
       minecraftThread = Thread.currentThread();
@@ -1520,6 +1477,7 @@ public class Config {
    public static DisplayMode[] getDisplayModes() {
       if (displayModes == null) {
          try {
+            if (desktopDisplayMode == null) desktopDisplayMode = Display.getDesktopDisplayMode();
             DisplayMode[] availableDisplayModes = Display.getAvailableDisplayModes();
             Set displayModeDimensions = getDisplayModeDimensions(availableDisplayModes);
             ArrayList list = new ArrayList();
@@ -1730,52 +1688,52 @@ public class Config {
    }
 
    private static GlVersion getGlVersionLwjgl() {
-      return GLContext.getCapabilities().OpenGL44
+      return GL.getCapabilities().OpenGL44
          ? new GlVersion(4, 4)
          : (
-            GLContext.getCapabilities().OpenGL43
+            GL.getCapabilities().OpenGL43
                ? new GlVersion(4, 3)
                : (
-                  GLContext.getCapabilities().OpenGL42
+                  GL.getCapabilities().OpenGL42
                      ? new GlVersion(4, 2)
                      : (
-                        GLContext.getCapabilities().OpenGL41
+                        GL.getCapabilities().OpenGL41
                            ? new GlVersion(4, 1)
                            : (
-                              GLContext.getCapabilities().OpenGL40
+                              GL.getCapabilities().OpenGL40
                                  ? new GlVersion(4, 0)
                                  : (
-                                    GLContext.getCapabilities().OpenGL33
+                                    GL.getCapabilities().OpenGL33
                                        ? new GlVersion(3, 3)
                                        : (
-                                          GLContext.getCapabilities().OpenGL32
+                                          GL.getCapabilities().OpenGL32
                                              ? new GlVersion(3, 2)
                                              : (
-                                                GLContext.getCapabilities().OpenGL31
+                                                GL.getCapabilities().OpenGL31
                                                    ? new GlVersion(3, 1)
                                                    : (
-                                                      GLContext.getCapabilities().OpenGL30
+                                                      GL.getCapabilities().OpenGL30
                                                          ? new GlVersion(3, 0)
                                                          : (
-                                                            GLContext.getCapabilities().OpenGL21
+                                                            GL.getCapabilities().OpenGL21
                                                                ? new GlVersion(2, 1)
                                                                : (
-                                                                  GLContext.getCapabilities().OpenGL20
+                                                                  GL.getCapabilities().OpenGL20
                                                                      ? new GlVersion(2, 0)
                                                                      : (
-                                                                        GLContext.getCapabilities().OpenGL15
+                                                                        GL.getCapabilities().OpenGL15
                                                                            ? new GlVersion(1, 5)
                                                                            : (
-                                                                              GLContext.getCapabilities().OpenGL14
+                                                                              GL.getCapabilities().OpenGL14
                                                                                  ? new GlVersion(1, 4)
                                                                                  : (
-                                                                                    GLContext.getCapabilities().OpenGL13
+                                                                                    GL.getCapabilities().OpenGL13
                                                                                        ? new GlVersion(1, 3)
                                                                                        : (
-                                                                                          GLContext.getCapabilities().OpenGL12
+                                                                                          GL.getCapabilities().OpenGL12
                                                                                              ? new GlVersion(1, 2)
                                                                                              : (
-                                                                                                GLContext.getCapabilities().OpenGL11
+                                                                                                GL.getCapabilities().OpenGL11
                                                                                                    ? new GlVersion(1, 1)
                                                                                                    : new GlVersion(1, 0)
                                                                                              )

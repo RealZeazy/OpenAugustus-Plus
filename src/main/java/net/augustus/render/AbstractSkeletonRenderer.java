@@ -60,7 +60,7 @@ public abstract class AbstractSkeletonRenderer {
 
    public void withPartTransform(ModelRenderer modelRenderer, int n, SkeletonBoxConsumer skeletonBoxConsumer) {
       GlStateManager.pushMatrix();
-      GL11.glLoadMatrix(MODELVIEW_MATRIX_BUFFER);
+      GL11.glLoadMatrixf(MODELVIEW_MATRIX_BUFFER);
       List cubeList = modelRenderer.cubeList;
       double d = 0.0625;
       GlStateManager.translate(modelRenderer.offsetX, modelRenderer.offsetY, modelRenderer.offsetZ);
@@ -84,7 +84,7 @@ public abstract class AbstractSkeletonRenderer {
             GlStateManager.scale(modelRenderer.scaleX, modelRenderer.scaleY, modelRenderer.scaleZ);
          }
 
-         GL11.glGetFloat(2982, this.partMatrixBuffer);
+         GL11.glGetFloatv(2982, this.partMatrixBuffer);
          if (flag) {
             GlStateManager.scale(1.0F / modelRenderer.scaleX, 1.0F / modelRenderer.scaleY, 1.0F / modelRenderer.scaleZ);
          }
@@ -107,7 +107,7 @@ public abstract class AbstractSkeletonRenderer {
             GlStateManager.scale(modelRenderer.scaleX, modelRenderer.scaleY, modelRenderer.scaleZ);
          }
 
-         GL11.glGetFloat(2982, this.partMatrixBuffer);
+         GL11.glGetFloatv(2982, this.partMatrixBuffer);
          if (flag) {
             GlStateManager.scale(1.0F / modelRenderer.scaleX, 1.0F / modelRenderer.scaleY, 1.0F / modelRenderer.scaleZ);
          }
@@ -117,7 +117,7 @@ public abstract class AbstractSkeletonRenderer {
             GlStateManager.scale(modelRenderer.scaleX, modelRenderer.scaleY, modelRenderer.scaleZ);
          }
 
-         GL11.glGetFloat(2982, this.partMatrixBuffer);
+         GL11.glGetFloatv(2982, this.partMatrixBuffer);
          if (flag) {
             GlStateManager.scale(1.0F / modelRenderer.scaleX, 1.0F / modelRenderer.scaleY, 1.0F / modelRenderer.scaleZ);
          }
@@ -180,7 +180,7 @@ public abstract class AbstractSkeletonRenderer {
    }
 
    public static void captureModelViewMatrix() {
-      GL11.glGetFloat(2982, MODELVIEW_MATRIX_BUFFER);
+      GL11.glGetFloatv(2982, MODELVIEW_MATRIX_BUFFER);
    }
 
    public final ModelRenderer getHead() {

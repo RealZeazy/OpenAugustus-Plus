@@ -41,7 +41,8 @@ public class SoundManager {
    private final SoundHandler sndHandler;
    private final GameSettings options;
    private SoundManager.SoundSystemStarterThread sndSystem;
-   private boolean loaded;
+   private volatile boolean loaded;
+   private WorkerTask pendingLoad;
    private int playTime = 0;
    private final Map playingSounds = HashBiMap.create();
    private final Map invPlayingSounds;
@@ -137,14 +138,30 @@ public class SoundManager {
    }
 
    private synchronized void loadSoundSystem() {
-      if (!this.loaded) {
-         try {
-            new Thread(new SoundManager.WorkerTask(this), "Sound Library Loader").start();
-         } catch (RuntimeException e) {
-            logger.error(LOG_MARKER, "Error starting SoundSystem. Turning off sounds & music", e);
-            this.options.setSoundLevel(SoundCategory.MASTER, 0.0F);
-            this.options.saveOptions();
-         }
+      if (this.loaded || this.pendingLoad != null) return;
+      this.pendingLoad = new WorkerTask(this);
+      try {
+         new Thread(this.pendingLoad, "Sound Library Loader").start();
+      } catch (RuntimeException e) {
+         this.pendingLoad = null;
+         logger.error(LOG_MARKER, "Error starting SoundSystem", e);
+      }
+   }
+
+   private synchronized void startSoundSystem(WorkerTask task) {
+      // An unload may have overtaken the loader before its thread started.
+      if (task != this.pendingLoad) return;
+      try {
+         SoundSystemConfig.setLogger(new WorkerTask.DefaultSoundSystemLogger(task));
+         this.sndSystem = new SoundSystemStarterThread(this, null);
+         this.sndSystem.setMasterVolume(this.options.getSoundLevel(SoundCategory.MASTER));
+         this.loaded = true;
+         logger.info(LOG_MARKER, "Sound engine started");
+      } catch (RuntimeException | LinkageError e) {
+         logger.error(LOG_MARKER, "Error initializing SoundSystem", e);
+         this.closeSoundSystem();
+      } finally {
+         this.pendingLoad = null;
       }
    }
 
@@ -174,7 +191,7 @@ public class SoundManager {
       }
    }
 
-   public void reloadSoundSystem() {
+   public synchronized void reloadSoundSystem() {
       this.unloadSoundSystem();
       this.loadSoundSystem();
    }
@@ -275,11 +292,22 @@ public class SoundManager {
       this.pausedChannels.clear();
    }
 
-   public void unloadSoundSystem() {
-      if (this.loaded) {
-         this.stopAllSounds();
-         this.sndSystem.cleanup();
-         this.loaded = false;
+   public synchronized void unloadSoundSystem() {
+      this.pendingLoad = null;
+      try {
+         if (this.loaded) this.stopAllSounds();
+      } finally {
+         this.closeSoundSystem();
+      }
+   }
+
+   private void closeSoundSystem() {
+      this.loaded = false;
+      try {
+         if (this.sndSystem != null) this.sndSystem.cleanup();
+      } finally {
+         this.sndSystem = null;
+         OpenALContext.destroy();
       }
    }
 
@@ -398,11 +426,7 @@ public class SoundManager {
 
       @Override
       public void run() {
-         SoundSystemConfig.setLogger(new SoundManager.WorkerTask.DefaultSoundSystemLogger(this));
-         SoundManager.assignSndSystem(this.soundManager, new SoundManager.SoundSystemStarterThread(this.soundManager, null));
-         SoundManager.assignLoaded(this.soundManager, true);
-         SoundManager.accessSndSystem(this.soundManager).setMasterVolume(SoundManager.accessOptions(this.soundManager).getSoundLevel(SoundCategory.MASTER));
-         SoundManager.accessLogger().info(SoundManager.accessLOG_MARKER(), "Sound engine started");
+         this.soundManager.startSoundSystem(this);
       }
 
       public WorkerTask(SoundManager soundManager2) {

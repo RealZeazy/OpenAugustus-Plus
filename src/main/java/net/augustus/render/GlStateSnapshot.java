@@ -231,14 +231,14 @@ public class GlStateSnapshot {
       }
 
       FloatBuffer floatBuffer = BufferUtils.createFloatBuffer(16);
-      GL11.glGetFloat(2982, floatBuffer);
+      GL11.glGetFloatv(2982, floatBuffer);
       if (!this.matricesEqual(this.modelViewMatrix, floatBuffer)) {
          sb.append("  DIFF ModelView Matrix has changed.\n");
          flag = true;
       }
 
       FloatBuffer floatBuffer2 = BufferUtils.createFloatBuffer(16);
-      GL11.glGetFloat(2983, floatBuffer2);
+      GL11.glGetFloatv(2983, floatBuffer2);
       if (!this.matricesEqual(this.projectionMatrix, floatBuffer2)) {
          sb.append("  DIFF Projection Matrix has changed.\n");
          flag = true;
@@ -304,22 +304,22 @@ public class GlStateSnapshot {
       this.activeTextureUnit = GlStateManager.getActiveTextureUnit();
       ((Buffer)this.modelViewMatrix).clear();
       ((Buffer)this.projectionMatrix).clear();
-      GL11.glGetFloat(2982, this.modelViewMatrix);
-      GL11.glGetFloat(2983, this.projectionMatrix);
+      GL11.glGetFloatv(2982, this.modelViewMatrix);
+      GL11.glGetFloatv(2983, this.projectionMatrix);
       this.lineWidth = GL11.glGetFloat(2849);
       this.pointSize = GL11.glGetFloat(2833);
       this.lineSmoothEnabled = GL11.glIsEnabled(2848);
       this.pointSmoothEnabled = GL11.glIsEnabled(2832);
-      GL11.glGetInteger(2978, this.viewportBuffer);
+      GL11.glGetIntegerv(2978, this.viewportBuffer);
    }
 
    public void restore(ShaderRenderPass shaderRenderPass) {
       int n = GL11.glGetInteger(2976);
       GL11.glViewport(this.viewportBuffer.get(0), this.viewportBuffer.get(1), this.viewportBuffer.get(2), this.viewportBuffer.get(3));
       GL11.glMatrixMode(5889);
-      GL11.glLoadMatrix(this.projectionMatrix);
+      GL11.glLoadMatrixf(this.projectionMatrix);
       GL11.glMatrixMode(5888);
-      GL11.glLoadMatrix(this.modelViewMatrix);
+      GL11.glLoadMatrixf(this.modelViewMatrix);
       GL11.glMatrixMode(n);
       GlStateManager.resetColor();
       GlStateManager.color(this.colorRed, this.colorGreen, this.colorBlue, this.colorAlpha);
@@ -522,7 +522,7 @@ public class GlStateSnapshot {
       sb.append(String.format("  Color Logic: %b (Op: %d)\n", GlStateManager.isColorLogicEnabled(), GlStateManager.getColorLogicOp()));
       sb.append(String.format("  Normalize: %b, RescaleNormal: %b\n", GlStateManager.isNormalizeEnabled(), GlStateManager.isRescaleNormalEnabled()));
       IntBuffer intBuffer = BufferUtils.createIntBuffer(16);
-      GL11.glGetInteger(2978, intBuffer);
+      GL11.glGetIntegerv(2978, intBuffer);
       sb.append(String.format(" [Viewport] X=%d, Y=%d, W=%d, H=%d\n", intBuffer.get(0), intBuffer.get(1), intBuffer.get(2), intBuffer.get(3)));
       sb.append("▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓\n");
       System.out.println(sb.toString());
@@ -684,7 +684,7 @@ public class GlStateSnapshot {
       }
 
       FloatBuffer floatBuffer = BufferUtils.createFloatBuffer(16);
-      GL11.glGetFloat(2816, floatBuffer);
+      GL11.glGetFloatv(2816, floatBuffer);
       float f2 = floatBuffer.get(0);
       float f3 = floatBuffer.get(1);
       float f4 = floatBuffer.get(2);

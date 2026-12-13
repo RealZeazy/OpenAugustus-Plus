@@ -382,7 +382,7 @@ public class GlStateManager {
    }
 
    public static void getFloat(int n, FloatBuffer floatBuffer) {
-      GL11.glGetFloat(n, floatBuffer);
+      GL11.glGetFloatv(n, floatBuffer);
    }
 
    public static void glVertexPointer(int n, int n2, int n3, int n4) {
@@ -398,7 +398,7 @@ public class GlStateManager {
    }
 
    public static void multMatrix(FloatBuffer floatBuffer) {
-      GL11.glMultMatrix(floatBuffer);
+      GL11.glMultMatrixf(floatBuffer);
    }
 
    public static void disableTexGenCoord(GlStateManager.TexGen texGen) {
@@ -542,7 +542,7 @@ public class GlStateManager {
    }
 
    public static void glFog(int n, FloatBuffer floatBuffer) {
-      GL11.glFog(n, floatBuffer);
+      GL11.glFogfv(n, floatBuffer);
    }
 
    public static void enableFog() {
@@ -614,7 +614,7 @@ public class GlStateManager {
    }
 
    public static void texGen(GlStateManager.TexGen texGen, int n, FloatBuffer floatBuffer) {
-      GL11.glTexGen(texGenCoord(texGen).coord, n, floatBuffer);
+      GL11.glTexGenfv(texGenCoord(texGen).coord, n, floatBuffer);
    }
 
    public static void texGen(GlStateManager.TexGen texGen, int n) {

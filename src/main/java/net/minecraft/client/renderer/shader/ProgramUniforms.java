@@ -234,7 +234,7 @@ public final class ProgramUniforms {
             bindings.written[this.slot] = true;
             int location = this.location(bindings);
             if (location >= 0) {
-               ARBShaderObjects.glUniformMatrix4ARB(location, transpose, matrix);
+               ARBShaderObjects.glUniformMatrix4fvARB(location, transpose, matrix);
                this.checkUpload();
             }
          }

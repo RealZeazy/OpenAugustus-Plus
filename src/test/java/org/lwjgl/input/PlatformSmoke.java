@@ -1,0 +1,183 @@
+package org.lwjgl.input;
+
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import net.minecraft.client.audio.OpenALContext;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.Sys;
+import org.lwjgl.glfw.GLFWCharCallback;
+import org.lwjgl.glfw.GLFWCursorPosCallback;
+import org.lwjgl.glfw.GLFWKeyCallback;
+import org.lwjgl.glfw.GLFWMouseButtonCallback;
+import org.lwjgl.glfw.GLFWScrollCallback;
+import org.lwjgl.glfw.GLFWWindowFocusCallback;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.DisplayMode;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.PixelFormat;
+import org.lwjgl.util.glu.GLU;
+import org.newdawn.slick.UnicodeFont;
+import org.newdawn.slick.font.effects.ColorEffect;
+import paulscode.sound.SoundSystem;
+import paulscode.sound.libraries.LibraryLWJGLOpenAL;
+
+import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.nanovg.NanoVGGL2.*;
+import static org.lwjgl.openal.AL10.*;
+import static org.lwjgl.openal.ALC10.*;
+import static org.lwjgl.opengl.GL11.*;
+
+/** Exercises the packaged jar without starting the game or sending input to the desktop. */
+public final class PlatformSmoke {
+   private static void check(boolean condition, String what) {
+      if (!condition) throw new AssertionError(what);
+   }
+
+   public static void main(String[] args) throws Exception {
+      System.out.println("Java " + System.getProperty("java.version") + " LWJGL " + Sys.getVersion());
+      for (int pass = 0; pass < 2; pass++) {
+         try {
+            Display.setVisible(false);
+            Display.setTitle("Platform smoke");
+            Display.setIcon(new ByteBuffer[]{ByteBuffer.allocate(16 * 16 * 4)});
+            Display.setResizable(true);
+            Display.setDisplayMode(new DisplayMode(176, 128));
+            check(Display.getAvailableDisplayModes().length != 0, "Monitor modes");
+            Display.create(new PixelFormat().withDepthBits(24));
+            long window = glfwGetCurrentContext();
+            check(window != 0L && Display.isCreated() && !Display.isVisible(), "Hidden GLFW window");
+            check(Keyboard.isCreated() && Mouse.isCreated() && !Display.isCloseRequested(), "Input attached");
+            System.out.println(glfwGetVersionString() + " GL " + glGetString(GL_VERSION) + " " + glGetString(GL_RENDERER));
+            Display.setVSyncEnabled(true);
+            Display.update();
+            Display.setVSyncEnabled(false);
+            int old = Display.getWidth();
+            Display.setDisplayMode(new DisplayMode(232, 152));
+            Display.update();
+            check(Display.getWidth() != old && Display.getHeight() > 0 && Display.wasResized() && !Display.wasResized(), "Resize");
+            check(glfwGetCurrentContext() == window, "Context survived resize");
+            graphics();
+            font();
+            input(window);
+            glfwSetWindowShouldClose(window, true);
+            check(Display.isCloseRequested(), "Close flag");
+         } finally {
+            Display.destroy();
+            Display.destroy();
+         }
+         check(!Display.isCreated() && !Keyboard.isCreated() && !Mouse.isCreated(), "Window cleanup");
+         System.out.println("Window pass " + pass + ": draw, resize, callbacks and cleanup OK");
+      }
+      sound();
+      System.out.println("Platform smoke OK");
+   }
+
+   private static void graphics() {
+      check(GL.getCapabilities().OpenGL21, "OpenGL 2.1");
+      int width = Display.getWidth(), height = Display.getHeight();
+      glViewport(0, 0, width, height);
+      glClearColor(0, 0, 0, 1);
+      glClear(GL_COLOR_BUFFER_BIT);
+      glMatrixMode(GL_PROJECTION);
+      glPushMatrix();
+      GLU.gluPerspective(60, 1.0f, 0.1f, 100.0f);
+      FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
+      glGetFloatv(GL_PROJECTION_MATRIX, matrix);
+      check(matrix.get(11) == -1.0f, "GLU perspective");
+      glPopMatrix();
+      glMatrixMode(GL_MODELVIEW);
+      glColor3f(1, 0, 0);
+      glBegin(GL_TRIANGLES);
+      glVertex2f(-1, -1);
+      glVertex2f(1, -1);
+      glVertex2f(0, 1);
+      glEnd();
+      ByteBuffer rgba = BufferUtils.createByteBuffer(4);
+      glReadPixels(width / 2, height / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+      check((rgba.get(0) & 255) > 240 && rgba.get(1) == 0 && rgba.get(2) == 0, "Fixed pipeline readback");
+      check(glGetError() == GL_NO_ERROR, "GL error");
+      long vg = nvgCreate(0);
+      check(vg != 0, "NanoVG GL2");
+      nvgDelete(vg);
+      Display.update();
+   }
+
+   private static void font() throws Exception {
+      UnicodeFont font = new UnicodeFont(new java.awt.Font("Dialog", java.awt.Font.PLAIN, 14));
+      try {
+         font.getEffects().add(new ColorEffect(java.awt.Color.WHITE));
+         font.addGlyphs("Aa9");
+         check(font.loadGlyphs(), "Glyph loading");
+         font.drawString(0, 0, "Aa9");
+         check(font.getWidth("Aa9") > 0, "Font metrics");
+      } finally {
+         font.destroy();
+      }
+      check(glGetError() == GL_NO_ERROR, "Slick render");
+   }
+
+   private static void input(long window) {
+      // Fetch and restore the installed callbacks. No OS input synthesis or desktop focus.
+      GLFWKeyCallback key = glfwSetKeyCallback(window, null);
+      glfwSetKeyCallback(window, key);
+      GLFWCharCallback text = glfwSetCharCallback(window, null);
+      glfwSetCharCallback(window, text);
+      GLFWCursorPosCallback move = glfwSetCursorPosCallback(window, null);
+      glfwSetCursorPosCallback(window, move);
+      GLFWMouseButtonCallback button = glfwSetMouseButtonCallback(window, null);
+      glfwSetMouseButtonCallback(window, button);
+      GLFWScrollCallback wheel = glfwSetScrollCallback(window, null);
+      glfwSetScrollCallback(window, wheel);
+      GLFWWindowFocusCallback focus = glfwSetWindowFocusCallback(window, null);
+      glfwSetWindowFocusCallback(window, focus);
+      focus.invoke(window, true);
+      key.invoke(window, GLFW_KEY_A, 30, GLFW_PRESS, 0);
+      text.invoke(window, 'a');
+      check(Keyboard.next() && Keyboard.getEventKey() == 30 && Keyboard.getEventCharacter() == 'a', "Key callback");
+      move.invoke(window, 0, 0);
+      check(Mouse.getX() == 0 && Mouse.getY() == Display.getHeight() - 1, "Y origin");
+      while (Mouse.next()) { /* drain initial position */ }
+      button.invoke(window, 1, GLFW_PRESS, 0);
+      wheel.invoke(window, 0, -1);
+      check(Mouse.next() && Mouse.getEventButton() == 1 && Mouse.getEventButtonState(), "Mouse callback");
+      check(Mouse.next() && Mouse.getEventDWheel() == -120, "Wheel callback");
+      Mouse.setRawInput(true);
+      Mouse.setGrabbed(true);
+      check(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED, "Capture");
+      if (glfwRawMouseMotionSupported()) check(glfwGetInputMode(window, GLFW_RAW_MOUSE_MOTION) == GLFW_TRUE, "Raw");
+      focus.invoke(window, false);
+      check(!Keyboard.isKeyDown(30) && !Mouse.isButtonDown(1) && Display.wasFocusLost(), "Focus releases");
+      check(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_NORMAL, "Capture released");
+      Mouse.setGrabbed(false);
+      Mouse.setRawInput(false);
+   }
+
+   private static void sound() throws Exception {
+      try {
+         OpenALContext.create();
+         check(alcGetCurrentContext() != 0, "Current OpenAL context");
+         FutureTask<String> worker = new FutureTask<>(() -> {
+            int source = alGenSources();
+            check(source != 0, "OpenAL source");
+            alDeleteSources(source);
+            check(alGetError() == AL_NO_ERROR, "OpenAL worker");
+            return alGetString(AL_VERSION);
+         });
+         new Thread(worker, "OpenAL worker test").start();
+         System.out.println("OpenAL " + worker.get(5, TimeUnit.SECONDS));
+      } finally {
+         OpenALContext.destroy();
+      }
+      SoundSystem player = new SoundSystem(LibraryLWJGLOpenAL.class);
+      try {
+         check(OpenALContext.isCreated(), "Paulscode OpenAL backend");
+         player.setMasterVolume(0.5f);
+         player.setListenerPosition(0.0f, 1.0f, 2.0f);
+      } finally {
+         player.cleanup();
+      }
+      check(!OpenALContext.isCreated() && alcGetCurrentContext() == 0, "OpenAL cleanup");
+   }
+}

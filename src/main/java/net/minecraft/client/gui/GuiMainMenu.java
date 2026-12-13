@@ -36,7 +36,7 @@ import org.apache.commons.io.Charsets;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GLContext;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.util.glu.Project;
 
 public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
@@ -351,7 +351,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
 
       this.updateCounter = random.nextFloat();
       this.openGLWarning1 = "";
-      if (!GLContext.getCapabilities().OpenGL20 && !OpenGlHelper.areShadersSupported()) {
+      if (!GL.getCapabilities().OpenGL20 && !OpenGlHelper.areShadersSupported()) {
          this.openGLWarning1 = I18n.format("title.oldgl1", new Object[0]);
          this.openGLWarning2 = I18n.format("title.oldgl2", new Object[0]);
          this.openGLWarningLink = "https://help.mojang.com/customer/portal/articles/325948?ref=game";

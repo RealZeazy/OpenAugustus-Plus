@@ -4,14 +4,13 @@ import java.nio.IntBuffer;
 import net.optifine.config.Config;
 import org.lwjgl.LWJGLException;
 import org.lwjgl.opengl.ARBDebugOutput;
-import org.lwjgl.opengl.ARBDebugOutputCallback;
-import org.lwjgl.opengl.ContextAttribs;
 import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GLDebugMessageARBCallback;
 import org.lwjgl.opengl.PixelFormat;
-import org.lwjgl.opengl.ARBDebugOutputCallback.Handler;
 
-public class GlDebugHandler implements Handler {
+public class GlDebugHandler {
 
    private String getUnknown(int n) {
       return "Unknown (0x" + Integer.toHexString(n).toUpperCase() + ")";
@@ -69,9 +68,11 @@ public class GlDebugHandler implements Handler {
    }
 
    public static void createDisplayDebug() throws LWJGLException {
-      ContextAttribs contextAttribs = new ContextAttribs().withDebug(true);
-      Display.create(new PixelFormat().withDepthBits(24), contextAttribs);
-      ARBDebugOutput.glDebugMessageCallbackARB(new ARBDebugOutputCallback(new GlDebugHandler()));
+      Display.create(new PixelFormat().withDepthBits(24).withDebug(true));
+      if (!GL.getCapabilities().GL_ARB_debug_output) return;
+      GlDebugHandler handler = new GlDebugHandler();
+      Display.setDebugCallback((source, type, id, severity, length, message, data) ->
+         handler.handleMessage(source, type, id, severity, GLDebugMessageARBCallback.getMessage(length, message)));
       ARBDebugOutput.glDebugMessageControlARB(4352, 4352, 4352, (IntBuffer)null, true);
       GL11.glEnable(33346);
    }

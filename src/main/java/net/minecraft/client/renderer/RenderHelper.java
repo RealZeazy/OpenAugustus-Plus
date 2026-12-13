@@ -26,16 +26,16 @@ public class RenderHelper {
       float f = 0.4F;
       float f2 = 0.6F;
       float f3 = 0.0F;
-      GL11.glLight(16384, 4611, setColorBuffer(LIGHT0_POS.xCoord, LIGHT0_POS.yCoord, LIGHT0_POS.zCoord, 0.0));
-      GL11.glLight(16384, 4609, setColorBuffer(f2, f2, f2, 1.0F));
-      GL11.glLight(16384, 4608, setColorBuffer(0.0F, 0.0F, 0.0F, 1.0F));
-      GL11.glLight(16384, 4610, setColorBuffer(f3, f3, f3, 1.0F));
-      GL11.glLight(16385, 4611, setColorBuffer(LIGHT1_POS.xCoord, LIGHT1_POS.yCoord, LIGHT1_POS.zCoord, 0.0));
-      GL11.glLight(16385, 4609, setColorBuffer(f2, f2, f2, 1.0F));
-      GL11.glLight(16385, 4608, setColorBuffer(0.0F, 0.0F, 0.0F, 1.0F));
-      GL11.glLight(16385, 4610, setColorBuffer(f3, f3, f3, 1.0F));
+      GL11.glLightfv(16384, 4611, setColorBuffer(LIGHT0_POS.xCoord, LIGHT0_POS.yCoord, LIGHT0_POS.zCoord, 0.0));
+      GL11.glLightfv(16384, 4609, setColorBuffer(f2, f2, f2, 1.0F));
+      GL11.glLightfv(16384, 4608, setColorBuffer(0.0F, 0.0F, 0.0F, 1.0F));
+      GL11.glLightfv(16384, 4610, setColorBuffer(f3, f3, f3, 1.0F));
+      GL11.glLightfv(16385, 4611, setColorBuffer(LIGHT1_POS.xCoord, LIGHT1_POS.yCoord, LIGHT1_POS.zCoord, 0.0));
+      GL11.glLightfv(16385, 4609, setColorBuffer(f2, f2, f2, 1.0F));
+      GL11.glLightfv(16385, 4608, setColorBuffer(0.0F, 0.0F, 0.0F, 1.0F));
+      GL11.glLightfv(16385, 4610, setColorBuffer(f3, f3, f3, 1.0F));
       GlStateManager.shadeModel(7424);
-      GL11.glLightModel(2899, setColorBuffer(f, f, f, 1.0F));
+      GL11.glLightModelfv(2899, setColorBuffer(f, f, f, 1.0F));
    }
 
    private static FloatBuffer setColorBuffer(double d, double d2, double d3, double d4) {
