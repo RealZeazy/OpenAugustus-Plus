@@ -61,6 +61,9 @@ public class TextureProbeTest {
                 Dimension size = TextureUtils.getImageSize(input, "png");
                 check(!input.closed && new Dimension(width, 7).equals(size), "ImageIO dimensions");
             }
+            try (Input input = new Input(png)) {
+                check(new Dimension(width, 7).equals(TextureUtils.getImageSize(input, null)) && !input.closed, "format sniffing");
+            }
             int rounded = 16;
             while (rounded < width) {
                 rounded *= 2;

@@ -29,50 +29,34 @@ public class SimpleTexture extends AbstractTexture {
       this.deleteGlTexture();
       this.locationEmissive = null;
       this.isEmissive = false;
-      InputStream in = null;
-
-      try {
-         IResource resource = this.useResourceManager ? resourceManager.getResource(this.textureLocation) : null;
-         in = this.useResourceManager
-            ? resource.getInputStream()
+      IResource resource = this.useResourceManager ? resourceManager.getResource(this.textureLocation) : null;
+      InputStream input = this.useResourceManager ? resource.getInputStream()
             : this.getClass().getResourceAsStream("/assets/" + this.textureLocation.getResourceDomain() + "/" + this.textureLocation.getResourcePath());
-         BufferedImage image = TextureUtil.readBufferedImage(in);
-         if (image != null) {
-            boolean flag = false;
-            boolean flag2 = false;
-            if (resource != null && resource.hasMetadata()) {
-               try {
-                  TextureMetadataSection metadata = (TextureMetadataSection)resource.getMetadata("texture");
-                  if (metadata != null) {
-                     flag = metadata.getTextureBlur();
-                     flag2 = metadata.getTextureClamp();
-                  }
-               } catch (RuntimeException e) {
-                  LOGGER.warn("Failed reading metadata of: " + this.textureLocation, e);
-               }
+      BufferedImage image = TextureUtil.readBufferedImage(input);
+      if (image == null) {
+         throw new IOException("Invalid texture: " + this.textureLocation);
+      }
+
+      boolean blur = false;
+      boolean clamp = false;
+      if (resource != null && resource.hasMetadata()) {
+         try {
+            TextureMetadataSection metadata = (TextureMetadataSection)resource.getMetadata("texture");
+            if (metadata != null) {
+               blur = metadata.getTextureBlur();
+               clamp = metadata.getTextureClamp();
             }
-
-            if (Config.isShaderPackLoaded()) {
-               ShadersTex.loadSimpleTexture(this.getGlTextureId(), image, flag, flag2, resourceManager, this.textureLocation, this.getMultiTexID());
-            } else {
-               TextureUtil.uploadTextureImageAllocate(this.getGlTextureId(), image, flag, flag2);
-            }
-
-            if (EmissiveTextures.isActive()) {
-               EmissiveTextures.loadTexture(this.textureLocation, this, resourceManager);
-            }
-
-            return;
+         } catch (RuntimeException e) {
+            LOGGER.warn("Failed reading metadata of: " + this.textureLocation, e);
          }
-
-         System.err.println("Failed to load texture: " + this.textureLocation);
-         if (in != null) {
-            in.close();
-         }
-      } finally {
-         if (in != null) {
-            in.close();
-         }
+      }
+      if (Config.isShaderPackLoaded()) {
+         ShadersTex.loadSimpleTexture(this.getGlTextureId(), image, blur, clamp, resourceManager, this.textureLocation, this.getMultiTexID());
+      } else {
+         TextureUtil.uploadTextureImageAllocate(this.getGlTextureId(), image, blur, clamp);
+      }
+      if (EmissiveTextures.isActive()) {
+         EmissiveTextures.loadTexture(this.textureLocation, this, resourceManager);
       }
    }
 }

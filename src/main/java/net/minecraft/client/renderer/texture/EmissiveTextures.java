@@ -101,7 +101,7 @@ public class EmissiveTextures {
       render = false;
       renderEmissive = false;
       hasEmissive = false;
-      suffixEmissive = Config.isEmissiveTextures() ? readSuffix(manager) : null;
+      suffixEmissive = Config.getGameSettings() != null && Config.isEmissiveTextures() ? readSuffix(manager) : null;
       suffixEmissivePng = suffixEmissive == null ? null : suffixEmissive + ".png";
       active = suffixEmissivePng != null;
    }

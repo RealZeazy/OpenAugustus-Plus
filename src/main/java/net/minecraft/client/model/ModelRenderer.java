@@ -320,25 +320,25 @@ public class ModelRenderer {
       if (this.displayList == 0) {
          this.displayList = GLAllocation.generateDisplayLists(1);
       }
-
-      GL11.glNewList(this.displayList, 4864);
-      WorldRenderer worldRenderer = Tessellator.getInstance().getWorldRenderer();
-      if (Config.isShaderPackLoaded()) {
-         worldRenderer.begin(7, SVertexFormat.defVertexFormatTextured);
-      } else {
-         worldRenderer.begin(7, DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
+      Tessellator tessellator = Tessellator.getInstance();
+      GL11.glNewList(this.displayList, GL11.GL_COMPILE);
+      try {
+         if (!this.cubeList.isEmpty()) {
+            WorldRenderer renderer = tessellator.getWorldRenderer();
+            renderer.begin(GL11.GL_QUADS, Config.isShaderPackLoaded()
+                  ? SVertexFormat.defVertexFormatTextured : DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
+            for (int i = 0; i < this.cubeList.size(); ++i) {
+               ((ModelBox)this.cubeList.get(i)).render(renderer, f);
+            }
+            tessellator.draw();
+         }
+         // Sprites start their own batches with POSITION_TEX.
+         for (int i = 0; i < this.spriteList.size(); ++i) {
+            ((ModelSprite)this.spriteList.get(i)).render(tessellator, f);
+         }
+      } finally {
+         GL11.glEndList();
       }
-
-      for (int i = 0; i < this.cubeList.size(); i++) {
-         ((ModelBox)this.cubeList.get(i)).render(worldRenderer, f);
-      }
-
-      for (int j = 0; j < this.spriteList.size(); j++) {
-         ((ModelSprite)this.spriteList.get(j)).render(Tessellator.getInstance(), f);
-      }
-
-      Tessellator.getInstance().draw();
-      GL11.glEndList();
       this.compiled = true;
    }
 

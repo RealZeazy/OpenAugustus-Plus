@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.layers.LayerMooshroomMushroom;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.renderer.block.model.BetterGrass;
@@ -141,15 +140,7 @@ public class TextureUtils {
    }
 
    public static ITextureObject getTexture(ResourceLocation location) {
-      ITextureObject texture = Config.getTextureManager().getTexture(location);
-      if (texture != null) {
-         return texture;
-      } else if (!PackIndex.contains(Config.getResourceManager(), location)) {
-         return null;
-      } else {
-         SimpleTexture simpleTexture = new SimpleTexture(location, true);
-         return Config.getTextureManager().loadTexture(location, simpleTexture) ? simpleTexture : null;
-      }
+      return Config.getTextureManager().getOrLoadTexture(location);
    }
 
    public static void resourcesReloaded(IResourceManager resourceManager) {
@@ -428,11 +419,11 @@ public class TextureUtils {
    }
 
    public static Dimension getImageSize(InputStream in, String suffix) {
-      if (in == null || suffix == null) {
+      if (in == null) {
          return null;
       }
-      Iterator<ImageReader> readers = ImageIO.getImageReadersBySuffix(suffix);
       try (MemoryCacheImageInputStream image = new MemoryCacheImageInputStream(in)) {
+         Iterator<ImageReader> readers = suffix == null ? ImageIO.getImageReaders(image) : ImageIO.getImageReadersBySuffix(suffix);
          while (readers.hasNext()) {
             ImageReader reader = readers.next();
             try {

@@ -107,18 +107,33 @@ public class TextureAnimations {
       return animations.toArray(new TextureAnimation[animations.size()]);
    }
 
-   public static void updateAnimations() {
-      if (textureAnimations != null && Config.isAnimatedTextures()) {
-         int n = 0;
-
-         for (int i = 0; i < textureAnimations.length; i++) {
-            TextureAnimation textureAnimation = textureAnimations[i];
-            textureAnimation.updateTexture();
-            if (textureAnimation.isActive()) {
-               n++;
+   static void invalidate(ResourceLocation location) {
+      if (textureAnimations != null) {
+         for (TextureAnimation animation : textureAnimations) {
+            if (location.equals(animation.dstTexLoc)) {
+               animation.invalidate();
             }
          }
+      }
+   }
 
+   static int tick(TextureManager textures) {
+      if (textureAnimations == null) {
+         return 0;
+      }
+      int active = 0;
+      for (TextureAnimation animation : textureAnimations) {
+         animation.updateTexture(textures);
+         if (animation.isActive()) {
+            ++active;
+         }
+      }
+      return active;
+   }
+
+   public static void updateAnimations() {
+      if (textureAnimations != null && Config.isAnimatedTextures()) {
+         int n = tick(Config.getTextureManager());
          int frameCount = Config.getMc().entityRenderer.frameCount;
          if (frameCount != frameCountAnimations) {
             countAnimationsActive = n;
@@ -156,11 +171,12 @@ public class TextureAnimations {
       }
       Dimension size = dimensions.get(target);
       if (size == null) {
-         BufferedImage image = readTextureImage(manager.getResource(target).getInputStream());
-         if (image == null) {
+         try (InputStream in = manager.getResource(target).getInputStream()) {
+            size = TextureUtils.getImageSize(in, null);
+         }
+         if (size == null) {
             throw new IOException("Invalid target " + target);
          }
-         size = new Dimension(image.getWidth(), image.getHeight());
          dimensions.put(target, size);
       }
       if (x > size.width - width || y > size.height - height) {
