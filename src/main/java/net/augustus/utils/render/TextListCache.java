@@ -1,6 +1,10 @@
 package net.augustus.utils.render;
 
+import java.util.Arrays;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GLCapabilities;
 
 public final class TextListCache {
    public static final int FLAG_SHADOW = 1;
@@ -17,6 +21,7 @@ public final class TextListCache {
    // Bumped when something every font renderer bakes into its lists changes (OptiFine's custom text colours).
    private static int globalEpoch;
    private final Entry[] buckets = new Entry[BUCKETS];
+   private GLCapabilities context;
    private int size;
    private int epoch = globalEpoch;
    private long lastSweep;
@@ -54,6 +59,13 @@ public final class TextListCache {
    }
 
    public Entry get(String text, float x, float y, int color, int flags, float shadowOffset, long now) {
+      GLCapabilities current = GL.getCapabilities();
+      if (this.context != current) {
+         // List names belong to one context; deleting them here could free a new owner's list.
+         this.discard();
+         this.context = current;
+      }
+
       if (this.epoch != globalEpoch) {
          this.clear();
          this.epoch = globalEpoch;
@@ -139,7 +151,21 @@ public final class TextListCache {
       }
    }
 
+   private void discard() {
+      Arrays.fill(this.buckets, null);
+      this.size = 0;
+   }
+
    public void clear() {
+      if (this.size == 0) {
+         return;
+      }
+
+      if (!Display.isCreated() || this.context != GL.getCapabilities()) {
+         this.discard();
+         return;
+      }
+
       for (int i = 0; i < BUCKETS; i++) {
          for (Entry entry = this.buckets[i]; entry != null; entry = entry.next) {
             if (entry.list != 0) {

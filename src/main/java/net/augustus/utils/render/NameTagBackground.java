@@ -6,10 +6,13 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GLCapabilities;
 
 public final class NameTagBackground {
    private static final Int2IntOpenHashMap LISTS = new Int2IntOpenHashMap();
+   private static GLCapabilities context;
 
    private NameTagBackground() {
    }
@@ -18,6 +21,12 @@ public final class NameTagBackground {
       if (ShaderPipeline.shaderPackLoaded || halfWidth < 0 || halfWidth > 8191 || yOffset < -128 || yOffset > 127) {
          tessellate(halfWidth, yOffset);
          return;
+      }
+
+      GLCapabilities current = GL.getCapabilities();
+      if (context != current) {
+         LISTS.clear();
+         context = current;
       }
 
       int key = halfWidth << 8 | yOffset & 0xFF;
