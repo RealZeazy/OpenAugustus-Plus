@@ -66,33 +66,53 @@ public class TextureAtlasSprite {
    }
 
    public void updateAnimation() {
+      this.updateAnimation(null);
+   }
+
+   private void updateAnimation(TextureAtlasSprite owner) {
       if (this.animationMetadata == null) {
          return;
       }
       boolean visible = !SmartAnimations.isActive() || this.animationIndex < 0 || SmartAnimations.isSpriteRendered(this.animationIndex);
-      int upload = this.advanceFrame(visible);
-      if (upload >= 0) {
-         TextureUtil.uploadTextureMipmap(this.getFrameTextureData(upload), this.width, this.height, this.originX, this.originY, false, this.isSpriteSingle);
-      } else if (visible && this.tickCounter != 0 && this.animationMetadata.isInterpolate()) {
-         this.updateAnimationInterpolated();
+      int frame = this.advanceFrame(visible);
+      if (!visible) {
+         return;
       }
+
+      // A repeated tile has no blend, but may have changed while it was hidden.
+      if (this.tickCounter != 0 && this.animationMetadata.isInterpolate()) {
+         int[][] blend = this.getInterpolatedFrame();
+         if (blend != null) {
+            this.uploadAnimationFrame(owner, blend);
+            return;
+         }
+      }
+      if (frame >= 0) {
+         this.uploadAnimationFrame(owner, this.getFrameTextureData(frame));
+      }
+   }
+
+   private void uploadAnimationFrame(TextureAtlasSprite owner, int[][] data) {
+      // Only single sprites have their own target. Shader companions use the bound atlas.
+      if (owner != null && this == owner.spriteSingle) {
+         owner.bindSpriteTexture();
+      }
+      TextureUtil.uploadTextureMipmap(data, this.width, this.height, this.originX, this.originY, false, this.isSpriteSingle);
    }
 
    int advanceFrame(boolean visible) {
       boolean resumed = visible && !this.animationActive;
       this.animationActive = visible;
-      int before = this.animationMetadata.getFrameIndex(this.frameCounter);
-      if (++this.tickCounter >= this.animationMetadata.getFrameTimeSingle(this.frameCounter)) {
+      int previous = this.frameCounter;
+      if (++this.tickCounter >= this.animationMetadata.getFrameTimeSingle(previous)) {
          this.tickCounter = 0;
-         this.frameCounter = (this.frameCounter + 1) % this.animationMetadata.getFrameCount();
-      } else if (this.animationMetadata.isInterpolate()) {
+         this.frameCounter = (previous + 1) % this.animationMetadata.getFrameCount();
+      }
+      if (!visible || (!resumed && this.frameCounter == previous)) {
          return -1;
       }
-      if (!visible) {
-         return -1;
-      }
-      int after = this.animationMetadata.getFrameIndex(this.frameCounter);
-      return resumed || before != after ? after : -1;
+      int frame = this.animationMetadata.getFrameIndex(this.frameCounter);
+      return resumed || frame != this.animationMetadata.getFrameIndex(previous) ? frame : -1;
    }
 
    void updateCompanion(TextureAtlasSprite owner) {
@@ -100,10 +120,10 @@ public class TextureAtlasSprite {
          int index = owner.frameCounter;
          if (index != this.frameCounter && index >= 0 && index < this.framesTextureData.size() && this.framesTextureData.get(index) != null) {
             this.frameCounter = index;
-            TextureUtil.uploadTextureMipmap(this.getFrameTextureData(index), this.width, this.height, this.originX, this.originY, false, this.isSpriteSingle);
+            this.uploadAnimationFrame(owner, this.getFrameTextureData(index));
          }
       } else {
-         this.updateAnimation();
+         this.updateAnimation(owner);
       }
    }
 
@@ -325,7 +345,7 @@ public class TextureAtlasSprite {
       this.animationMetadata = animationMetadataSection;
    }
 
-   private void updateAnimationInterpolated() {
+   private int[][] getInterpolatedFrame() {
       double d = 1.0 - (double)this.tickCounter / (double)this.animationMetadata.getFrameTimeSingle(this.frameCounter);
       int frameIndex = this.animationMetadata.getFrameIndex(this.frameCounter);
       int n = this.animationMetadata.getFrameCount() == 0 ? this.framesTextureData.size() : this.animationMetadata.getFrameCount();
@@ -354,8 +374,9 @@ public class TextureAtlasSprite {
             }
          }
 
-         TextureUtil.uploadTextureMipmap(this.interpolatedFrameData, this.width, this.height, this.originX, this.originY, false, this.isSpriteSingle);
+         return this.interpolatedFrameData;
       }
+      return null;
    }
 
    private void allocateFrameTextureData(int n) {

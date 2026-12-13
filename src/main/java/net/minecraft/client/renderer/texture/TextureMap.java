@@ -175,7 +175,6 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
             if (this.isTerrainAnimationActive(textureAtlasSprite2)) {
                TextureAtlasSprite spriteSingle = textureAtlasSprite2.spriteSingle;
                if (spriteSingle != null) {
-                  textureAtlasSprite2.bindSpriteTexture();
                   spriteSingle.updateCompanion(textureAtlasSprite2);
                   if (spriteSingle.isAnimationActive()) {
                      n++;
