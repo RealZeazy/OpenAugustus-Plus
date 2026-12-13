@@ -701,7 +701,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          if (vbo) VboRenderList.enableClientArrays();
          if (shaders) ShaderPasses.preRenderChunkLayer(enumWorldBlockLayer);
          try {
-            this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
+            this.renderContainer.renderChunkLayer(enumWorldBlockLayer, vbo);
             this.renderContainer.finishLayer();
          } finally {
             if (shaders) ShaderPasses.postRenderChunkLayer(enumWorldBlockLayer);
