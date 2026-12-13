@@ -534,15 +534,15 @@ public class ShadersTex {
    public static void uploadTexSubForLoadAtlas(TextureMap textureMap, String str, int[][] intsArr, int n, int n2, int n3, int n4, boolean flag, boolean flag2) {
       MultiTexID multiTex = textureMap.multiTex;
       TextureUtil.uploadTextureMipmap(intsArr, n, n2, n3, n4, flag, flag2);
-      boolean flag3 = false;
+      TextureAtlasSprite sprite = textureMap.getAtlasSprite(str);
       if (Shaders.configNormalMap) {
-         int[][] intsArr2 = readImageAndMipmaps(textureMap, str + "_n", n, n2, intsArr.length, flag3, -8421377);
+         int[][] intsArr2 = textureMap.getShaderFrame(sprite, true);
          GlStateManager.bindTexture(multiTex.norm);
          TextureUtil.uploadTextureMipmap(intsArr2, n, n2, n3, n4, flag, flag2);
       }
 
       if (Shaders.configSpecularMap) {
-         int[][] intsArr3 = readImageAndMipmaps(textureMap, str + "_s", n, n2, intsArr.length, flag3, 0);
+         int[][] intsArr3 = textureMap.getShaderFrame(sprite, false);
          GlStateManager.bindTexture(multiTex.spec);
          TextureUtil.uploadTextureMipmap(intsArr3, n, n2, n3, n4, flag, flag2);
       }

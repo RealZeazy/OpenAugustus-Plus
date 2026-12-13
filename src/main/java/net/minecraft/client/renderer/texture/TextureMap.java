@@ -7,6 +7,7 @@ import com.google.common.collect.Maps;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.StitcherException;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
 import net.minecraft.client.resources.data.TextureMetadataSection;
 import net.minecraft.crash.CrashReport;
@@ -26,6 +28,7 @@ import net.minecraft.client.renderer.block.model.BetterGrass;
 import net.minecraft.client.renderer.block.model.ConnectedTextures;
 import net.minecraft.client.resources.model.CustomItems;
 import net.optifine.config.Config;
+import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersTex;
 import net.optifine.util.CounterInt;
 import org.apache.logging.log4j.LogManager;
@@ -39,6 +42,8 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
    private final List listAnimatedSprites;
    private final Map<String, TextureAtlasSprite> mapRegisteredSprites;
    private final Map<String, TextureAtlasSprite> mapUploadedSprites;
+   private final Map<Integer, int[]> flatNormals = Maps.newHashMap();
+   private final Map<Integer, int[]> flatSpeculars = Maps.newHashMap();
    private final String basePath;
    private final IIconCreator iconCreator;
    private int mipmapLevels;
@@ -418,12 +423,75 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       }
       for (TextureAtlasSprite sprite : this.mapUploadedSprites.values()) {
          sprite.deleteSpriteTexture();
+         sprite.spriteNormal = null;
+         sprite.spriteSpecular = null;
       }
+      this.flatNormals.clear();
+      this.flatSpeculars.clear();
       this.mapUploadedSprites.clear();
       this.listAnimatedSprites.clear();
       this.countAnimationsActive = 0;
       this.frameCountAnimations = -1;
       this.iconGrid = null;
+   }
+
+   private TextureAtlasSprite loadShaderSprite(IResourceManager resources, TextureAtlasSprite owner, String suffix) {
+      String name = owner.getIconName() + suffix;
+      ResourceLocation location = this.completeResourceLocation(new ResourceLocation(name));
+      if (!PackIndex.contains(resources, location)) {
+         return null;
+      }
+
+      try {
+         IResource resource = resources.getResource(location);
+         BufferedImage image = TextureUtil.readBufferedImage(resource.getInputStream());
+         int size = owner.getIconWidth();
+         if (image == null || image.getWidth() != size || image.getHeight() < size || owner.getIconHeight() != size) {
+            return null;
+         }
+
+         if (image.getHeight() > size) {
+            if (owner.hasAnimationMetadata()) {
+               try {
+                  AnimationMetadataSection animation = (AnimationMetadataSection)resource.getMetadata("animation");
+                  TextureAtlasSprite sprite = owner.makeShaderSprite(name, image, animation, this.mipmapLevels);
+                  sprite.copyFrom(owner);
+                  return sprite;
+               } catch (IOException | RuntimeException e) {
+                  LOGGER.warn("Invalid shader animation " + location + ", using first tile", e);
+               }
+            }
+            image = image.getSubimage(0, 0, size, size);
+         }
+         return owner.makeShaderSprite(name, image, null, this.mipmapLevels);
+      } catch (IOException | RuntimeException e) {
+         LOGGER.warn("Unable to load shader map " + location, e);
+         return null;
+      }
+   }
+
+   public int[][] getShaderFrame(TextureAtlasSprite sprite, boolean normal) {
+      TextureAtlasSprite map = normal ? sprite.spriteNormal : sprite.spriteSpecular;
+      if (map != null) {
+         return map.getInitialFrameData();
+      }
+
+      // Missing channels share read-only, constant planes for the duration of the stitch.
+      Map<Integer, int[]> cache = normal ? this.flatNormals : this.flatSpeculars;
+      int[][] levels = new int[this.mipmapLevels + 1][];
+      for (int i = 0; i < levels.length; i++) {
+         int size = Math.max(1, sprite.getIconWidth() >> i) * Math.max(1, sprite.getIconHeight() >> i);
+         int[] pixels = cache.get(size);
+         if (pixels == null) {
+            pixels = new int[size];
+            if (normal) {
+               Arrays.fill(pixels, ShadersTex.defNormTexColor);
+            }
+            cache.put(size, pixels);
+         }
+         levels[i] = pixels;
+      }
+      return levels;
    }
 
    public void loadTextureAtlas(IResourceManager resourceManager) {
@@ -599,6 +667,8 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
          try {
             if (Config.isShaderPackLoaded()) {
+               textureAtlasSprite3.spriteNormal = Shaders.configNormalMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_n") : null;
+               textureAtlasSprite3.spriteSpecular = Shaders.configSpecularMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_s") : null;
                ShadersTex.uploadTexSubForLoadAtlas(
                   this,
                   textureAtlasSprite3.getIconName(),
@@ -623,12 +693,20 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
             throw new ReportedException(crashReport2);
          }
 
+         if (textureAtlasSprite3.spriteNormal != null && !textureAtlasSprite3.spriteNormal.hasAnimationMetadata()) {
+            textureAtlasSprite3.spriteNormal = null;
+         }
+         if (textureAtlasSprite3.spriteSpecular != null && !textureAtlasSprite3.spriteSpecular.hasAnimationMetadata()) {
+            textureAtlasSprite3.spriteSpecular = null;
+         }
          if (textureAtlasSprite3.hasAnimationMetadata()) {
             textureAtlasSprite3.setAnimationIndex(this.listAnimatedSprites.size());
             this.listAnimatedSprites.add(textureAtlasSprite3);
          }
       }
 
+      this.flatNormals.clear();
+      this.flatSpeculars.clear();
       Config.log("Animated sprites: " + this.listAnimatedSprites.size());
       if (Config.isMultiTexture()) {
          int currentWidth = stitcher.getCurrentWidth();

@@ -14,7 +14,7 @@ import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
-import net.optifine.shaders.Shaders;
+import net.optifine.shaders.ShadersTex;
 import net.optifine.util.CounterInt;
 
 public class TextureAtlasSprite {
@@ -235,30 +235,25 @@ public class TextureAtlasSprite {
       return this.indexInMap;
    }
 
-   private void loadShadersSprites() {
-      if (Shaders.configNormalMap) {
-         String str = this.iconName + "_n";
-         ResourceLocation location = new ResourceLocation(str);
-         location = Config.getTextureMap().completeResourceLocation(location);
-         if (Config.hasResource(location)) {
-            this.spriteNormal = new TextureAtlasSprite(str);
-            this.spriteNormal.isShadersSprite = true;
-            this.spriteNormal.copyFrom(this);
-            this.spriteNormal.generateMipmaps(this.mipmapLevels);
-         }
+   TextureAtlasSprite makeShaderSprite(String name, BufferedImage image, AnimationMetadataSection metadata, int levels) throws IOException {
+      TextureAtlasSprite sprite = new TextureAtlasSprite(name, false);
+      sprite.isShadersSprite = true;
+      BufferedImage[] images = new BufferedImage[levels + 1];
+      images[0] = image;
+      if (image.getHeight() == image.getWidth()) {
+         metadata = null;
+      } else if (metadata == null) {
+         metadata = this.animationMetadata;
       }
 
-      if (Shaders.configSpecularMap) {
-         String str2 = this.iconName + "_s";
-         ResourceLocation location2 = new ResourceLocation(str2);
-         location2 = Config.getTextureMap().completeResourceLocation(location2);
-         if (Config.hasResource(location2)) {
-            this.spriteSpecular = new TextureAtlasSprite(str2);
-            this.spriteSpecular.isShadersSprite = true;
-            this.spriteSpecular.copyFrom(this);
-            this.spriteSpecular.generateMipmaps(this.mipmapLevels);
+      sprite.loadSprite(images, metadata, this instanceof TextureClock || this instanceof TextureCompass);
+      // Shader channels carry data, not cutout colors. Keep the shader's four-channel filter.
+      for (Object frame : sprite.framesTextureData) {
+         if (frame != null) {
+            ShadersTex.genMipmapsSimple(levels, sprite.width, (int[][])frame);
          }
       }
+      return sprite;
    }
 
    public float getMaxV() {
@@ -468,6 +463,10 @@ public class TextureAtlasSprite {
    }
 
    public void loadSprite(BufferedImage[] images, AnimationMetadataSection animationMetadataSection) throws IOException {
+      this.loadSprite(images, animationMetadataSection, this instanceof TextureClock || this instanceof TextureCompass);
+   }
+
+   private void loadSprite(BufferedImage[] images, AnimationMetadataSection animationMetadataSection, boolean directional) throws IOException {
       this.resetSprite();
       int width2 = images[0].getWidth();
       int height2 = images[0].getHeight();
@@ -522,7 +521,7 @@ public class TextureAtlasSprite {
                this.framesTextureData.set(n2, getFrameTextureData(intsArr, width2, width2, n2));
             }
 
-            if (this instanceof TextureClock || this instanceof TextureCompass) {
+            if (directional) {
                for (int i = 0; i < this.framesTextureData.size(); i++) {
                   if (this.framesTextureData.get(i) == null) {
                      this.framesTextureData.set(i, getFrameTextureData(intsArr, width2, width2, i));
@@ -543,10 +542,6 @@ public class TextureAtlasSprite {
       }
 
       if (!this.isShadersSprite) {
-         if (Config.getGameSettings() != null && Config.isShaderPackLoaded()) {
-            this.loadShadersSprites();
-         }
-
          for (int k = 0; k < this.framesTextureData.size(); k++) {
             int[][] intsArr2 = (int[][])this.framesTextureData.get(k);
             if (intsArr2 != null && !this.iconName.startsWith("minecraft:blocks/leaves_")) {
