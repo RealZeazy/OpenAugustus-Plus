@@ -1,10 +1,8 @@
 package net.minecraft.client.particle;
 
 import java.util.concurrent.Callable;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -33,8 +31,9 @@ import net.optifine.config.Config;
 public class EffectRenderer {
    private static final ResourceLocation particleTextures = new ResourceLocation("textures/particle/particles.png");
    public World worldObj;
-   private final List[][] fxLayers = new List[4][];
-   private final List particleEmitters = Lists.newArrayList();
+   @SuppressWarnings("unchecked")
+   private final List<EntityFX>[][] fxLayers = (List<EntityFX>[][])new List<?>[4][2];
+   private final List<EntityParticleEmitter> particleEmitters = new ArrayList<>();
    private final TextureManager renderer;
    private final Random rand = new Random();
    private final Map particleTypes = Maps.newHashMap();
@@ -65,44 +64,37 @@ public class EffectRenderer {
       this.renderer = textureManager;
 
       for (int i = 0; i < 4; i++) {
-         this.fxLayers[i] = new List[2];
 
          for (int j = 0; j < 2; j++) {
-            this.fxLayers[i][j] = Lists.newArrayList();
+            this.fxLayers[i][j] = new ArrayList<>();
          }
       }
 
       this.registerVanillaParticles();
    }
 
-   private void updateEffectAlphaLayer(List list) {
-      ArrayList list2 = Lists.newArrayList();
-      long l = System.currentTimeMillis();
-      int size = list.size();
+   private void updateEffectAlphaLayer(List<EntityFX> particles) {
+      for (int i = 0; i < particles.size(); i++) {
+         this.tickParticle(particles.get(i));
+      }
+      compact(particles);
+   }
 
-      for (int i = 0; i < list.size(); i++) {
-         EntityFX entityFX = (EntityFX)list.get(i);
-         this.tickParticle(entityFX);
-         if (entityFX.isDead) {
-            list2.add(entityFX);
-         }
-
-         size--;
-         if (System.currentTimeMillis() > l + 20L) {
-            break;
+   private static <T extends Entity> void compact(List<T> particles) {
+      int live = 0;
+      int size = particles.size();
+      for (int i = 0; i < size; i++) {
+         T particle = particles.get(i);
+         if (!particle.isDead) {
+            if (i != live) {
+               particles.set(live, particle);
+            }
+            live++;
          }
       }
-
-      if (size > 0) {
-         int n = size;
-
-         for (Iterator j = list.iterator(); j.hasNext() && n > 0; n--) {
-            ((EntityFX)j.next()).setDead();
-            j.remove();
-         }
+      for (int i = size - 1; i >= live; i--) {
+         particles.remove(i);
       }
-
-      list.removeAll(list2);
    }
 
    public void addBlockDestroyEffects(BlockPos pos, IBlockState state) {
@@ -225,7 +217,7 @@ public class EffectRenderer {
                worldRenderer.begin(7, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
 
                for (int k = 0; k < this.fxLayers[n][j].size(); k++) {
-                  EntityFX entityFX = (EntityFX)this.fxLayers[n][j].get(k);
+                  EntityFX entityFX = this.fxLayers[n][j].get(k);
 
                   try {
                      if (flag || !(entityFX instanceof EntitySuspendFX)) {
@@ -251,20 +243,13 @@ public class EffectRenderer {
    }
 
    public void updateEffects() {
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < this.fxLayers.length; i++) {
          this.updateEffectLayer(i);
       }
-
-      ArrayList list = Lists.newArrayList();
-
-      for (EntityParticleEmitter entityParticleEmitter : (Iterable<EntityParticleEmitter>)(this.particleEmitters)) {
-         entityParticleEmitter.onUpdate();
-         if (entityParticleEmitter.isDead) {
-            list.add(entityParticleEmitter);
-         }
+      for (int i = 0; i < this.particleEmitters.size(); i++) {
+         this.particleEmitters.get(i).onUpdate();
       }
-
-      this.particleEmitters.removeAll(list);
+      compact(this.particleEmitters);
    }
 
    private void updateEffectLayer(int n) {
@@ -282,12 +267,12 @@ public class EffectRenderer {
       float f7 = MathHelper.cos(entity.rotationPitch * (float) (Math.PI / 180.0));
 
       for (int i = 0; i < 2; i++) {
-         List list = this.fxLayers[3][i];
+         List<EntityFX> list = this.fxLayers[3][i];
          if (!list.isEmpty()) {
             WorldRenderer worldRenderer = Tessellator.getInstance().getWorldRenderer();
 
             for (int j = 0; j < list.size(); j++) {
-               ((EntityFX)list.get(j)).renderParticle(worldRenderer, entity, f, f3, f7, f4, f5, f6);
+               list.get(j).renderParticle(worldRenderer, entity, f, f3, f7, f4, f5, f6);
             }
          }
       }
@@ -387,11 +372,10 @@ public class EffectRenderer {
       return "" + n;
    }
 
-   private void moveToLayer(EntityFX entityFX, int n, int n2) {
-      for (int i = 0; i < 4; i++) {
-         if (this.fxLayers[i][n].contains(entityFX)) {
-            this.fxLayers[i][n].remove(entityFX);
-            this.fxLayers[i][n2].add(entityFX);
+   private void moveToLayer(EntityFX particle, int from, int to) {
+      for (List<EntityFX>[] layer : this.fxLayers) {
+         if (layer[from].remove(particle)) {
+            layer[to].add(particle);
          }
       }
    }
