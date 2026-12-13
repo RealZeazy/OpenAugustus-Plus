@@ -654,7 +654,7 @@ public class Config {
       } catch (Exception e) {
          e.printStackTrace();
          gameSettings.ofFullscreenMode = "Default";
-         gameSettings.saveOfOptions();
+         gameSettings.saveVideoOptions();
       }
    }
 

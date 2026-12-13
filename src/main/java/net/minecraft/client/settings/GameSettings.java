@@ -10,13 +10,11 @@ import com.google.gson.Gson;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.lang.reflect.ParameterizedType;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -261,7 +259,7 @@ public class GameSettings {
    public KeyBinding ofKeyBindZoom;
    public Minecraft mc;
    private File optionsFile;
-   private File optionsFileOF;
+   private File videoOptionsFile;
 
    private static int indexOf(int n, int[] ints) {
       for (int i = 0; i < ints.length; i++) {
@@ -475,7 +473,7 @@ public class GameSettings {
       }
 
       this.renderDistanceChunks = mc2.isJava64bit() ? 12 : 8;
-      this.optionsFileOF = new File(file, "optionsofEL.txt");
+      this.videoOptionsFile = new File(file, "optionsofEL.txt");
       this.limitFramerate = (int)GameSettings.Options.FRAMERATE_LIMIT.getValueMax();
       this.ofKeyBindZoom = new KeyBinding("of.key.zoom", 46, "key.categories.misc");
       this.keyBindings = (KeyBinding[])ArrayUtils.add(this.keyBindings, this.ofKeyBindZoom);
@@ -833,7 +831,7 @@ public class GameSettings {
          return;
       }
 
-      this.loadOfOptions();
+      this.loadVideoOptions();
    }
 
    public void resetSettings() {
@@ -1609,7 +1607,10 @@ public class GameSettings {
       Display.setVSyncEnabled(this.enableVsync);
    }
 
-   private void updateWaterOpacity() {
+   void updateWaterOpacity() {
+      if (this.mc == null) {
+         return;
+      }
       if (Config.isIntegratedServerRunning()) {
          Config.waterOpacityChanged = true;
       }
@@ -1693,8 +1694,12 @@ public class GameSettings {
       return ImmutableSet.copyOf(this.setModelParts);
    }
 
-   private static int limit(int n, int[] ints) {
-      return indexOf(n, ints) < 0 ? ints[0] : n;
+   static int treeMode(int mode) {
+      return indexOf(mode, OF_TREES_VALUES) < 0 ? OF_TREES_VALUES[0] : mode;
+   }
+
+   static int dynamicLightMode(int mode) {
+      return indexOf(mode, OF_DYNAMIC_LIGHTS) < 0 ? OF_DYNAMIC_LIGHTS[0] : mode;
    }
 
    private float getOptionFloatValueOF(GameSettings.Options options) {
@@ -1725,7 +1730,7 @@ public class GameSettings {
       }
    }
 
-   private void updateRenderClouds() {
+   void updateRenderClouds() {
       switch (this.ofClouds) {
          case 1:
             this.clouds = 1;
@@ -1745,440 +1750,28 @@ public class GameSettings {
       }
    }
 
-   public void saveOfOptions() {
+   public void saveVideoOptions() {
+      if (this.videoOptionsFile == null) {
+         return;
+      }
       try {
-         PrintWriter writer = new PrintWriter(new OutputStreamWriter(new FileOutputStream(this.optionsFileOF), StandardCharsets.UTF_8));
-         writer.println("ofFogType:" + this.ofFogType);
-         writer.println("ofFogStart:" + this.ofFogStart);
-         writer.println("ofMipmapType:" + this.ofMipmapType);
-         writer.println("ofOcclusionFancy:" + this.ofOcclusionFancy);
-         writer.println("ofSmoothFps:" + this.ofSmoothFps);
-         writer.println("ofSmoothWorld:" + this.ofSmoothWorld);
-         writer.println("ofAoLevel:" + this.ofAoLevel);
-         writer.println("ofClouds:" + this.ofClouds);
-         writer.println("ofCloudsHeight:" + this.ofCloudsHeight);
-         writer.println("ofTrees:" + this.ofTrees);
-         writer.println("ofDroppedItems:" + this.ofDroppedItems);
-         writer.println("ofRain:" + this.ofRain);
-         writer.println("ofAnimatedWater:" + this.ofAnimatedWater);
-         writer.println("ofAnimatedLava:" + this.ofAnimatedLava);
-         writer.println("ofAnimatedFire:" + this.ofAnimatedFire);
-         writer.println("ofAnimatedPortal:" + this.ofAnimatedPortal);
-         writer.println("ofAnimatedRedstone:" + this.ofAnimatedRedstone);
-         writer.println("ofAnimatedExplosion:" + this.ofAnimatedExplosion);
-         writer.println("ofAnimatedFlame:" + this.ofAnimatedFlame);
-         writer.println("ofAnimatedSmoke:" + this.ofAnimatedSmoke);
-         writer.println("ofVoidParticles:" + this.ofVoidParticles);
-         writer.println("ofWaterParticles:" + this.ofWaterParticles);
-         writer.println("ofPortalParticles:" + this.ofPortalParticles);
-         writer.println("ofPotionParticles:" + this.ofPotionParticles);
-         writer.println("ofFireworkParticles:" + this.ofFireworkParticles);
-         writer.println("ofDrippingWaterLava:" + this.ofDrippingWaterLava);
-         writer.println("ofAnimatedTerrain:" + this.ofAnimatedTerrain);
-         writer.println("ofAnimatedTextures:" + this.ofAnimatedTextures);
-         writer.println("ofRainSplash:" + this.ofRainSplash);
-         writer.println("ofLagometer:" + this.ofLagometer);
-         writer.println("ofShowFps:" + this.ofShowFps);
-         writer.println("ofAutoSaveTicks:" + this.ofAutoSaveTicks);
-         writer.println("ofBetterGrass:" + this.ofBetterGrass);
-         writer.println("ofConnectedTextures:" + this.ofConnectedTextures);
-         writer.println("ofWeather:" + this.ofWeather);
-         writer.println("ofSky:" + this.ofSky);
-         writer.println("ofStars:" + this.ofStars);
-         writer.println("ofSunMoon:" + this.ofSunMoon);
-         writer.println("ofVignette:" + this.ofVignette);
-         writer.println("ofChunkUpdates:" + this.ofChunkUpdates);
-         writer.println("ofChunkUpdatesDynamic:" + this.ofChunkUpdatesDynamic);
-         writer.println("ofTime:" + this.ofTime);
-         writer.println("ofClearWater:" + this.ofClearWater);
-         writer.println("ofAaLevel:" + this.ofAaLevel);
-         writer.println("ofAfLevel:" + this.ofAfLevel);
-         writer.println("ofProfiler:" + this.ofProfiler);
-         writer.println("ofBetterSnow:" + this.ofBetterSnow);
-         writer.println("ofSwampColors:" + this.ofSwampColors);
-         writer.println("ofRandomEntities:" + this.ofRandomEntities);
-         writer.println("ofSmoothBiomes:" + this.ofSmoothBiomes);
-         writer.println("ofCustomFonts:" + this.ofCustomFonts);
-         writer.println("ofCustomColors:" + this.ofCustomColors);
-         writer.println("ofCustomItems:" + this.ofCustomItems);
-         writer.println("ofCustomSky:" + this.ofCustomSky);
-         writer.println("ofShowCapes:" + this.ofShowCapes);
-         writer.println("ofNaturalTextures:" + this.ofNaturalTextures);
-         writer.println("ofEmissiveTextures:" + this.ofEmissiveTextures);
-         writer.println("ofLazyChunkLoading:" + this.ofLazyChunkLoading);
-         writer.println("ofRenderRegions:" + this.ofRenderRegions);
-         writer.println("ofSmartAnimations:" + this.ofSmartAnimations);
-         writer.println("ofDynamicFov:" + this.ofDynamicFov);
-         writer.println("ofAlternateBlocks:" + this.ofAlternateBlocks);
-         writer.println("ofDynamicLights:" + this.ofDynamicLights);
-         writer.println("ofScreenshotSize:" + this.ofScreenshotSize);
-         writer.println("ofCustomEntityModels:" + this.ofCustomEntityModels);
-         writer.println("ofCustomGuis:" + this.ofCustomGuis);
-         writer.println("ofShowGlErrors:" + this.ofShowGlErrors);
-         writer.println("ofFullscreenMode:" + this.ofFullscreenMode);
-         writer.println("ofFastMath:" + this.ofFastMath);
-         writer.println("ofFastRender:" + this.ofFastRender);
-         writer.println("ofTranslucentBlocks:" + this.ofTranslucentBlocks);
-         writer.println("key_" + this.ofKeyBindZoom.getKeyDescription() + ":" + this.ofKeyBindZoom.getKeyCode());
-         writer.close();
-      } catch (Exception e) {
-         Config.warn("Failed to save options");
-         e.printStackTrace();
+         VideoOptions.save(this, this.videoOptionsFile.toPath());
+      } catch (IOException error) {
+         LOGGER.warn("Failed to save video options", error);
       }
    }
 
-   public void loadOfOptions() {
+   private void loadVideoOptions() {
+      File file = this.videoOptionsFile.exists() ? this.videoOptionsFile : this.optionsFile;
+      if (!file.exists()) {
+         return;
+      }
       try {
-         File optionsFileOF2 = this.optionsFileOF;
-         if (!optionsFileOF2.exists()) {
-            optionsFileOF2 = this.optionsFile;
-         }
-
-         if (!optionsFileOF2.exists()) {
-            return;
-         }
-
-         BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(optionsFileOF2), StandardCharsets.UTF_8));
-         String str = "";
-
-         while ((str = reader.readLine()) != null) {
-            try {
-               String[] strings = str.split(":");
-               if (strings[0].equals("ofRenderDistanceChunks") && strings.length >= 2) {
-                  this.renderDistanceChunks = Integer.parseInt(strings[1]);
-                  this.renderDistanceChunks = Config.limit(this.renderDistanceChunks, 2, 1024);
-               }
-
-               if (strings[0].equals("ofFogType") && strings.length >= 2) {
-                  this.ofFogType = Integer.parseInt(strings[1]);
-                  this.ofFogType = Config.limit(this.ofFogType, 1, 3);
-               }
-
-               if (strings[0].equals("ofFogStart") && strings.length >= 2) {
-                  this.ofFogStart = Float.parseFloat(strings[1]);
-                  if (this.ofFogStart < 0.2F) {
-                     this.ofFogStart = 0.2F;
-                  }
-
-                  if (this.ofFogStart > 0.81F) {
-                     this.ofFogStart = 0.8F;
-                  }
-               }
-
-               if (strings[0].equals("ofMipmapType") && strings.length >= 2) {
-                  this.ofMipmapType = Integer.parseInt(strings[1]);
-                  this.ofMipmapType = Config.limit(this.ofMipmapType, 0, 3);
-               }
-
-               if (strings[0].equals("ofOcclusionFancy") && strings.length >= 2) {
-                  this.ofOcclusionFancy = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofSmoothFps") && strings.length >= 2) {
-                  this.ofSmoothFps = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofSmoothWorld") && strings.length >= 2) {
-                  this.ofSmoothWorld = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAoLevel") && strings.length >= 2) {
-                  this.ofAoLevel = Float.parseFloat(strings[1]);
-                  this.ofAoLevel = Config.limit3(this.ofAoLevel, 0.0F, 1.0F);
-               }
-
-               if (strings[0].equals("ofClouds") && strings.length >= 2) {
-                  this.ofClouds = Integer.parseInt(strings[1]);
-                  this.ofClouds = Config.limit(this.ofClouds, 0, 3);
-                  this.updateRenderClouds();
-               }
-
-               if (strings[0].equals("ofCloudsHeight") && strings.length >= 2) {
-                  this.ofCloudsHeight = Float.parseFloat(strings[1]);
-                  this.ofCloudsHeight = Config.limit3(this.ofCloudsHeight, 0.0F, 1.0F);
-               }
-
-               if (strings[0].equals("ofTrees") && strings.length >= 2) {
-                  this.ofTrees = Integer.parseInt(strings[1]);
-                  this.ofTrees = limit(this.ofTrees, OF_TREES_VALUES);
-               }
-
-               if (strings[0].equals("ofDroppedItems") && strings.length >= 2) {
-                  this.ofDroppedItems = Integer.parseInt(strings[1]);
-                  this.ofDroppedItems = Config.limit(this.ofDroppedItems, 0, 2);
-               }
-
-               if (strings[0].equals("ofRain") && strings.length >= 2) {
-                  this.ofRain = Integer.parseInt(strings[1]);
-                  this.ofRain = Config.limit(this.ofRain, 0, 3);
-               }
-
-               if (strings[0].equals("ofAnimatedWater") && strings.length >= 2) {
-                  this.ofAnimatedWater = Integer.parseInt(strings[1]);
-                  this.ofAnimatedWater = Config.limit(this.ofAnimatedWater, 0, 2);
-               }
-
-               if (strings[0].equals("ofAnimatedLava") && strings.length >= 2) {
-                  this.ofAnimatedLava = Integer.parseInt(strings[1]);
-                  this.ofAnimatedLava = Config.limit(this.ofAnimatedLava, 0, 2);
-               }
-
-               if (strings[0].equals("ofAnimatedFire") && strings.length >= 2) {
-                  this.ofAnimatedFire = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAnimatedPortal") && strings.length >= 2) {
-                  this.ofAnimatedPortal = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAnimatedRedstone") && strings.length >= 2) {
-                  this.ofAnimatedRedstone = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAnimatedExplosion") && strings.length >= 2) {
-                  this.ofAnimatedExplosion = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAnimatedFlame") && strings.length >= 2) {
-                  this.ofAnimatedFlame = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAnimatedSmoke") && strings.length >= 2) {
-                  this.ofAnimatedSmoke = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofVoidParticles") && strings.length >= 2) {
-                  this.ofVoidParticles = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofWaterParticles") && strings.length >= 2) {
-                  this.ofWaterParticles = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofPortalParticles") && strings.length >= 2) {
-                  this.ofPortalParticles = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofPotionParticles") && strings.length >= 2) {
-                  this.ofPotionParticles = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofFireworkParticles") && strings.length >= 2) {
-                  this.ofFireworkParticles = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofDrippingWaterLava") && strings.length >= 2) {
-                  this.ofDrippingWaterLava = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAnimatedTerrain") && strings.length >= 2) {
-                  this.ofAnimatedTerrain = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAnimatedTextures") && strings.length >= 2) {
-                  this.ofAnimatedTextures = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofRainSplash") && strings.length >= 2) {
-                  this.ofRainSplash = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofLagometer") && strings.length >= 2) {
-                  this.ofLagometer = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofShowFps") && strings.length >= 2) {
-                  this.ofShowFps = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAutoSaveTicks") && strings.length >= 2) {
-                  this.ofAutoSaveTicks = Integer.parseInt(strings[1]);
-                  this.ofAutoSaveTicks = Config.limit(this.ofAutoSaveTicks, 40, 40000);
-               }
-
-               if (strings[0].equals("ofBetterGrass") && strings.length >= 2) {
-                  this.ofBetterGrass = Integer.parseInt(strings[1]);
-                  this.ofBetterGrass = Config.limit(this.ofBetterGrass, 1, 3);
-               }
-
-               if (strings[0].equals("ofConnectedTextures") && strings.length >= 2) {
-                  this.ofConnectedTextures = Integer.parseInt(strings[1]);
-                  this.ofConnectedTextures = Config.limit(this.ofConnectedTextures, 1, 3);
-               }
-
-               if (strings[0].equals("ofWeather") && strings.length >= 2) {
-                  this.ofWeather = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofSky") && strings.length >= 2) {
-                  this.ofSky = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofStars") && strings.length >= 2) {
-                  this.ofStars = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofSunMoon") && strings.length >= 2) {
-                  this.ofSunMoon = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofVignette") && strings.length >= 2) {
-                  this.ofVignette = Integer.parseInt(strings[1]);
-                  this.ofVignette = Config.limit(this.ofVignette, 0, 2);
-               }
-
-               if (strings[0].equals("ofChunkUpdates") && strings.length >= 2) {
-                  this.ofChunkUpdates = Integer.parseInt(strings[1]);
-                  this.ofChunkUpdates = Config.limit(this.ofChunkUpdates, 1, 5);
-               }
-
-               if (strings[0].equals("ofChunkUpdatesDynamic") && strings.length >= 2) {
-                  this.ofChunkUpdatesDynamic = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofTime") && strings.length >= 2) {
-                  this.ofTime = Integer.parseInt(strings[1]);
-                  this.ofTime = Config.limit(this.ofTime, 0, 2);
-               }
-
-               if (strings[0].equals("ofClearWater") && strings.length >= 2) {
-                  this.ofClearWater = Boolean.parseBoolean(strings[1]);
-                  this.updateWaterOpacity();
-               }
-
-               if (strings[0].equals("ofAaLevel") && strings.length >= 2) {
-                  this.ofAaLevel = Integer.parseInt(strings[1]);
-                  this.ofAaLevel = Config.limit(this.ofAaLevel, 0, 16);
-               }
-
-               if (strings[0].equals("ofAfLevel") && strings.length >= 2) {
-                  this.ofAfLevel = Integer.parseInt(strings[1]);
-                  this.ofAfLevel = Config.limit(this.ofAfLevel, 1, 16);
-               }
-
-               if (strings[0].equals("ofProfiler") && strings.length >= 2) {
-                  this.ofProfiler = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofBetterSnow") && strings.length >= 2) {
-                  this.ofBetterSnow = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofSwampColors") && strings.length >= 2) {
-                  this.ofSwampColors = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofRandomEntities") && strings.length >= 2) {
-                  this.ofRandomEntities = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofSmoothBiomes") && strings.length >= 2) {
-                  this.ofSmoothBiomes = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofCustomFonts") && strings.length >= 2) {
-                  this.ofCustomFonts = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofCustomColors") && strings.length >= 2) {
-                  this.ofCustomColors = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofCustomItems") && strings.length >= 2) {
-                  this.ofCustomItems = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofCustomSky") && strings.length >= 2) {
-                  this.ofCustomSky = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofShowCapes") && strings.length >= 2) {
-                  this.ofShowCapes = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofNaturalTextures") && strings.length >= 2) {
-                  this.ofNaturalTextures = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofEmissiveTextures") && strings.length >= 2) {
-                  this.ofEmissiveTextures = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofLazyChunkLoading") && strings.length >= 2) {
-                  this.ofLazyChunkLoading = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofRenderRegions") && strings.length >= 2) {
-                  this.ofRenderRegions = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofSmartAnimations") && strings.length >= 2) {
-                  this.ofSmartAnimations = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofDynamicFov") && strings.length >= 2) {
-                  this.ofDynamicFov = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofAlternateBlocks") && strings.length >= 2) {
-                  this.ofAlternateBlocks = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofDynamicLights") && strings.length >= 2) {
-                  this.ofDynamicLights = Integer.parseInt(strings[1]);
-                  this.ofDynamicLights = limit(this.ofDynamicLights, OF_DYNAMIC_LIGHTS);
-               }
-
-               if (strings[0].equals("ofScreenshotSize") && strings.length >= 2) {
-                  this.ofScreenshotSize = Integer.parseInt(strings[1]);
-                  this.ofScreenshotSize = Config.limit(this.ofScreenshotSize, 1, 4);
-               }
-
-               if (strings[0].equals("ofCustomEntityModels") && strings.length >= 2) {
-                  this.ofCustomEntityModels = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofCustomGuis") && strings.length >= 2) {
-                  this.ofCustomGuis = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofShowGlErrors") && strings.length >= 2) {
-                  this.ofShowGlErrors = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofFullscreenMode") && strings.length >= 2) {
-                  this.ofFullscreenMode = strings[1];
-               }
-
-               if (strings[0].equals("ofFastMath") && strings.length >= 2) {
-                  this.ofFastMath = Boolean.parseBoolean(strings[1]);
-                  MathHelper.fastMath = this.ofFastMath;
-               }
-
-               if (strings[0].equals("ofFastRender") && strings.length >= 2) {
-                  this.ofFastRender = Boolean.parseBoolean(strings[1]);
-               }
-
-               if (strings[0].equals("ofTranslucentBlocks") && strings.length >= 2) {
-                  this.ofTranslucentBlocks = Integer.parseInt(strings[1]);
-                  this.ofTranslucentBlocks = Config.limit(this.ofTranslucentBlocks, 0, 2);
-               }
-
-               if (strings[0].equals("key_" + this.ofKeyBindZoom.getKeyDescription())) {
-                  this.ofKeyBindZoom.setKeyCode(Integer.parseInt(strings[1]));
-               }
-            } catch (Exception e) {
-               Config.dbg("Skipping bad option: " + str);
-               e.printStackTrace();
-            }
-         }
-
+         VideoOptions.load(this, file.toPath());
          KeyUtils.fixKeyConflicts(this.keyBindings, new KeyBinding[]{this.ofKeyBindZoom});
          KeyBinding.resetKeyBindingArrayAndHash();
-         reader.close();
-      } catch (Exception e2) {
-         Config.warn("Failed to load options");
-         e2.printStackTrace();
+      } catch (IOException error) {
+         LOGGER.warn("Failed to load video options", error);
       }
    }
 
@@ -2271,7 +1864,7 @@ public class GameSettings {
          LOGGER.error("Failed to save options", e);
       }
 
-      this.saveOfOptions();
+      this.saveVideoOptions();
       this.sendSettingsToServer();
    }
 
