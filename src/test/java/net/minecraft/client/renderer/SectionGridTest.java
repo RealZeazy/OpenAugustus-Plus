@@ -1,5 +1,8 @@
 package net.minecraft.client.renderer;
 
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -41,8 +44,55 @@ public final class SectionGridTest {
       }
       check(dirty == 8);
       checkStationaryCamera();
+      checkShadowSections();
       grid.deleteGlResources();
-      System.out.println("SectionGridTest OK: stationary zoom, 11 ring moves, six neighbors, negative and Y boundaries");
+      System.out.println("SectionGridTest OK: moving shadows, stationary zoom, 11 ring moves, six neighbors, negative and Y boundaries");
+   }
+
+   private static void checkShadowSections() {
+      ViewFrustum grid = new ViewFrustum(null, 4, null, RenderChunk::new);
+      ShadowSections shadows = new ShadowSections();
+      grid.updateChunkPositions(-0.01, 0);
+      check(shadows.update(-1, 5, 0, 4, 16, 0, 0));
+      Set<RenderChunk> overhead = collect(shadows, grid);
+      check(overhead.size() == 150);
+      for (int x = -3; x <= 1; ++x) {
+         for (int y = 3; y < 9; ++y) {
+            for (int z = -2; z <= 2; ++z) check(overhead.contains(grid.getRenderChunk(x << 4, y << 4, z << 4)));
+         }
+      }
+
+      check(shadows.update(-1, 5, 0, 4, 16, 0.6F, 0));
+      Set<RenderChunk> angled = collect(shadows, grid);
+      check(!overhead.equals(angled));
+      check(!shadows.update(-1, 5, 0, 4, 16, 0.6001F, 0));
+      check(shadows.update(-1, 5, 0, 4, 16, 0.6F, 60));
+      Set<RenderChunk> tilted = collect(shadows, grid);
+      check(!tilted.equals(angled));
+      check(shadows.update(-1, 5, 0, 4, 16, 1.57F, 60));
+      Set<RenderChunk> sunset = collect(shadows, grid);
+      check(shadows.update(-1, 5, 0, 4, 16, 1.58F, 60));
+      check(!sunset.equals(collect(shadows, grid)));
+      check(shadows.update(0, 5, 0, 4, 16, 1.58F, 60));
+      check(shadows.update(0, 5, 0, 4, 17, 1.58F, 60));
+      check(shadows.update(0, 5, 0, 4, 48, 1.58F, 60));
+      check(collect(shadows, grid).size() == grid.renderChunks.length);
+      check(!shadows.update(0, 5, 0, 4, -1, 2, 0));
+      shadows.invalidate();
+      check(shadows.update(0, 5, 0, 4, -1, 2, 0));
+      check(shadows.update(-1, 5, 0, 4, 16, 0, 0));
+      check(collect(shadows, grid).equals(overhead));
+      grid.deleteGlResources();
+   }
+
+   private static Set<RenderChunk> collect(ShadowSections shadows, ViewFrustum grid) {
+      Set<RenderChunk> sections = new HashSet<>();
+      Iterator<?> it = shadows.iterator(grid);
+      while (it.hasNext()) {
+         RenderChunk section = (RenderChunk)it.next();
+         if (section != null) check(sections.add(section));
+      }
+      return sections;
    }
 
    private static void checkStationaryCamera() {
@@ -55,6 +105,8 @@ public final class SectionGridTest {
       check(last.update(camera));
       check(!camera.isBoxInFrustum(32, 0, 32, 48, 16, 48));
       check(!last.update(new Frustum(clip)));
+      last.invalidate();
+      check(last.update(camera) && !last.update(camera));
       clip.frustum[0][2] = 1;
       check(last.update(camera));
       check(camera.isBoxInFrustum(32, 0, 32, 48, 16, 48));

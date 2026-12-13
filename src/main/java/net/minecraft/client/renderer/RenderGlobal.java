@@ -108,7 +108,6 @@ import net.optifine.render.CloudRenderer;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;
-import net.optifine.shaders.ShadowUtils;
 import net.optifine.shaders.gui.GuiShaderOptions;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -178,6 +177,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public Set chunksToUpdateForced = new LinkedHashSet();
    private int traversalFrame;
    private final Frustum.Snapshot terrainFrustum = new Frustum.Snapshot();
+   private final ShadowSections shadowSections = new ShadowSections();
    private boolean lastSpectator;
    private boolean lastRenderChunksMany;
    private final Deque<ContainerLocalRenderInformation> visibilityDeque = new ArrayDeque<>();
@@ -2617,6 +2617,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.frustumUpdatePosChunkY = entity.chunkCoordY;
          this.frustumUpdatePosChunkZ = entity.chunkCoordZ;
          this.viewFrustum.updateChunkPositions(entity.posX, entity.posZ);
+         this.displayListEntitiesDirty = true;
       }
 
       if (Config.isDynamicLights()) {
@@ -2652,13 +2653,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.lastViewEntityPitch = (double)entity.rotationPitch;
       this.lastViewEntityYaw = (double)entity.rotationYaw;
       boolean flag2 = this.debugFixedClippingHelper != null;
-      if (!flag2 && !Shaders.isShadowPass) {
-         // Projection, hurt tilt and interpolated rotation can change at a fixed eye position.
-         this.displayListEntitiesDirty |= this.terrainFrustum.update(camera)
-            || this.lastSpectator != flag || this.lastRenderChunksMany != this.mc.renderChunksMany;
-         this.lastSpectator = flag;
-         this.lastRenderChunksMany = this.mc.renderChunksMany;
-      }
       this.mc.mcProfiler.endStartSection("update");
       Lagometer.timerVisibility.start();
       int countLoadedChunks = this.getCountLoadedChunks();
@@ -2667,19 +2661,30 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.displayListEntitiesDirty = true;
       }
 
+      // A normal pass can consume a world change several frames before the next shadow map.
+      if (!flag2 && this.displayListEntitiesDirty) {
+         this.terrainFrustum.invalidate();
+         this.shadowSections.invalidate();
+         this.displayListEntitiesDirty = false;
+      }
+
       int n5 = (this.viewFrustum.countChunksY - 1) << 4;
-      RenderChunk renderChunk2 = this.viewFrustum.getRenderChunk(MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.posY), MathHelper.floor_double(entity.posZ));
+      int playerX = MathHelper.floor_double(entity.posX);
+      int playerY = MathHelper.floor_double(entity.posY);
+      int playerZ = MathHelper.floor_double(entity.posZ);
+      RenderChunk renderChunk2 = this.viewFrustum.getRenderChunk(playerX, playerY, playerZ);
       if (Shaders.isShadowPass) {
          this.renderInfos = this.renderInfosShadow;
          this.renderInfosEntities = this.renderInfosEntitiesShadow;
          this.renderInfosTileEntities = this.renderInfosTileEntitiesShadow;
-         if (!flag2 && this.displayListEntitiesDirty) {
+         if (!flag2 && this.shadowSections.update(playerX >> 4, playerY >> 4, playerZ >> 4, this.renderDistanceChunks,
+               Shaders.getShadowRenderDistance(), this.theWorld.getCelestialAngleRadians((float)d), Shaders.sunPathRotation)) {
             this.clearRenderInfos();
             if (renderChunk2 != null && renderChunk2.getPosition().getY() > n5) {
                this.renderInfosEntities.add(renderChunk2.getRenderInfo());
             }
 
-            Iterator it = ShadowUtils.makeShadowChunkIterator(this.theWorld, d, entity, this.renderDistanceChunks, this.viewFrustum);
+            Iterator<?> it = this.shadowSections.iterator(this.viewFrustum);
 
             while (it.hasNext()) {
                RenderChunk renderChunk3 = (RenderChunk)it.next();
@@ -2703,17 +2708,17 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.renderInfos = this.renderInfosNormal;
          this.renderInfosEntities = this.renderInfosEntitiesNormal;
          this.renderInfosTileEntities = this.renderInfosTileEntitiesNormal;
+         // Projection and interpolated rotation can change without moving the eye.
+         if (!flag2 && (this.terrainFrustum.update(camera) || this.lastSpectator != flag || this.lastRenderChunksMany != this.mc.renderChunksMany)) {
+            this.lastSpectator = flag;
+            this.lastRenderChunksMany = this.mc.renderChunksMany;
+            this.clearRenderInfos();
+            this.mc.mcProfiler.startSection("iteration");
+            boolean occlusion = this.mc.renderChunksMany && !(flag && renderChunk != null && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube());
+            this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, ++this.traversalFrame, occlusion);
+            this.mc.mcProfiler.endSection();
+         }
       }
-
-      if (!flag2 && this.displayListEntitiesDirty && !Shaders.isShadowPass) {
-         this.displayListEntitiesDirty = false;
-         this.clearRenderInfos();
-         this.mc.mcProfiler.startSection("iteration");
-         boolean occlusion = this.mc.renderChunksMany && !(flag && renderChunk != null && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube());
-         this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, ++this.traversalFrame, occlusion);
-         this.mc.mcProfiler.endSection();
-      }
-
       this.mc.mcProfiler.endStartSection("captureFrustum");
       if (this.debugFixTerrainFrustum) {
          this.fixTerrainFrustum(d5, d6, d7);

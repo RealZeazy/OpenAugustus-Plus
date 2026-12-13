@@ -38,6 +38,10 @@ public class Frustum implements ICamera {
       private boolean valid;
       private boolean disabled;
 
+      public void invalidate() {
+         this.valid = false;
+      }
+
       public boolean update(ICamera camera) {
          if (camera == null || camera.getClass() != Frustum.class) {
             this.valid = false;
