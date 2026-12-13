@@ -17,6 +17,8 @@ import java.util.Random;
 import java.util.concurrent.Callable;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
+import net.augustus.events.EventLoadWorld;
+import net.augustus.events.EventManager;
 import net.augustus.events.EventMouseMove;
 import net.augustus.events.EventNightVision;
 import net.augustus.events.EventOrientCamera;
@@ -27,6 +29,7 @@ import net.augustus.events.NightVisionPhase;
 import net.augustus.events.RenderPassType;
 import net.augustus.events.WorldColorType;
 import net.augustus.events.listeners.BlockOverlayListener;
+import net.augustus.events.listeners.LoadWorldListener;
 import net.augustus.events.listeners.MouseMoveListener;
 import net.augustus.events.listeners.NightVisionListener;
 import net.augustus.events.listeners.OrientCameraListener;
@@ -56,6 +59,7 @@ import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.MapItemRenderer;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.model.BipedStream;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.particle.EffectRenderer;
 import net.minecraft.client.renderer.chunk.RenderChunk;
@@ -124,6 +128,7 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.util.glu.Project;
 
 public class EntityRenderer implements IResourceManagerReloadListener {
+   private final BipedStream bipedStream = new BipedStream();
    private float prevRenderYaw;
    private float prevRenderPitch;
    private float renderYaw;
@@ -239,6 +244,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       this.locationLightMap = mc2.getTextureManager().getDynamicTextureLocation("lightMap", this.lightmapTexture);
       this.lightmapColors = this.lightmapTexture.getTextureData();
       this.theShaderGroup = null;
+      EventManager.getEventBus().subscribe(EventLoadWorld.ID, (LoadWorldListener)this::onWorldChange, Integer.MAX_VALUE);
 
       for (int i = 0; i < 32; i++) {
          for (int j = 0; j < 32; j++) {
@@ -247,6 +253,16 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             float f3 = MathHelper.sqrt_float(f * f + f2 * f2);
             this.rainXCoords[i << 5 | j] = -f2 / f3;
             this.rainYCoords[i << 5 | j] = f / f3;
+         }
+      }
+   }
+
+   private void onWorldChange(EventLoadWorld event) {
+      if (this.mc.isCallingFromMinecraftThread() && Display.isCreated()) {
+         this.bipedStream.release();
+         // Minecraft only calls setWorldAndLoadRenderers when entering a non-null world.
+         if (event.getWorld() == null && this.mc.renderGlobal != null && this.mc.renderGlobal.viewFrustum != null) {
+            this.mc.renderGlobal.setWorldAndLoadRenderers(null);
          }
       }
    }
@@ -487,7 +503,14 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          GlStateManager.pushMatrix();
          RenderHelper.enableStandardItemLighting();
          this.mc.mcProfiler.endStartSection("entities");
-         renderGlobal.renderEntities(renderViewEntity, frustum, f);
+         boolean streaming = this.bipedStream.begin();
+         try {
+            renderGlobal.renderEntities(renderViewEntity, frustum, f);
+         } finally {
+            if (streaming) {
+               this.bipedStream.end();
+            }
+         }
          RenderHelper.disableStandardItemLighting();
          this.disableLightmap();
          GlStateManager.matrixMode(5888);
@@ -1291,6 +1314,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    public void onResourceManagerReload(IResourceManager resourceManager2) {
+      this.bipedStream.release();
       if (this.theShaderGroup != null) {
          this.theShaderGroup.deleteShaderGroup();
       }

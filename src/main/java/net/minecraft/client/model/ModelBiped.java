@@ -169,7 +169,7 @@ public class ModelBiped extends ModelBase {
    @Override
    public void render(Entity entity, float f, float f2, float f3, float f4, float f5, float f6, boolean flag) {
       this.setRotationAngles(f, f2, f3, f4, f5, f6, entity);
-      if (entity instanceof AbstractClientPlayer && !entity.isInvisible() && BipedBatch.supports(this, f6)) {
+      if (BipedStream.isActive() && entity instanceof AbstractClientPlayer && !entity.isInvisible() && BipedBatch.supports(this, f6)) {
          if (this.batch == null) {
             this.batch = new BipedBatch();
          }

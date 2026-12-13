@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL11;
 
 final class BipedBatch {
    static final float SCALE = 1.0F / 16.0F;
-   private static final int STRIDE = 8;
+   static final int STRIDE = 8;
    private static final int BOX = 6 * 4 * STRIDE;
    private final float[] vertices = new float[12 * BOX];
    private final FloatBuffer stream = GLAllocation.createDirectFloatBuffer(this.vertices.length);
@@ -131,6 +131,11 @@ final class BipedBatch {
    // Flush before the caller can change this instance's tint, lightmap, texture or depth state.
    static void draw(FloatBuffer vertices) {
       Display.requireCurrent();
+      if (BipedStream.submit(vertices)) {
+         return;
+      }
+
+      // A full page must not change the transform used by depth-equal overlays.
       GL11.glPushClientAttrib(GL11.GL_CLIENT_VERTEX_ARRAY_BIT);
       try {
          if (OpenGlHelper.vboSupported) {
