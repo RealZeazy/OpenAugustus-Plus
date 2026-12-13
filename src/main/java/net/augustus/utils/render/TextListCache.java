@@ -1,6 +1,10 @@
 package net.augustus.utils.render;
 
+import java.nio.ByteBuffer;
 import java.util.Arrays;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.WorldRenderer;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
@@ -13,6 +17,8 @@ public final class TextListCache {
    public static final int FLAG_BIDI = 8;
    public static final int FLAG_CUSTOM_COLORS = 16;
    public static final int FLAG_NAME_TAG = 32;
+   private static final int FLAG_BUFFERED_NAME = 64;
+   private static final int MAX_BUFFERED_NAMES = 256;
    private static final int BUCKETS = 2048;
    private static final int MAX_ENTRIES = 6144;
    private static final long SWEEP_INTERVAL_NS = 2000000000L;
@@ -24,6 +30,8 @@ public final class TextListCache {
    private final Entry[] buckets = new Entry[BUCKETS];
    private GLCapabilities context;
    private int size;
+   private int bufferedNames;
+   private ByteBuffer nameData;
    private int epoch = globalEpoch;
    private long lastSweep;
 
@@ -39,6 +47,7 @@ public final class TextListCache {
       private long lastUsed;
       public int requests;
       public int list;
+      public NameTagMesh mesh;
       public boolean dynamic;
       public int result;
       public float posX;
@@ -74,6 +83,10 @@ public final class TextListCache {
 
       if (now - this.lastSweep > SWEEP_INTERVAL_NS) {
          this.sweep(now, MAX_IDLE_NS);
+      }
+
+      if ((flags & (FLAG_NAME_TAG | FLAG_BIDI | FLAG_UNICODE)) == FLAG_NAME_TAG && current.OpenGL30 && OpenGlHelper.useVbo()) {
+         flags |= FLAG_BUFFERED_NAME;
       }
 
       int xBits = Float.floatToRawIntBits(x);
@@ -125,6 +138,47 @@ public final class TextListCache {
       return entry;
    }
 
+   public boolean beginName(Entry entry) {
+      if ((entry.flags & FLAG_BUFFERED_NAME) == 0 || entry.requests != 2 || this.bufferedNames >= MAX_BUFFERED_NAMES
+         || !NameTagMesh.accepts(entry.text)) {
+         return false;
+      }
+
+      if (this.nameData == null) {
+         this.nameData = BufferUtils.createByteBuffer(NameTagMesh.capacity());
+      }
+      this.nameData.clear();
+      return true;
+   }
+
+   public void captureLayer(WorldRenderer renderer) {
+      ByteBuffer vertices = renderer.getByteBuffer().duplicate();
+      vertices.position(0).limit(renderer.getVertexCount() * renderer.getVertexFormat().getNextOffset());
+      this.nameData.put(vertices);
+   }
+
+   public boolean finishName(Entry entry) {
+      this.nameData.flip();
+      entry.mesh = NameTagMesh.upload(this.nameData);
+      if (entry.mesh == null) {
+         return false;
+      }
+      this.bufferedNames++;
+      return true;
+   }
+
+   private void release(Entry entry) {
+      if (entry.list != 0) {
+         GL11.glDeleteLists(entry.list, 1);
+         entry.list = 0;
+      }
+      if (entry.mesh != null) {
+         entry.mesh.delete();
+         entry.mesh = null;
+         this.bufferedNames--;
+      }
+   }
+
    private void sweep(long now, long maxIdle) {
       this.lastSweep = now;
 
@@ -133,10 +187,7 @@ public final class TextListCache {
 
          for (Entry entry = this.buckets[i]; entry != null; entry = entry.next) {
             if (now - entry.lastUsed > maxIdle) {
-               if (entry.list != 0) {
-                  GL11.glDeleteLists(entry.list, 1);
-                  entry.list = 0;
-               }
+               this.release(entry);
 
                if (previous == null) {
                   this.buckets[i] = entry.next;
@@ -155,6 +206,7 @@ public final class TextListCache {
    private void discard() {
       Arrays.fill(this.buckets, null);
       this.size = 0;
+      this.bufferedNames = 0;
    }
 
    public void clear() {
@@ -169,10 +221,7 @@ public final class TextListCache {
 
       for (int i = 0; i < BUCKETS; i++) {
          for (Entry entry = this.buckets[i]; entry != null; entry = entry.next) {
-            if (entry.list != 0) {
-               GL11.glDeleteLists(entry.list, 1);
-               entry.list = 0;
-            }
+            this.release(entry);
          }
 
          this.buckets[i] = null;

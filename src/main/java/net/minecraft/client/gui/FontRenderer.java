@@ -624,9 +624,14 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       return this.drawStringInternal(str, (float)n, (float)n2, n3, flag, true, true, false, 1.0F);
    }
 
+   public void releaseTextCache() {
+      this.listCache.clear();
+      this.widths.clear();
+   }
+
    @Override
    public void onResourceManagerReload(IResourceManager resourceManager) {
-      this.widths.clear();
+      this.releaseTextCache();
       this.locationFontTexture = FontUtils.getHdFontLocation(this.locationFontTextureBase);
 
       for (int i = 0; i < unicodePageLocations.length; i++) {
@@ -635,7 +640,6 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
       this.readFontTexture();
       this.readGlyphSizes();
-      this.listCache.clear();
    }
 
    private void renderSplitString(String str, int n, int n2, int n3, boolean flag) {
@@ -832,7 +836,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          TextListCache.Entry cached = null;
          if (str != null && !ShaderPipeline.shaderPackLoaded) {
             cached = this.listCache.get(str, x, y, color, this.listFlags(layers, keepColorCodes), shadowOffset, System.nanoTime());
-            if (cached.list != 0) {
+            if (cached.list != 0 || cached.mesh != null) {
                return this.replay(cached, layers);
             }
          }
@@ -841,13 +845,17 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          Tessellator instance = Tessellator.getInstance();
          WorldRenderer worldRenderer = instance.getWorldRenderer();
          worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+         boolean bufferName = false;
          int recordList = 0;
          int result;
          boolean complete = false;
          try {
             // The first draw loads glyph textures; transient text never needs a list.
             if (cached != null && cached.requests > 1 && !cached.dynamic) {
-               recordList = GL11.glGenLists(1);
+               bufferName = this.listCache.beginName(cached);
+               if (!bufferName) {
+                  recordList = GL11.glGenLists(1);
+               }
                if (recordList != 0) {
                   GL11.glNewList(recordList, GL11.GL_COMPILE_AND_EXECUTE);
                   GlStateManager.resetColor();
@@ -861,6 +869,9 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
                result = this.renderStringForeground(str, x, y, color, worldRenderer, keepColorCodes);
             }
 
+            if (bufferName) {
+               this.listCache.captureLayer(worldRenderer);
+            }
             instance.draw();
             if (layers == TextListCache.FLAG_NAME_TAG) {
                GlStateManager.enableDepth();
@@ -868,6 +879,9 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
                this.resetStyles();
                worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
                result = this.renderStringForeground(str, x, y, -1, worldRenderer, false);
+               if (bufferName) {
+                  this.listCache.captureLayer(worldRenderer);
+               }
                instance.draw();
             }
             complete = true;
@@ -888,7 +902,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          if (cached != null) {
             if (this.listDynamic) {
                cached.dynamic = true;
-            } else if (recordList != 0) {
+            } else if (recordList != 0 || bufferName && this.listCache.finishName(cached)) {
                cached.list = recordList;
                this.saveState(cached, result);
             }
@@ -902,12 +916,16 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    private int replay(TextListCache.Entry cached, int layers) {
       GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
       try {
-         GL11.glCallList(cached.list);
+         if (cached.mesh != null) {
+            cached.mesh.draw();
+         } else {
+            GL11.glCallList(cached.list);
+         }
       } finally {
          GL11.glPopAttrib();
          GlStateManager.resetColor();
       }
-      if (layers == TextListCache.FLAG_NAME_TAG) {
+      if (cached.list != 0 && layers == TextListCache.FLAG_NAME_TAG) {
          // List replay bypasses the state manager's mirror of the second layer.
          GlStateManager.enableDepth();
          GlStateManager.depthMask(true);
