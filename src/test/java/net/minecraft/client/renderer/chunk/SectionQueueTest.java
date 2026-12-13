@@ -43,6 +43,7 @@ public final class SectionQueueTest {
    public static void main(String[] args) throws Exception {
       transparency();
       ChunkRenderDispatcher queue = new ChunkRenderDispatcher(1);
+      tilePublication(queue);
       Section section = new Section(-16);
       Section far = new Section(512);
       ChunkCompileTaskGenerator first = section.makeCompileTaskChunk();
@@ -112,7 +113,39 @@ public final class SectionQueueTest {
       Thread.currentThread().interrupt();
       queue.stopChunkUpdates();
       check(Thread.interrupted() && queue.hasNoChunkUpdates() && section.isNeedsUpdate());
-      System.out.println("SectionQueueTest OK: delayed sort, priority, 80 reuses, cancel, pause, failure, drain, owner");
+      System.out.println("SectionQueueTest OK: tile publication, delayed sort, priority, 80 reuses, cancel, pause, failure, drain, owner");
+   }
+
+   private static void tilePublication(ChunkRenderDispatcher queue) {
+      AtomicBoolean resolved = new AtomicBoolean();
+      Section section = new Section(-48) {
+         @Override
+         void rebuildChunk(double x, double y, double z, ChunkCompileTaskGenerator task) {
+            check(Thread.currentThread() != this.owner);
+            task.setCompiledChunk(new CompiledChunk() {
+               @Override
+               void resolveTileEntities() {
+                  check(Thread.currentThread() == owner && published == 0);
+                  check(resolved.compareAndSet(false, true));
+               }
+            });
+         }
+      };
+      ChunkCompileTaskGenerator stale = section.makeCompileTaskChunk();
+      check(queue.enqueue(stale));
+      long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+      while (stale.getStatus() != ChunkCompileTaskGenerator.Status.UPLOADING) {
+         check(System.nanoTime() < deadline);
+         Thread.yield();
+      }
+      section.setPosition(new BlockPos(32, 0, 48));
+      queue.pauseChunkUpdates();
+      queue.resumeChunkUpdates();
+      check(!resolved.get() && section.published == 0 && section.isNeedsUpdate());
+      check(queue.enqueue(section.makeCompileTaskChunk()));
+      queue.pauseChunkUpdates();
+      queue.resumeChunkUpdates();
+      check(resolved.get() && section.published == 1 && queue.hasNoChunkUpdates());
    }
 
    private static void transparency() {

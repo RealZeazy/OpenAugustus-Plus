@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.BitSet;
 import java.util.List;
+import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
@@ -43,7 +45,25 @@ public class CompiledChunk {
       this.tileEntities.add(tileEntity);
    }
 
-   void addGlobalTile(TileEntity tileEntity) {
+   // Renderer lookup populates a shared class cache. Resolve only accepted builds on the render thread.
+   void resolveTileEntities() {
+      if (this.tileEntities == null) return;
+      TileEntityRendererDispatcher dispatcher = TileEntityRendererDispatcher.instance;
+      int kept = 0;
+      int size = this.tileEntities.size();
+      for (int i = 0; i < size; ++i) {
+         TileEntity tile = this.tileEntities.get(i);
+         TileEntitySpecialRenderer renderer = dispatcher.getSpecialRenderer(tile);
+         if (renderer == null) continue;
+         if (renderer.forceTileEntityRender()) this.addGlobalTile(tile);
+         if (i != kept) this.tileEntities.set(kept, tile);
+         ++kept;
+      }
+      if (kept == 0) this.tileEntities = null;
+      else if (kept < size) this.tileEntities.subList(kept, size).clear();
+   }
+
+   private void addGlobalTile(TileEntity tileEntity) {
       if (this.globalTiles == null) this.globalTiles = new ArrayList<>(1);
       this.globalTiles.add(tileEntity);
    }
