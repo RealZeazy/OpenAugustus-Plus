@@ -128,8 +128,8 @@ public class TextureAtlasSprite {
    public void copyFrom(TextureAtlasSprite textureAtlasSprite) {
       this.originX = textureAtlasSprite.originX;
       this.originY = textureAtlasSprite.originY;
-      this.width = textureAtlasSprite.width;
-      this.height = textureAtlasSprite.height;
+      this.setIconWidth(textureAtlasSprite.width);
+      this.setIconHeight(textureAtlasSprite.height);
       this.rotated = textureAtlasSprite.rotated;
       this.minU = textureAtlasSprite.minU;
       this.maxU = textureAtlasSprite.maxU;
@@ -199,8 +199,16 @@ public class TextureAtlasSprite {
    public TextureAtlasSprite(String str) {
       this.iconName = str;
       if (Config.getGameSettings() != null && Config.isMultiTexture()) {
+         this.getOrCreateSpriteSingle();
+      }
+   }
+
+   // The missing sprite can outlive a change from atlas-only to multi-texture.
+   TextureAtlasSprite getOrCreateSpriteSingle() {
+      if (this.spriteSingle == null) {
          this.spriteSingle = new TextureAtlasSprite(this.getIconName() + ".spriteSingle", true);
       }
+      return this.spriteSingle;
    }
 
    public int getIndexInMap() {

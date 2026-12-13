@@ -16,6 +16,20 @@ public final class AtlasTest {
       }
    }
 
+   private static final class TrackedSprite extends TextureAtlasSprite {
+      int releases;
+
+      TrackedSprite() {
+         super("tracked");
+      }
+
+      @Override
+      public void deleteSpriteTexture() {
+         this.releases++;
+         this.glSpriteTextureId = -1;
+      }
+   }
+
    public static void main(String[] args) throws Exception {
       int[] pixels = new int[32];
       Arrays.fill(pixels, 0xff010203);
@@ -70,6 +84,15 @@ public final class AtlasTest {
       } catch (IOException expected) {
          check(!sprite.hasAnimationMetadata(), "stale metadata");
       }
+      // A manager eviction is not necessarily followed by another stitch.
+      TrackedSprite owned = new TrackedSprite();
+      owned.glSpriteTextureId = 37;
+      ((Map)uploaded.get(atlas)).put(owned.getIconName(), owned);
+      atlas.deleteGlTexture();
+      atlas.deleteGlTexture();
+      check(owned.releases == 1 && owned.glSpriteTextureId == -1, "release individual sprite exactly once");
+      check(atlas.getAtlasSprite(owned.getIconName()) == atlas.getMissingSprite(), "stale upload");
+      check(atlas.getIconByUV(0.875, 0.5) == null, "stale UV grid");
       System.out.println("AtlasTest OK");
    }
 }
