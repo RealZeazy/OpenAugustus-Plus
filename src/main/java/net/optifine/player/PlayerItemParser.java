@@ -13,7 +13,7 @@ import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
-import net.optifine.entity.model.CustomEntityModelParser;
+import net.minecraft.client.renderer.entity.model.CustomEntityModelParser;
 import net.optifine.util.Json;
 
 public class PlayerItemParser {

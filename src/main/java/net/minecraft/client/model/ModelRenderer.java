@@ -11,7 +11,8 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
-import net.optifine.entity.model.anim.ModelUpdater;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
+import net.minecraft.client.renderer.entity.model.anim.ModelUpdater;
 import net.optifine.model.ModelSprite;
 import net.optifine.shaders.SVertexFormat;
 import net.optifine.shaders.Shaders;
@@ -50,7 +51,6 @@ public class ModelRenderer {
    private ResourceLocation textureLocation;
    private String id;
    private ModelUpdater modelUpdater;
-   private RenderGlobal renderGlobal;
 
    public void addBox(int[][] intsArr, float f, float f2, float f3, float f4, float f5, float f6, float f7) {
       this.cubeList.add(new ModelBox(this, intsArr, f, f2, f3, f4, f5, f6, f7, this.mirror));
@@ -137,6 +137,14 @@ public class ModelRenderer {
       }
    }
 
+   public void releaseDisplayList() {
+      if (this.displayList != 0) {
+         GLAllocation.deleteDisplayLists(this.displayList);
+         this.displayList = 0;
+         this.compiled = false;
+      }
+   }
+
    public int getDisplayList() {
       return this.displayList;
    }
@@ -153,8 +161,9 @@ public class ModelRenderer {
          }
 
          int n = 0;
-         if (this.textureLocation != null && !this.renderGlobal.renderOverlayDamaged) {
-            if (this.renderGlobal.renderOverlayEyes) {
+         RenderGlobal renderGlobal = this.textureLocation == null ? null : Config.getRenderGlobal();
+         if (this.textureLocation != null && (renderGlobal == null || !renderGlobal.renderOverlayDamaged)) {
+            if (renderGlobal != null && renderGlobal.renderOverlayEyes) {
                return;
             }
 
@@ -261,8 +270,9 @@ public class ModelRenderer {
          }
 
          int n = 0;
-         if (this.textureLocation != null && !this.renderGlobal.renderOverlayDamaged) {
-            if (this.renderGlobal.renderOverlayEyes) {
+         RenderGlobal renderGlobal = this.textureLocation == null ? null : Config.getRenderGlobal();
+         if (this.textureLocation != null && (renderGlobal == null || !renderGlobal.renderOverlayDamaged)) {
+            if (renderGlobal != null && renderGlobal.renderOverlayEyes) {
                return;
             }
 
@@ -345,13 +355,13 @@ public class ModelRenderer {
       this.scaleZ = 1.0F;
       this.textureLocation = null;
       this.id = null;
-      this.renderGlobal = Config.getRenderGlobal();
       this.textureWidth = 64.0F;
       this.textureHeight = 32.0F;
       this.showModel = true;
       this.cubeList = Lists.newArrayList();
       this.baseModel = modelBase;
       modelBase.boxList.add(this);
+      CustomEntityModels.trackPart(this);
       this.boxName = str;
       this.setTextureSize(modelBase.textureWidth, modelBase.textureHeight);
    }

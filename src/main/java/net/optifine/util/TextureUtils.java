@@ -42,7 +42,7 @@ import net.minecraft.client.renderer.texture.RandomEntities;
 import net.minecraft.client.renderer.block.model.SmartLeaves;
 import net.minecraft.client.renderer.texture.TextureAnimations;
 import net.optifine.config.Config;
-import net.optifine.entity.model.CustomEntityModels;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
