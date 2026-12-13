@@ -178,6 +178,10 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private final List<ContainerLocalRenderInformation> terrainOrder = new ArrayList<>();
    private boolean terrainListsDirty;
    private boolean traversalFog;
+   private int traversalX;
+   private int traversalY;
+   private int traversalZ;
+   private Entity terrainViewer;
    private final ShadowSections shadowSections = new ShadowSections();
    private boolean lastSpectator;
    private boolean lastRenderChunksMany;
@@ -1729,6 +1733,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    private void clearTerrainLists() {
+      this.terrainViewer = null;
       this.terrainFrustum.invalidate();
       this.terrainOrder.clear();
       this.visibilityDeque.clear();
@@ -2532,6 +2537,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private void collectTerrain(RenderChunk eye, RenderChunk player, int x, int y, int z, int maxY, ICamera camera, int frame, boolean occlusion) {
       this.terrainOrder.clear();
       this.visibilityDeque.clear();
+      this.traversalX = x;
+      this.traversalY = y;
+      this.traversalZ = z;
       if (eye != null && eye.getPosition().getY() <= maxY) {
          this.visitSection(eye, null, camera, frame, occlusion, true);
       } else {
@@ -2573,14 +2581,15 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       CompiledChunk mesh = section.compiledChunk;
       if (section.setFrameIndex(frame)) {
          info.pendingExits = 0;
-         if (!eye && !section.isBoundingBoxInFrustum(camera, frame)) {
+         // Keep the rejected frontier too: it can become a new entrance on camera movement.
+         this.terrainOrder.add(info);
+         if (!info.recordFrustum(camera, frame, eye)) {
             info.seenExits = 63;
             return;
          }
          info.seenExits = 0;
          info.initialize(direction, direction == null ? 0 : 1 << direction.ordinal());
          info.recordVisibility();
-         this.terrainOrder.add(info);
          this.addTerrainInfo(info, mesh);
       } else if (info.seenExits == 63) {
          return;
@@ -2600,17 +2609,21 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       if (!mesh.getTileEntities().isEmpty()) this.renderInfosTileEntities.add(info);
    }
 
-   // The walk also crosses empty sections. Rebuild membership, not the graph, when all portals still match.
-   private boolean refreshTerrainLists() {
+   // With the same seed, distance limits and portals, only a changed frustum decision can alter the walk.
+   private boolean refreshTerrainLists(ICamera camera, boolean moved, int x, int y, int z) {
       if (this.terrainOrder.isEmpty()) return false;
+      if (moved && (camera.getClass() != Frustum.class || x != this.traversalX || y != this.traversalY || z != this.traversalZ)) return false;
       for (int i = 0; i < this.terrainOrder.size(); ++i) {
          ContainerLocalRenderInformation info = this.terrainOrder.get(i);
-         if (!info.visibilityUnchanged()) {
+         if ((moved && i != 0 && !info.frustumUnchanged(camera, this.traversalFrame + 1))
+            || (info.inFrustum && !info.visibilityUnchanged())) {
             this.clearRenderInfos();
             return false;
          }
-         this.addTerrainInfo(info, info.renderChunk.compiledChunk);
+         if (info.inFrustum) this.addTerrainInfo(info, info.renderChunk.compiledChunk);
       }
+      // The parent boxes cached their results under the next frame, even without a new walk.
+      if (moved) ++this.traversalFrame;
       return true;
    }
 
@@ -2631,6 +2644,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.frustumUpdatePosChunkY = entity.chunkCoordY;
          this.frustumUpdatePosChunkZ = entity.chunkCoordZ;
          this.viewFrustum.updateChunkPositions(entity.posX, entity.posZ);
+         this.terrainOrder.clear();
          this.terrainFrustum.invalidate();
          this.displayListEntitiesDirty = true;
       }
@@ -2727,15 +2741,17 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.renderInfosEntities = this.renderInfosEntitiesNormal;
          this.renderInfosTileEntities = this.renderInfosTileEntitiesNormal;
          // Projection and interpolated rotation can change without moving the eye.
-         boolean viewChanged = !flag2 && (this.terrainFrustum.update(camera) || this.lastSpectator != flag
+         boolean viewChanged = !flag2 && this.terrainFrustum.update(camera);
+         boolean rulesChanged = !flag2 && (this.terrainViewer != entity || this.lastSpectator != flag
             || this.lastRenderChunksMany != this.mc.renderChunksMany || this.traversalFog != VideoSettings.isFogOn());
-         if (!flag2 && (viewChanged || this.terrainListsDirty)) {
+         if (!flag2 && (viewChanged || rulesChanged || this.terrainListsDirty)) {
+            this.terrainViewer = entity;
             this.lastSpectator = flag;
             this.lastRenderChunksMany = this.mc.renderChunksMany;
             this.clearRenderInfos();
             this.mc.mcProfiler.startSection("iteration");
             boolean occlusion = this.mc.renderChunksMany && !(flag && renderChunk != null && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube());
-            if (viewChanged || flag || renderChunk == null || !this.refreshTerrainLists()) {
+            if (rulesChanged || flag || renderChunk == null || !this.refreshTerrainLists(camera, viewChanged, n2, n3, n4)) {
                this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, ++this.traversalFrame, occlusion);
             }
             this.terrainListsDirty = false;
@@ -2866,6 +2882,16 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       private int seenExits;
       private int pendingExits;
       private long visibility;
+      private boolean inFrustum;
+
+      boolean recordFrustum(ICamera camera, int frame, boolean eye) {
+         this.inFrustum = eye || this.renderChunk.isBoundingBoxInFrustum(camera, frame);
+         return this.inFrustum;
+      }
+
+      boolean frustumUnchanged(ICamera camera, int frame) {
+         return this.inFrustum == this.renderChunk.isBoundingBoxInFrustum(camera, frame);
+      }
 
       void recordVisibility() {
          this.visibility = this.currentVisibility();

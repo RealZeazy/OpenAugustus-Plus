@@ -85,6 +85,29 @@ public final class SectionGridTest {
       check(!info.visibilityUnchanged());
    }
 
+   @Test
+   public void rechecksBothSidesOfTheTraversalFrontier() {
+      ClippingHelper clip = new ClippingHelper();
+      for (float[] plane : clip.frustum) plane[3] = 1;
+      clip.frustum[0][0] = -1;
+      clip.frustum[0][3] = 32;
+      Frustum camera = new Frustum(clip);
+      RenderChunk inside = new RenderChunk(null, null, new BlockPos(16, 64, 0), 0);
+      RenderChunk outside = new RenderChunk(null, null, new BlockPos(32, 64, 0), 1);
+
+      check(inside.getRenderInfo().recordFrustum(camera, 1, false));
+      check(!outside.getRenderInfo().recordFrustum(camera, 1, false));
+      camera.setPosition(-0.25, 0, 0);
+      check(inside.getRenderInfo().frustumUnchanged(camera, 2));
+      check(outside.getRenderInfo().frustumUnchanged(camera, 2));
+      camera.setPosition(0.25, 0, 0);
+      check(inside.getRenderInfo().frustumUnchanged(camera, 3));
+      check(!outside.getRenderInfo().frustumUnchanged(camera, 3));
+      clip.frustum[0][3] = 15;
+      check(!inside.getRenderInfo().frustumUnchanged(camera, 4));
+      check(outside.getRenderInfo().recordFrustum(camera, 4, true));
+   }
+
    private static CompiledChunk corridor(EnumFacing exit) {
       SetVisibility visibility = new SetVisibility();
       visibility.setVisible(EnumFacing.UP, exit, true);
