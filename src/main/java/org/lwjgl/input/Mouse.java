@@ -31,9 +31,21 @@ public final class Mouse {
       inside = glfwGetWindowAttrib(window, GLFW_HOVERED) == GLFW_TRUE;
       readPosition();
       glfwSetCursorEnterCallback(window, (w, entered) -> inside = entered);
-      glfwSetCursorPosCallback(window, (w, px, py) -> move(px, py));
-      glfwSetMouseButtonCallback(window, (w, button, action, mods) -> button(button, action == GLFW_PRESS));
-      glfwSetScrollCallback(window, (w, horizontal, vertical) -> scroll(vertical));
+      glfwSetCursorPosCallback(window, (w, px, py) -> {
+         if (Display.isActive()) {
+            move(px, py);
+         } else {
+            // Track hover without feeding motion into the camera or event queue.
+            x = px;
+            y = py;
+         }
+      });
+      glfwSetMouseButtonCallback(window, (w, button, action, mods) -> {
+         if (Display.isActive()) button(button, action == GLFW_PRESS);
+      });
+      glfwSetScrollCallback(window, (w, horizontal, vertical) -> {
+         if (Display.isActive()) scroll(vertical);
+      });
    }
 
    public static void detach() {

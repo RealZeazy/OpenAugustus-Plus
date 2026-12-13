@@ -259,8 +259,35 @@ public final class PlatformSmoke {
       check(!Keyboard.isKeyDown(30) && !Mouse.isButtonDown(1) && Display.wasFocusLost(), "Focus releases");
       check(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_NORMAL, "Capture released");
       check(Mouse.getDX() == 0 && Mouse.getDY() == 0 && !Display.wasFocusLost(), "No stale motion");
+      key.invoke(window, GLFW_KEY_A, 30, GLFW_RELEASE, 0);
+      button.invoke(window, 1, GLFW_RELEASE, 0);
+      check(Keyboard.next() && Keyboard.getEventKey() == 30 && !Keyboard.getEventKeyState() && !Keyboard.next(),
+         "One key release across focus loss");
+      check(Mouse.next() && Mouse.getEventButton() == 1 && !Mouse.getEventButtonState() && !Mouse.next(),
+         "One button release across focus loss");
+
+      // Input may arrive after deactivation (e.g. scrolling over the background window).
+      key.invoke(window, GLFW_KEY_A, 30, GLFW_REPEAT, 0);
+      text.invoke(window, 'a');
+      key.invoke(window, GLFW_KEY_W, 17, GLFW_PRESS, 0);
+      button.invoke(window, 1, GLFW_PRESS, 0);
+      wheel.invoke(window, 0, 0.5);
+      move.invoke(window, 14, 16);
+      check(!Keyboard.isKeyDown(30) && !Keyboard.isKeyDown(17) && !Keyboard.next(), "Inactive keyboard input");
+      check(!Mouse.isButtonDown(1) && Mouse.getDWheel() == 0 && !Mouse.next(), "Inactive mouse input");
+      check(Mouse.getDX() == 0 && Mouse.getDY() == 0, "Inactive camera movement");
+      check(Mouse.getX() == Mouse.pixel(14, Display.getScreenWidth(), w)
+         && Mouse.getY() == h - 1 - Mouse.pixel(16, Display.getScreenHeight(), h), "Inactive hover position");
       focus.invoke(window, true);
       check(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED, "Capture restored");
+      check(Mouse.getDX() == 0 && Mouse.getDY() == 0, "Capture restored without a jump");
+      key.invoke(window, GLFW_KEY_W, 17, GLFW_PRESS, 0);
+      text.invoke(window, 'w');
+      key.invoke(window, GLFW_KEY_W, 17, GLFW_RELEASE, 0);
+      check(Keyboard.next() && Keyboard.getEventKey() == 17 && Keyboard.getEventCharacter() == 'w'
+         && Keyboard.next() && !Keyboard.getEventKeyState() && !Keyboard.next(), "Text after focus gain");
+      wheel.invoke(window, 0, 0.25);
+      check(Mouse.next() && Mouse.getEventDWheel() == 30 && Mouse.getDWheel() == 30 && !Mouse.next(), "Wheel after focus gain");
       Mouse.setRawInput(false);
       Mouse.endPoll();
       if (glfwRawMouseMotionSupported()) check(glfwGetInputMode(window, GLFW_RAW_MOUSE_MOTION) == GLFW_FALSE, "Raw off");
