@@ -6,9 +6,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.client.audio.OpenALContext;
+import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.settings.GameSettings;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.Sys;
 import org.lwjgl.glfw.GLFWCharCallback;
@@ -293,5 +295,32 @@ public final class PlatformSmoke {
          player.cleanup();
       }
       check(!OpenALContext.isCreated() && alcGetCurrentContext() == 0, "OpenAL cleanup");
+
+      SoundManager manager = new SoundManager(null, new GameSettings());
+      try {
+         SoundSystem first = reload(manager);
+         check(reload(manager) != first, "SoundManager replaced the backend");
+      } finally {
+         manager.unloadSoundSystem();
+         manager.unloadSoundSystem();
+      }
+      check(SoundManager.accessSndSystem(manager) == null && !OpenALContext.isCreated() && alcGetCurrentContext() == 0,
+         "SoundManager cleanup");
+   }
+
+   private static SoundSystem reload(SoundManager manager) throws InterruptedException {
+      manager.reloadSoundSystem();
+      long start = System.nanoTime();
+      do {
+         synchronized (manager) {
+            SoundSystem system = SoundManager.accessSndSystem(manager);
+            if (system != null) {
+               check(OpenALContext.isCreated() && alcGetCurrentContext() != 0, "SoundManager OpenAL backend");
+               return system;
+            }
+         }
+         Thread.sleep(10);
+      } while (System.nanoTime() - start < TimeUnit.SECONDS.toNanos(10));
+      throw new AssertionError("SoundManager did not start");
    }
 }
