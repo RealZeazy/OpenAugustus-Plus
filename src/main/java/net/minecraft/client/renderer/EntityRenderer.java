@@ -111,7 +111,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.CustomColors;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.optifine.Lagometer;
 import net.optifine.RandomEntities;
 import net.optifine.config.Config;

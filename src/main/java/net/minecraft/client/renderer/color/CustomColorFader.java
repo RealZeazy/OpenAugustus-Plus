@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.color;
 
 import net.minecraft.util.Vec3;
 import net.optifine.config.Config;

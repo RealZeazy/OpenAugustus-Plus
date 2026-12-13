@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.color;
 
 import net.minecraft.world.World;
 import net.optifine.config.Config;
@@ -21,7 +21,7 @@ public class LightMap {
          return false;
       } else {
          int height = this.lightMapRgb.getHeight();
-         if (flag && height < 64) {
+         if (height < (flag ? 64 : 32) || ints.length < 256) {
             return false;
          } else {
             int width = this.lightMapRgb.getWidth();
@@ -44,33 +44,32 @@ public class LightMap {
                float f3 = f2 * (float)(width - 1);
                float f4 = Config.limitTo1(f + 0.5F) * (float)(width - 1);
                float f5 = Config.limitTo1(Config.getGameSettings().gammaSetting);
-               boolean flag2 = f5 > 1.0E-4F;
                float[][] colorsRgb = this.lightMapRgb.getColorsRgb();
                this.getLightMapColumn(colorsRgb, f3, n, width, this.sunRgbs);
                this.getLightMapColumn(colorsRgb, f4, n + 16 * width, width, this.torchRgbs);
-               float[] floats = new float[3];
-
-               for (int i = 0; i < 16; i++) {
-                  for (int j = 0; j < 16; j++) {
-                     for (int k = 0; k < 3; k++) {
-                        float f6 = Config.limitTo1(this.sunRgbs[i][k] + this.torchRgbs[j][k]);
-                        if (flag2) {
-                           float f7 = 1.0F - f6;
-                           f7 = 1.0F - f7 * f7 * f7 * f7;
-                           f6 = f5 * f7 + (1.0F - f5) * f6;
-                        }
-
-                        floats[k] = f6;
-                     }
-
-                     ints[i * 16 + j] = 0xFF000000 | ((int)(floats[0] * 255.0F)) << 16 | ((int)(floats[1] * 255.0F)) << 8 | ((int)(floats[2] * 255.0F));
+               for (int sky = 0; sky < 16; sky++) {
+                  for (int block = 0; block < 16; block++) {
+                     ints[sky * 16 + block] = pixel(this.sunRgbs[sky], this.torchRgbs[block], f5);
                   }
                }
-
                return true;
             }
          }
       }
+   }
+
+   static int pixel(float[] sky, float[] torch, float gamma) {
+      int color = 0xff;
+      for (int channel = 0; channel < 3; channel++) {
+         float value = Config.limitTo1(sky[channel] + torch[channel]);
+         if (gamma > 1.0E-4F) {
+            float inverse = 1.0F - value;
+            float corrected = 1.0F - inverse * inverse * inverse * inverse;
+            value = gamma * corrected + (1.0F - gamma) * value;
+         }
+         color = color << 8 | (int)(value * 255.0F);
+      }
+      return color;
    }
 
    private static void dbg(String str) {

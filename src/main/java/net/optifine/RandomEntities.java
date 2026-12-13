@@ -1,5 +1,8 @@
 package net.optifine;
 
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.color.CustomSky;
+
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -189,6 +192,10 @@ public class RandomEntities {
    }
 
    public static void worldChanged(World world, World world2) {
+      if (world != world2) {
+         CustomSky.resetWorld();
+         CustomColors.resetWorld();
+      }
       if (world2 != null) {
          List loadedEntityList = world2.getLoadedEntityList();
 

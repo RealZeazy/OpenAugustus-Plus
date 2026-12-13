@@ -1,4 +1,6 @@
-package net.optifine;
+package net.minecraft.client.renderer.color;
+
+import net.optifine.BlockPosM;
 
 import net.minecraft.world.ColorizerFoliage;
 import java.awt.image.BufferedImage;
@@ -8,6 +10,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Properties;
 import java.util.Random;
@@ -46,8 +49,6 @@ import net.optifine.util.PropertiesOrdered;
 import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
 import net.optifine.util.TextureUtils;
-import org.apache.commons.lang3.tuple.ImmutablePair;
-import org.apache.commons.lang3.tuple.Pair;
 
 public class CustomColors {
    private static String paletteFormatDefault = "vanilla";
@@ -66,8 +67,7 @@ public class CustomColors {
    private static CustomColorFader underwaterColorFader = new CustomColorFader();
    private static CustomColormap underlavaColors = null;
    private static CustomColorFader underlavaColorFader = new CustomColorFader();
-   private static LightMapPack[] lightMapPacks = null;
-   private static int lightmapMinDimensionId = 0;
+   private static Map<Integer, LightMapPack> lightMapPacks = java.util.Collections.emptyMap();
    private static CustomColormap redstoneColors = null;
    private static CustomColormap xpOrbColors = null;
    private static int xpOrbTime = -1;
@@ -102,7 +102,17 @@ public class CustomColors {
    private static final IColorizer COLORIZER_FOLIAGE_BIRCH = new CustomColors.DefaultColorizer4();
    private static final IColorizer COLORIZER_WATER = new CustomColors.DefaultColorizer5();
 
+   public static void resetWorld() {
+      skyColorFader = new CustomColorFader();
+      fogColorFader = new CustomColorFader();
+      underlavaColorFader = new CustomColorFader();
+      underwaterColorFader = new CustomColorFader();
+   }
+
    public static void update() {
+      resetWorld();
+      stemPumpkinColors = null;
+      stemMelonColors = null;
       // Text colours are baked into the font renderers' recorded draws.
       net.augustus.utils.render.TextListCache.invalidateAll();
       paletteFormatDefault = "vanilla";
@@ -121,7 +131,7 @@ public class CustomColors {
       durabilityColors = null;
       stemColors = null;
       myceliumParticleColors = null;
-      lightMapPacks = null;
+      lightMapPacks = java.util.Collections.emptyMap();
       particleWaterColor = -1;
       particlePortalColor = -1;
       lilyPadColor = -1;
@@ -161,24 +171,20 @@ public class CustomColors {
          stemPumpkinColors = getCustomColors(str + "pumpkinstem.png", 8, 1);
          stemMelonColors = getCustomColors(str + "melonstem.png", 8, 1);
          myceliumParticleColors = getCustomColors(str, new String[]{"myceliumparticle.png", "myceliumparticlecolor.png"}, -1, -1);
-         Pair pair = parseLightMapPacks();
-         lightMapPacks = (LightMapPack[])pair.getLeft();
-         lightmapMinDimensionId = (Integer)pair.getRight();
+         lightMapPacks = parseLightMapPacks();
          readColorProperties("mcpatcher/color.properties");
-         blockColormaps = readBlockColormaps(new String[]{str + "custom/", str + "blocks/"}, colorsBlockColormaps, 256, 256);
+         blockColormaps = readBlockColormaps(new String[]{str + "custom/", str + "blocks/", "optifine/colormap/custom/", "optifine/colormap/blocks/"}, colorsBlockColormaps, 256, 256);
          updateUseDefaultGrassFoliageColors();
       }
    }
 
    private static String readProperty(String str, String str2, String[] strings, String str3) {
-      try {
-         InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str));
+      try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str))) {
          if (resourceStream == null) {
             return str3;
          } else {
             PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
             propertiesOrdered.load(resourceStream);
-            resourceStream.close();
             String property = propertiesOrdered.getProperty(str2);
             if (property == null) {
                return str3;
@@ -202,74 +208,39 @@ public class CustomColors {
       }
    }
 
-   private static Pair parseLightMapPacks() {
-      String str = "mcpatcher/lightmap/world";
-      String str2 = ".png";
-      String[] strings = PackIndex.current().find(str, str2);
-      HashMap map = new HashMap();
-
-      for (int i = 0; i < strings.length; i++) {
-         String str3 = strings[i];
-         String str4 = StrUtils.removePrefixSuffix(str3, str, str2);
-         int n = Config.parseInt(str4, Integer.MIN_VALUE);
-         if (n == Integer.MIN_VALUE) {
-            warn("Invalid dimension ID: " + str4 + ", path: " + str3);
-         } else {
-            map.put(n, str3);
+   private static Map<Integer, LightMapPack> parseLightMapPacks() {
+      Map<Integer, LightMapPack> maps = new HashMap<>();
+      String[] roots = {"mcpatcher/lightmap/world", "optifine/lightmap/world"};
+      for (String root : roots) {
+         for (String path : PackIndex.current().find(root, ".png")) {
+            if (path.endsWith("_rain.png") || path.endsWith("_thunder.png")) {
+               continue;
+            }
+            int id = Config.parseInt(path.substring(root.length(), path.length() - 4), Integer.MIN_VALUE);
+            if (id == Integer.MIN_VALUE || maps.containsKey(id)) {
+               continue;
+            }
+            CustomColormap normal = getCustomColors(path, -1, -1);
+            if (normal == null || normal.getWidth() < 16 || normal.getHeight() < 32) {
+               warn("Invalid lightmap: " + path);
+               continue;
+            }
+            String base = path.substring(0, path.length() - 4);
+            CustomColormap rain = getCustomColors(base + "_rain.png", -1, -1);
+            CustomColormap thunder = getCustomColors(base + "_thunder.png", -1, -1);
+            maps.put(id, new LightMapPack(new LightMap(normal), rain == null ? null : new LightMap(rain),
+               thunder == null ? null : new LightMap(thunder)));
          }
       }
-
-      Set keys = map.keySet();
-      Integer[] nums = (Integer[])keys.toArray(new Integer[keys.size()]);
-      Arrays.sort(nums);
-      if (nums.length <= 0) {
-         return new ImmutablePair(null, 0);
-      } else {
-         int n2 = nums[0];
-         int n3 = nums[nums.length - 1];
-         CustomColormap[] customColormaps = new CustomColormap[n3 - n2 + 1];
-
-         for (int j = 0; j < nums.length; j++) {
-            Integer num = nums[j];
-            String str5 = (String)map.get(num);
-            CustomColormap customColors = getCustomColors(str5, -1, -1);
-            if (customColors != null) {
-               if (customColors.getWidth() < 16) {
-                  warn("Invalid lightmap width: " + customColors.getWidth() + ", path: " + str5);
-               } else {
-                  customColormaps[num - n2] = customColors;
-               }
-            }
-         }
-
-         LightMapPack[] lightMapPacks2 = new LightMapPack[customColormaps.length];
-
-         for (int k = 0; k < customColormaps.length; k++) {
-            CustomColormap customColormap = customColormaps[k];
-            if (customColormap != null) {
-               String name = customColormap.name;
-               String basePath = customColormap.basePath;
-               CustomColormap customColors2 = getCustomColors(basePath + "/" + name + "_rain.png", -1, -1);
-               CustomColormap customColors3 = getCustomColors(basePath + "/" + name + "_thunder.png", -1, -1);
-               LightMap lightMap = new LightMap(customColormap);
-               LightMap lightMap2 = customColors2 != null ? new LightMap(customColors2) : null;
-               LightMap lightMap3 = customColors3 != null ? new LightMap(customColors3) : null;
-               lightMapPacks2[k] = new LightMapPack(lightMap, lightMap2, lightMap3);
-            }
-         }
-
-         return new ImmutablePair(lightMapPacks2, n2);
-      }
+      return maps;
    }
 
    private static int readTextureHeight(String str, int n) {
-      try {
-         InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str));
+      try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str))) {
          if (resourceStream == null) {
             return n;
          } else {
             BufferedImage image = ImageIO.read(resourceStream);
-            resourceStream.close();
             return image == null ? n : image.getHeight();
          }
       } catch (IOException e) {
@@ -278,8 +249,7 @@ public class CustomColors {
    }
 
    private static void readColorProperties(String str) {
-      try {
-         InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str));
+      try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str))) {
          if (resourceStream == null) {
             return;
          }
@@ -287,7 +257,6 @@ public class CustomColors {
          dbg("Loading " + str);
          PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
          propertiesOrdered.load(resourceStream);
-         resourceStream.close();
          particleWaterColor = readColor2(propertiesOrdered, new String[]{"particle.water", "drop.water"});
          particlePortalColor = readColor(propertiesOrdered, "particle.portal");
          lilyPadColor = readColor(propertiesOrdered, "lilypad");
@@ -371,14 +340,12 @@ public class CustomColors {
          String str = strings2[i];
          dbg("Block colormap: " + str);
 
-         try {
-            InputStream resourceStream = Config.getResourceStream(new ResourceLocation("minecraft", str));
+         try (InputStream resourceStream = Config.getResourceStream(new ResourceLocation("minecraft", str))) {
             if (resourceStream == null) {
                warn("File not found: " + str);
             } else {
                PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
                propertiesOrdered.load(resourceStream);
-               resourceStream.close();
                CustomColormap customColormap = new CustomColormap(propertiesOrdered, str, n, n2, paletteFormatDefault);
                if (customColormap.isValid(str) && customColormap.isValidMatchBlocks(str)) {
                   addToBlockList(customColormap, list);
@@ -515,17 +482,17 @@ public class CustomColors {
 
    public static CustomColormap getCustomColors(String str, int n, int n2) {
       try {
-         if (!Config.hasResource(new ResourceLocation(str))) {
+         if (!PackIndex.contains(Config.getResourceManager(), new ResourceLocation(str))) {
             return null;
          } else {
             dbg("Colormap " + str);
             PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
             String str2 = StrUtils.replaceSuffix(str, ".png", ".properties");
             ResourceLocation location2 = new ResourceLocation(str2);
-            if (Config.hasResource(location2)) {
-               InputStream resourceStream = Config.getResourceStream(location2);
-               propertiesOrdered.load(resourceStream);
-               resourceStream.close();
+            if (PackIndex.contains(Config.getResourceManager(), location2)) {
+               try (InputStream resourceStream = Config.getResourceStream(location2)) {
+                  propertiesOrdered.load(resourceStream);
+               }
                dbg("Colormap properties: " + str2);
             } else {
                propertiesOrdered.put("format", paletteFormatDefault);
@@ -897,19 +864,11 @@ public class CustomColors {
    }
 
    public static boolean updateLightmap(World world, float f, int[] ints, boolean flag, float f2) {
-      if (world == null) {
+      if (world == null || lightMapPacks.isEmpty()) {
          return false;
-      } else if (lightMapPacks == null) {
-         return false;
-      } else {
-         int n = world.provider.getDimensionId() - lightmapMinDimensionId;
-         if (n >= 0 && n < lightMapPacks.length) {
-            LightMapPack lightMapPack = lightMapPacks[n];
-            return lightMapPack == null ? false : lightMapPack.updateLightmap(world, f, ints, flag, f2);
-         } else {
-            return false;
-         }
       }
+      LightMapPack pack = lightMapPacks.get(world.provider.getDimensionId());
+      return pack != null && pack.updateLightmap(world, f, ints, flag, f2);
    }
 
    public static Vec3 getWorldFogColor(Vec3 vec, World world, Entity entity, float f) {

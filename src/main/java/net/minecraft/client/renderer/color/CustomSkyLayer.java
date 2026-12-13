@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.color;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -235,34 +235,43 @@ public class CustomSkyLayer {
          GlStateManager.bindTexture(this.textureId);
          Blender.setupBlend(this.blend, f4);
          GlStateManager.pushMatrix();
-         if (this.rotate) {
-            float f5 = 0.0F;
-            if (this.speed != (float)Math.round(this.speed)) {
-               f5 = (float)(((double)((world.getWorldTime() + 18000L) / 24000L) * ((double)(this.speed % 1.0F))) % 1.0);
+         try {
+            if (this.rotate) {
+               float f5 = 0.0F;
+               if (this.speed != (float)Math.round(this.speed)) {
+                  f5 = (float)(((double)((world.getWorldTime() + 18000L) / 24000L) * ((double)(this.speed % 1.0F))) % 1.0);
+               }
+
+               GlStateManager.rotate(360.0F * (f5 + f * this.speed), this.axis[0], this.axis[1], this.axis[2]);
             }
 
-            GlStateManager.rotate(360.0F * (f5 + f * this.speed), this.axis[0], this.axis[1], this.axis[2]);
+            Tessellator instance = Tessellator.getInstance();
+            GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
+            GlStateManager.rotate(-90.0F, 0.0F, 0.0F, 1.0F);
+            this.renderSide(instance, 4);
+            GlStateManager.pushMatrix();
+            try {
+               GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
+               this.renderSide(instance, 1);
+            } finally {
+               GlStateManager.popMatrix();
+            }
+            GlStateManager.pushMatrix();
+            try {
+               GlStateManager.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
+               this.renderSide(instance, 0);
+            } finally {
+               GlStateManager.popMatrix();
+            }
+            GlStateManager.rotate(90.0F, 0.0F, 0.0F, 1.0F);
+            this.renderSide(instance, 5);
+            GlStateManager.rotate(90.0F, 0.0F, 0.0F, 1.0F);
+            this.renderSide(instance, 2);
+            GlStateManager.rotate(90.0F, 0.0F, 0.0F, 1.0F);
+            this.renderSide(instance, 3);
+         } finally {
+            GlStateManager.popMatrix();
          }
-
-         Tessellator instance = Tessellator.getInstance();
-         GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
-         GlStateManager.rotate(-90.0F, 0.0F, 0.0F, 1.0F);
-         this.renderSide(instance, 4);
-         GlStateManager.pushMatrix();
-         GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
-         this.renderSide(instance, 1);
-         GlStateManager.popMatrix();
-         GlStateManager.pushMatrix();
-         GlStateManager.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
-         this.renderSide(instance, 0);
-         GlStateManager.popMatrix();
-         GlStateManager.rotate(90.0F, 0.0F, 0.0F, 1.0F);
-         this.renderSide(instance, 5);
-         GlStateManager.rotate(90.0F, 0.0F, 0.0F, 1.0F);
-         this.renderSide(instance, 2);
-         GlStateManager.rotate(90.0F, 0.0F, 0.0F, 1.0F);
-         this.renderSide(instance, 3);
-         GlStateManager.popMatrix();
       }
    }
 
@@ -325,16 +334,21 @@ public class CustomSkyLayer {
       tessellator.draw();
    }
 
-   private float getFadeBrightness(int n) {
+   void resetWorld() {
+      this.lastWorld = null;
+      this.smoothPositionBrightness = null;
+   }
+
+   float getFadeBrightness(int n) {
       if (this.timeBetween(n, this.startFadeIn, this.endFadeIn)) {
          int n2 = this.normalizeTime(this.endFadeIn - this.startFadeIn);
-         return (float)this.normalizeTime(n - this.startFadeIn) / (float)n2;
+         return n2 == 0 ? 1.0F : (float)this.normalizeTime(n - this.startFadeIn) / (float)n2;
       } else if (this.timeBetween(n, this.endFadeIn, this.startFadeOut)) {
          return 1.0F;
       } else if (this.timeBetween(n, this.startFadeOut, this.endFadeOut)) {
          int n4 = this.normalizeTime(this.endFadeOut - this.startFadeOut);
          int n5 = this.normalizeTime(n - this.startFadeOut);
-         return 1.0F - (float)n5 / (float)n4;
+         return n4 == 0 ? 0.0F : 1.0F - (float)n5 / (float)n4;
       } else {
          return 0.0F;
       }

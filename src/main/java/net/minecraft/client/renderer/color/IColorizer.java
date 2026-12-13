@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.color;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockPos;

@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.color;
 
 import net.minecraft.world.World;
 
@@ -6,8 +6,8 @@ public class LightMapPack {
    private LightMap lightMap;
    private LightMap lightMapRain;
    private LightMap lightMapThunder;
-   private int[] colorBuffer1 = new int[0];
-   private int[] colorBuffer2 = new int[0];
+   private final int[][] buffers = {null, new int[256], new int[256]};
+   private final float[] weights = new float[3];
 
    public LightMapPack(LightMap lightMap2, LightMap lightMap3, LightMap lightMap4) {
       if (lightMap3 != null || lightMap4 != null) {
@@ -69,32 +69,29 @@ public class LightMapPack {
 
                float f4 = 1.0F - rainStrength;
                float f5 = rainStrength - thunderStrength;
-               if (this.colorBuffer1.length != ints.length) {
-                  this.colorBuffer1 = new int[ints.length];
-                  this.colorBuffer2 = new int[ints.length];
+               if (this.buffers[1].length != ints.length) {
+                  this.buffers[1] = new int[ints.length];
+                  this.buffers[2] = new int[ints.length];
                }
-
-               int n = 0;
-               int[][] intsArr = new int[][]{ints, this.colorBuffer1, this.colorBuffer2};
-               float[] floats = new float[3];
-               if (f4 > f3 && this.lightMap.updateLightmap(world, f, intsArr[n], flag)) {
-                  floats[n] = f4;
-                  n++;
+               this.buffers[0] = ints;
+               try {
+                  int used = 0;
+                  if (f4 > f3 && this.lightMap.updateLightmap(world, f, ints, flag)) {
+                     this.weights[used++] = f4;
+                  }
+                  if (f5 > f3 && this.lightMapRain.updateLightmap(world, f, this.buffers[used], flag)) {
+                     this.weights[used++] = f5;
+                  }
+                  if (thunderStrength > f3 && this.lightMapThunder.updateLightmap(world, f, this.buffers[used], flag)) {
+                     this.weights[used++] = thunderStrength;
+                  }
+                  if (used == 3) {
+                     return this.blend(ints, this.weights[0], this.buffers[1], this.weights[1], this.buffers[2], this.weights[2]);
+                  }
+                  return used == 2 ? this.blend(ints, this.weights[0], this.buffers[1], this.weights[1]) : used == 1;
+               } finally {
+                  this.buffers[0] = null;
                }
-
-               if (f5 > f3 && this.lightMapRain != null && this.lightMapRain.updateLightmap(world, f, intsArr[n], flag)) {
-                  floats[n] = f5;
-                  n++;
-               }
-
-               if (thunderStrength > f3 && this.lightMapThunder != null && this.lightMapThunder.updateLightmap(world, f, intsArr[n], flag)) {
-                  floats[n] = thunderStrength;
-                  n++;
-               }
-
-               return n == 2
-                  ? this.blend(intsArr[0], floats[0], intsArr[1], floats[1])
-                  : (n == 3 ? this.blend(intsArr[0], floats[0], intsArr[1], floats[1], intsArr[2], floats[2]) : true);
             }
          } else {
             return this.lightMap.updateLightmap(world, f, ints, flag);

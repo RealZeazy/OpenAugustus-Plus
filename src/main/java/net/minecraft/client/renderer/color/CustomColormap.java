@@ -1,4 +1,6 @@
-package net.optifine;
+package net.minecraft.client.renderer.color;
+
+import net.optifine.BlockPosM;
 
 import net.optifine.config.Matches;
 import java.awt.image.BufferedImage;
@@ -11,7 +13,6 @@ import java.util.regex.Pattern;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.BlockStateBase;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
@@ -103,17 +104,19 @@ public class CustomColormap implements IColorizer {
    private void readColors() {
       try {
          this.colors = null;
+         this.colorsRgb = null;
          if (this.source == null) {
             return;
          }
 
          String str = this.source + ".png";
-         InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str));
-         if (resourceStream == null) {
-            return;
+         BufferedImage image;
+         try (InputStream input = Config.getResourceStream(new ResourceLocation(str))) {
+            if (input == null) {
+               return;
+            }
+            image = javax.imageio.ImageIO.read(input);
          }
-
-         BufferedImage image = TextureUtil.readBufferedImage(resourceStream);
          if (image == null) {
             return;
          }
@@ -155,7 +158,7 @@ public class CustomColormap implements IColorizer {
 
    private static String fixTextureName(String str, String str2) {
       str = TextureUtils.fixResourcePath(str, str2);
-      if (!str.startsWith(str2) && !str.startsWith("textures/") && !str.startsWith("mcpatcher/")) {
+      if (!str.startsWith(str2) && !str.startsWith("textures/") && !str.startsWith("mcpatcher/") && !str.startsWith("optifine/")) {
          str = str2 + "/" + str;
       }
 

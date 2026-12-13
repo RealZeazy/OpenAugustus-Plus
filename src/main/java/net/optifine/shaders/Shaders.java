@@ -71,7 +71,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.client.renderer.block.model.CustomBlockLayers;
-import net.optifine.CustomColors;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.optifine.Lang;
 import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
