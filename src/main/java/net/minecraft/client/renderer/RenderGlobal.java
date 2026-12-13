@@ -178,6 +178,11 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private final List<ContainerLocalRenderInformation> terrainOrder = new ArrayList<>();
    private boolean terrainListsDirty;
    private boolean traversalFog;
+   private int traversalX;
+   private int traversalY;
+   private int traversalZ;
+   private Entity terrainViewer;
+   private List<RenderChunk> clippedSections;
    private final ShadowSections shadowSections = new ShadowSections();
    private boolean lastSpectator;
    private boolean lastRenderChunksMany;
@@ -697,7 +702,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          if (vbo) VboRenderList.enableClientArrays();
          if (shaders) ShaderPasses.preRenderChunkLayer(enumWorldBlockLayer);
          try {
-            this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
+            this.renderContainer.renderChunkLayer(enumWorldBlockLayer, vbo);
             this.renderContainer.finishLayer();
          } finally {
             if (shaders) ShaderPasses.postRenderChunkLayer(enumWorldBlockLayer);
@@ -1729,6 +1734,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    private void clearTerrainLists() {
+      this.terrainViewer = null;
+      this.clippedSections = null;
       this.terrainFrustum.invalidate();
       this.terrainOrder.clear();
       this.visibilityDeque.clear();
@@ -2532,6 +2539,11 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private void collectTerrain(RenderChunk eye, RenderChunk player, int x, int y, int z, int maxY, ICamera camera, int frame, boolean occlusion) {
       this.terrainOrder.clear();
       this.visibilityDeque.clear();
+      if (this.clippedSections == null) this.clippedSections = new ArrayList<>();
+      else this.clippedSections.clear();
+      this.traversalX = x;
+      this.traversalY = y;
+      this.traversalZ = z;
       if (eye != null && eye.getPosition().getY() <= maxY) {
          this.visitSection(eye, null, camera, frame, occlusion, true);
       } else {
@@ -2574,6 +2586,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       if (section.setFrameIndex(frame)) {
          info.pendingExits = 0;
          if (!eye && !section.isBoundingBoxInFrustum(camera, frame)) {
+            this.clippedSections.add(section);
             info.seenExits = 63;
             return;
          }
@@ -2600,9 +2613,23 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       if (!mesh.getTileEntities().isEmpty()) this.renderInfosTileEntities.add(info);
    }
 
-   // The walk also crosses empty sections. Rebuild membership, not the graph, when all portals still match.
-   private boolean refreshTerrainLists() {
+   // A turn usually opens the far edge first. Check it before rebuilding any lists.
+   static boolean matchesTerrainFrustum(ICamera camera, int frame, List<ContainerLocalRenderInformation> order, List<RenderChunk> clipped) {
+      if (camera.getClass() != Frustum.class) return false;
+      for (int i = clipped.size() - 1; i >= 0; --i) {
+         if (clipped.get(i).isBoundingBoxInFrustum(camera, frame)) return false;
+      }
+      // The eye section is always accepted, even outside the clipping planes.
+      for (int i = order.size() - 1; i > 0; --i) {
+         if (!order.get(i).renderChunk.isBoundingBoxInFrustum(camera, frame)) return false;
+      }
+      return true;
+   }
+
+   private boolean refreshTerrainLists(ICamera camera, boolean moved, int x, int y, int z) {
       if (this.terrainOrder.isEmpty()) return false;
+      if (moved && (x != this.traversalX || y != this.traversalY || z != this.traversalZ
+         || !matchesTerrainFrustum(camera, this.traversalFrame + 1, this.terrainOrder, this.clippedSections))) return false;
       for (int i = 0; i < this.terrainOrder.size(); ++i) {
          ContainerLocalRenderInformation info = this.terrainOrder.get(i);
          if (!info.visibilityUnchanged()) {
@@ -2611,6 +2638,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
          this.addTerrainInfo(info, info.renderChunk.compiledChunk);
       }
+      // The parent boxes cached their results under the next frame, even without a new walk.
+      if (moved) ++this.traversalFrame;
       return true;
    }
 
@@ -2631,6 +2660,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.frustumUpdatePosChunkY = entity.chunkCoordY;
          this.frustumUpdatePosChunkZ = entity.chunkCoordZ;
          this.viewFrustum.updateChunkPositions(entity.posX, entity.posZ);
+         this.terrainOrder.clear();
          this.terrainFrustum.invalidate();
          this.displayListEntitiesDirty = true;
       }
@@ -2727,15 +2757,17 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.renderInfosEntities = this.renderInfosEntitiesNormal;
          this.renderInfosTileEntities = this.renderInfosTileEntitiesNormal;
          // Projection and interpolated rotation can change without moving the eye.
-         boolean viewChanged = !flag2 && (this.terrainFrustum.update(camera) || this.lastSpectator != flag
+         boolean viewChanged = !flag2 && this.terrainFrustum.update(camera);
+         boolean rulesChanged = !flag2 && (this.terrainViewer != entity || this.lastSpectator != flag
             || this.lastRenderChunksMany != this.mc.renderChunksMany || this.traversalFog != VideoSettings.isFogOn());
-         if (!flag2 && (viewChanged || this.terrainListsDirty)) {
+         if (!flag2 && (viewChanged || rulesChanged || this.terrainListsDirty)) {
+            this.terrainViewer = entity;
             this.lastSpectator = flag;
             this.lastRenderChunksMany = this.mc.renderChunksMany;
             this.clearRenderInfos();
             this.mc.mcProfiler.startSection("iteration");
             boolean occlusion = this.mc.renderChunksMany && !(flag && renderChunk != null && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube());
-            if (viewChanged || flag || renderChunk == null || !this.refreshTerrainLists()) {
+            if (rulesChanged || flag || renderChunk == null || !this.refreshTerrainLists(camera, viewChanged, n2, n3, n4)) {
                this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, ++this.traversalFrame, occlusion);
             }
             this.terrainListsDirty = false;

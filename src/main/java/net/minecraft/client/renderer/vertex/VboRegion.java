@@ -11,6 +11,9 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.VboRenderList;
 import net.minecraft.client.renderer.chunk.LinkedList;
 import net.minecraft.util.EnumWorldBlockLayer;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GLCapabilities;
 
 public class VboRegion {
    private final int vertexBytes = DefaultVertexFormats.BLOCK.getNextOffset();
@@ -19,6 +22,7 @@ public class VboRegion {
    private int highWater;
    private int capacity;
    private int glBufferId = -1;
+   private GLCapabilities context;
    private int references;
    private int mode;
    private IntBuffer starts;
@@ -117,6 +121,7 @@ public class VboRegion {
 
    public void reserve(VboRange range, int bytes) {
       if (bytes % this.vertexBytes != 0) throw new IllegalArgumentException("Unaligned region upload: " + bytes);
+      if (this.context != null && this.context != GL.getCapabilities()) this.deleteGlBuffers();
       this.resize(range, bytes / this.vertexBytes);
    }
 
@@ -137,6 +142,8 @@ public class VboRegion {
          return;
       }
       int capacity = Math.max(4096, Math.max(this.highWater, this.capacity + this.capacity / 2));
+      Display.requireCurrent();
+      this.context = GL.getCapabilities();
       int next = OpenGlHelper.glGenBuffers();
       OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, next);
       OpenGlHelper.glBufferData2(OpenGlHelper.GL_ARRAY_BUFFER, (long)capacity * this.vertexBytes, OpenGlHelper.GL_STATIC_DRAW);
@@ -195,6 +202,10 @@ public class VboRegion {
    public void finishDraw(VboRenderList list) {
       int draws = this.drawCount();
       if (draws == 0) return;
+      if (this.context != GL.getCapabilities()) {
+         this.deleteGlBuffers();
+         return;
+      }
       this.bindBuffer();
       ((Buffer)this.starts).flip();
       ((Buffer)this.counts).flip();
@@ -203,13 +214,23 @@ public class VboRegion {
          if (draws == 1) GlStateManager.glDrawArrays(this.mode, this.starts.get(0), this.counts.get(0));
          else GlStateManager.glMultiDrawArrays(this.mode, this.starts, this.counts);
       } finally {
+         this.clearDraws();
+      }
+   }
+
+   public void clearDraws() {
+      if (this.starts != null) {
          ((Buffer)this.starts).clear();
          ((Buffer)this.counts).clear();
       }
    }
 
    public void deleteGlBuffers() {
-      if (this.glBufferId >= 0) OpenGlHelper.glDeleteBuffers(this.glBufferId);
+      if (this.glBufferId >= 0 && Display.isCreated() && GL.getCapabilities() == this.context) {
+         Display.requireCurrent();
+         OpenGlHelper.glDeleteBuffers(this.glBufferId);
+      }
+      this.context = null;
       this.glBufferId = -1;
       this.capacity = 0;
       this.starts = this.counts = null;

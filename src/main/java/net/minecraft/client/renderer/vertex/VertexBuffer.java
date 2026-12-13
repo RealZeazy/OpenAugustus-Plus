@@ -5,18 +5,33 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.VboRenderList;
 import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLCapabilities;
 
 public class VertexBuffer {
    private int glBufferId = -1;
    private int terrainArray;
+   private GLCapabilities context;
    private final VertexFormat vertexFormat;
    private int count;
    private VboRegion vboRegion;
    private VboRange vboRange;
    private int drawMode;
 
+   private void checkContext() {
+      GLCapabilities current = GL.getCapabilities();
+      if (this.context == current) return;
+      Display.requireCurrent();
+      // The new context may already have unrelated objects with the same numeric names.
+      this.context = current;
+      this.glBufferId = -1;
+      this.terrainArray = 0;
+      this.count = 0;
+   }
+
    public void bindBuffer() {
+      this.checkContext();
       if (this.glBufferId < 0) this.glBufferId = OpenGlHelper.glGenBuffers();
       OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, this.glBufferId);
    }
@@ -26,11 +41,11 @@ public class VertexBuffer {
    }
 
    public void bindTerrainArray(VboRenderList list) {
+      this.checkContext();
       if (this.terrainArray != 0) {
          GL30.glBindVertexArray(this.terrainArray);
          return;
       }
-      Display.requireCurrent();
       int array = GL30.glGenVertexArrays();
       try {
          GL30.glBindVertexArray(array);
@@ -44,13 +59,14 @@ public class VertexBuffer {
    }
 
    public void discard() {
-      if (this.terrainArray != 0) {
+      if (this.context != null && Display.isCreated() && GL.getCapabilities() == this.context) {
          Display.requireCurrent();
-         GL30.glDeleteVertexArrays(this.terrainArray);
-         this.terrainArray = 0;
+         if (this.terrainArray != 0) GL30.glDeleteVertexArrays(this.terrainArray);
+         if (this.glBufferId >= 0) OpenGlHelper.glDeleteBuffers(this.glBufferId);
       }
       if (this.vboRegion != null) this.vboRegion.free(this.vboRange);
-      if (this.glBufferId >= 0) OpenGlHelper.glDeleteBuffers(this.glBufferId);
+      this.context = null;
+      this.terrainArray = 0;
       this.glBufferId = -1;
       this.count = 0;
    }

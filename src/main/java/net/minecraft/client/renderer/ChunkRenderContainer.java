@@ -24,6 +24,10 @@ public abstract class ChunkRenderContainer {
 
    public abstract void renderChunkLayer(EnumWorldBlockLayer enumWorldBlockLayer);
 
+   void renderChunkLayer(EnumWorldBlockLayer layer, boolean defaultArrayBound) {
+      this.renderChunkLayer(layer);
+   }
+
    public void preRenderChunk(RenderChunk renderChunk) {
       BlockPos renderChunkPosition = this.getRenderChunkPosition(renderChunk);
       GlStateManager.translate((float)((double)renderChunkPosition.getX() - this.viewEntityX), (float)((double)renderChunkPosition.getY() - this.viewEntityY), (float)((double)renderChunkPosition.getZ() - this.viewEntityZ));

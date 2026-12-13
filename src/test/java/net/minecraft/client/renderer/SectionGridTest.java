@@ -1,7 +1,10 @@
 package net.minecraft.client.renderer;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
@@ -83,6 +86,31 @@ public final class SectionGridTest {
       check(info.visibilityUnchanged());
       open.setVisible(EnumFacing.DOWN, EnumFacing.EAST, false);
       check(!info.visibilityUnchanged());
+   }
+
+   @Test
+   public void rechecksBothSidesOfTheTraversalFrontier() {
+      ClippingHelper clip = new ClippingHelper();
+      for (float[] plane : clip.frustum) plane[3] = 1;
+      clip.frustum[0][0] = -1;
+      clip.frustum[0][3] = 32;
+      Frustum camera = new Frustum(clip);
+      RenderChunk eye = new RenderChunk(null, null, new BlockPos(48, 64, 0), 0);
+      RenderChunk inside = new RenderChunk(null, null, new BlockPos(16, 64, 0), 1);
+      RenderChunk outside = new RenderChunk(null, null, new BlockPos(32, 64, 0), 2);
+      List<RenderGlobal.ContainerLocalRenderInformation> order = Arrays.asList(eye.getRenderInfo(), inside.getRenderInfo());
+      List<RenderChunk> clipped = Collections.singletonList(outside);
+
+      check(RenderGlobal.matchesTerrainFrustum(camera, 1, order, clipped));
+      camera.setPosition(-0.25, 0, 0);
+      check(RenderGlobal.matchesTerrainFrustum(camera, 2, order, clipped));
+      camera.setPosition(0.25, 0, 0);
+      check(!RenderGlobal.matchesTerrainFrustum(camera, 3, order, clipped));
+      clip.frustum[0][3] = 15;
+      check(!RenderGlobal.matchesTerrainFrustum(camera, 4, order, clipped));
+      clip.frustum[0][3] = 32;
+      camera.setPosition(0, 0, 0);
+      check(!RenderGlobal.matchesTerrainFrustum(new Frustum(clip) {}, 5, order, clipped));
    }
 
    private static CompiledChunk corridor(EnumFacing exit) {

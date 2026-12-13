@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GL30;
 
 public final class TerrainArraySmoke {
    public static void main(String[] args) throws Exception {
+      VertexBuffer carried = new VertexBuffer(DefaultVertexFormats.BLOCK);
       for (int i = 0; i < 2; ++i) {
          Display.setVisible(false);
          Display.setDisplayMode(new DisplayMode(64, 64));
@@ -27,12 +28,40 @@ public final class TerrainArraySmoke {
             OpenGlHelper.GL_STATIC_DRAW = GL15.GL_STATIC_DRAW;
             OpenGlHelper.defaultTexUnit = GL13.GL_TEXTURE0;
             OpenGlHelper.lightmapTexUnit = GL13.GL_TEXTURE1;
+            VboRenderList list = new VboRenderList();
+            if (i == 0) {
+               carried.bufferData(quad(255, 0));
+               draw(carried, list);
+               GL30.glBindVertexArray(0);
+            } else {
+               checkRecreatedContext(carried, list);
+            }
             checkBuffers();
          } finally {
             Display.destroy();
          }
       }
       System.out.println("TerrainArraySmoke OK: two contexts, reuse, lightmap, order, reupload and discard");
+   }
+
+   private static void checkRecreatedContext(VertexBuffer carried, VboRenderList list) {
+      VertexBuffer current = new VertexBuffer(DefaultVertexFormats.BLOCK);
+      try {
+         current.bufferData(quad(255, 0));
+         int currentArray = draw(current, list);
+         int currentBuffer = GL11.glGetInteger(GL15.GL_VERTEX_ARRAY_BUFFER_BINDING);
+         carried.bufferData(quad(0, 255));
+         check(draw(carried, list) != currentArray, "recreated context must not share VAO names");
+         pixel(0, 255);
+         carried.deleteGlBuffers();
+         check(GL30.glIsVertexArray(currentArray) && GL15.glIsBuffer(currentBuffer), "current resources still owned");
+         draw(current, list);
+         pixel(255, 0);
+      } finally {
+         GL30.glBindVertexArray(0);
+         carried.deleteGlBuffers();
+         current.deleteGlBuffers();
+      }
    }
 
    private static void checkBuffers() {

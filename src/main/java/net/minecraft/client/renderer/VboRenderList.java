@@ -37,6 +37,11 @@ public class VboRenderList extends ChunkRenderContainer {
 
    @Override
    public void renderChunkLayer(EnumWorldBlockLayer layer) {
+      this.renderChunkLayer(layer, false);
+   }
+
+   @Override
+   void renderChunkLayer(EnumWorldBlockLayer layer, boolean defaultArrayBound) {
       if (!this.initialized || this.renderChunks.isEmpty()) return;
       boolean animate = Augustus.getInstance().getModuleManager().chunkAnimator.isToggled();
       boolean cached = ((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()
@@ -52,7 +57,7 @@ public class VboRenderList extends ChunkRenderContainer {
             VboRegion region = buffer.getVboRegion();
             if (i == 0 && region == null && !ShaderPipeline.shaderPackLoaded) {
                if (supportsVertexArrays()) {
-                  restoreArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+                  if (!defaultArrayBound) restoreArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
                   usingArrays = true;
                }
             } else if (usingArrays && region != null) {
@@ -84,14 +89,21 @@ public class VboRenderList extends ChunkRenderContainer {
                buffer.drawArrays(GL11.GL_QUADS);
             } else {
                // Transparent, cutout and shader passes must preserve the submitted order.
+               previous = region;
                buffer.drawArrays(GL11.GL_QUADS);
-               if (animate || cached) this.drawRegion(region, animate ? section : null);
-               else previous = region;
+               if (animate || cached) {
+                  this.drawRegion(region, animate ? section : null);
+                  previous = null;
+               }
             }
             if (cached) GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
          }
          if (previous != null) this.drawRegion(previous, null);
          for (int i = 0; i < this.solidRegions.size(); ++i) this.drawRegion(this.solidRegions.get(i), null);
+      } catch (RuntimeException | Error failure) {
+         if (previous != null) previous.clearDraws();
+         for (int i = 0; i < this.solidRegions.size(); ++i) this.solidRegions.get(i).clearDraws();
+         throw failure;
       } finally {
          if (usingArrays) GL30.glBindVertexArray(restoreArray);
          this.solidRegions.clear();
