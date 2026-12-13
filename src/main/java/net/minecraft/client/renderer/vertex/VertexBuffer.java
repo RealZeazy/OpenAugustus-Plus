@@ -1,11 +1,15 @@
 package net.minecraft.client.renderer.vertex;
 
 import java.nio.ByteBuffer;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.VboRenderList;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL30;
 
 public class VertexBuffer {
    private int glBufferId = -1;
+   private int terrainArray;
    private final VertexFormat vertexFormat;
    private int count;
    private VboRegion vboRegion;
@@ -21,7 +25,30 @@ public class VertexBuffer {
       this.vertexFormat = vertexFormat2;
    }
 
+   public void bindTerrainArray(VboRenderList list) {
+      if (this.terrainArray != 0) {
+         GL30.glBindVertexArray(this.terrainArray);
+         return;
+      }
+      Display.requireCurrent();
+      int array = GL30.glGenVertexArrays();
+      try {
+         GL30.glBindVertexArray(array);
+         this.bindBuffer();
+         VboRenderList.enableClientArrays();
+         list.setupArrayPointers();
+         this.terrainArray = array;
+      } finally {
+         if (this.terrainArray == 0) GL30.glDeleteVertexArrays(array);
+      }
+   }
+
    public void discard() {
+      if (this.terrainArray != 0) {
+         Display.requireCurrent();
+         GL30.glDeleteVertexArrays(this.terrainArray);
+         this.terrainArray = 0;
+      }
       if (this.vboRegion != null) this.vboRegion.free(this.vboRange);
       if (this.glBufferId >= 0) OpenGlHelper.glDeleteBuffers(this.glBufferId);
       this.glBufferId = -1;

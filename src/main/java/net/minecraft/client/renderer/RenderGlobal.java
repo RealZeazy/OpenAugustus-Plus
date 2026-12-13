@@ -687,13 +687,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private void renderBlockLayer(EnumWorldBlockLayer enumWorldBlockLayer) {
       this.mc.entityRenderer.enableLightmap();
       if (OpenGlHelper.useVbo()) {
-         GL11.glEnableClientState(32884);
-         OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
-         GL11.glEnableClientState(32888);
-         OpenGlHelper.setClientActiveTexture(OpenGlHelper.lightmapTexUnit);
-         GL11.glEnableClientState(32888);
-         OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
-         GL11.glEnableClientState(32886);
+         VboRenderList.enableClientArrays();
       }
 
       if (ShaderPipeline.shaderPackLoaded) {
