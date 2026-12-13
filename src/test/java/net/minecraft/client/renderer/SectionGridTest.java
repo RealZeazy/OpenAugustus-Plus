@@ -1,6 +1,8 @@
 package net.minecraft.client.renderer;
 
 import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.renderer.culling.ClippingHelper;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 
@@ -36,8 +38,45 @@ public final class SectionGridTest {
          }
       }
       check(dirty == 8);
+      checkStationaryCamera();
       grid.deleteGlResources();
-      System.out.println("SectionGridTest OK: 11 ring moves, six neighbors, negative and Y boundaries");
+      System.out.println("SectionGridTest OK: stationary zoom, 11 ring moves, six neighbors, negative and Y boundaries");
+   }
+
+   private static void checkStationaryCamera() {
+      ClippingHelper clip = new ClippingHelper();
+      for (float[] plane : clip.frustum) plane[3] = 1;
+      clip.frustum[0][0] = -1;
+      clip.frustum[0][2] = 0.25F;
+      Frustum camera = new Frustum(clip);
+      Frustum.Snapshot last = new Frustum.Snapshot();
+      check(last.update(camera));
+      check(!camera.isBoxInFrustum(32, 0, 32, 48, 16, 48));
+      check(!last.update(new Frustum(clip)));
+      clip.frustum[0][2] = 1;
+      check(last.update(camera));
+      check(camera.isBoxInFrustum(32, 0, 32, 48, 16, 48));
+      check(!last.update(camera));
+      for (float[] plane : clip.frustum) {
+         for (int i = 0; i < 4; ++i) {
+            float old = plane[i];
+            plane[i] = Math.nextUp(old);
+            check(last.update(camera) && !last.update(camera));
+            plane[i] = old;
+            check(last.update(camera));
+         }
+      }
+      camera.setPosition(-0.125, 0, 0);
+      check(last.update(camera) && !last.update(camera));
+      clip.disabled = true;
+      check(last.update(camera));
+      clip.frustum[0][2] = 0.25F;
+      check(!last.update(camera));
+      clip.disabled = false;
+      check(last.update(camera) && !last.update(camera));
+      Frustum custom = new Frustum(clip) {};
+      check(last.update(custom) && last.update(custom));
+      check(last.update(camera) && !last.update(camera));
    }
 
    private static void check(boolean value) {

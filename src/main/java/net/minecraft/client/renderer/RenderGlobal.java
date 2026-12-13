@@ -177,6 +177,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public Set<RenderChunk> chunksToResortTransparency = new ObjectLinkedOpenHashSet<>(16);
    public Set chunksToUpdateForced = new LinkedHashSet();
    private int traversalFrame;
+   private final Frustum.Snapshot terrainFrustum = new Frustum.Snapshot();
+   private boolean lastSpectator;
+   private boolean lastRenderChunksMany;
    private final Deque<ContainerLocalRenderInformation> visibilityDeque = new ArrayDeque<>();
    private List renderInfosEntities = new ArrayList(1024);
    private List renderInfosTileEntities = new ArrayList(1024);
@@ -2652,6 +2655,13 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.lastViewEntityPitch = (double)entity.rotationPitch;
       this.lastViewEntityYaw = (double)entity.rotationYaw;
       boolean flag2 = this.debugFixedClippingHelper != null;
+      if (!flag2 && !Shaders.isShadowPass) {
+         // Projection, hurt tilt and interpolated rotation can change at a fixed eye position.
+         this.displayListEntitiesDirty |= this.terrainFrustum.update(camera)
+            || this.lastSpectator != flag || this.lastRenderChunksMany != this.mc.renderChunksMany;
+         this.lastSpectator = flag;
+         this.lastRenderChunksMany = this.mc.renderChunksMany;
+      }
       this.mc.mcProfiler.endStartSection("update");
       Lagometer.timerVisibility.start();
       int countLoadedChunks = this.getCountLoadedChunks();
