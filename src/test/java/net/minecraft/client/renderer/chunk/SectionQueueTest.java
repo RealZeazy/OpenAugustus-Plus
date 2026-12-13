@@ -18,7 +18,7 @@ public final class SectionQueueTest {
       }
 
       @Override
-      public void rebuildChunk(float x, float y, float z, ChunkCompileTaskGenerator task) {
+      void rebuildChunk(double x, double y, double z, ChunkCompileTaskGenerator task) {
          this.builder = Thread.currentThread();
          if (this.fail) throw new IllegalArgumentException("test exception");
          if (this.entered != null) {
@@ -43,6 +43,8 @@ public final class SectionQueueTest {
       Section far = new Section(512);
       ChunkCompileTaskGenerator first = section.makeCompileTaskChunk();
       ChunkCompileTaskGenerator other = far.makeCompileTaskChunk();
+      first.prioritize(29999616.75, 8, -29999616.25, 1);
+      check(first.eyeX == 29999616.75 && first.eyeZ == -29999616.25);
       first.prioritize(0, 8, -32, 1);
       other.prioritize(0, 8, -32, 0);
       check(first.compareTo(other) < 0);

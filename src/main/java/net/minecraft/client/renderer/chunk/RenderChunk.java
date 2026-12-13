@@ -261,6 +261,10 @@ public class RenderChunk {
    }
 
    public void rebuildChunk(float eyeX, float eyeY, float eyeZ, ChunkCompileTaskGenerator task) {
+      this.rebuildChunk((double)eyeX, eyeY, eyeZ, task);
+   }
+
+   void rebuildChunk(double eyeX, double eyeY, double eyeZ, ChunkCompileTaskGenerator task) {
       CompiledChunk mesh = new CompiledChunk();
       task.setCompiledChunk(mesh);
       RegionRenderCacheBuilder buffers = task.getRegionRenderCacheBuilder();
@@ -471,7 +475,7 @@ public class RenderChunk {
       return viewFrustum.getRenderChunk(this.getBlockPosOffset16(facing));
    }
 
-   private void postRenderBlocks(EnumWorldBlockLayer enumWorldBlockLayer, float f, float f2, float f3, WorldRenderer worldRenderer, CompiledChunk compiledChunk2) {
+   private void postRenderBlocks(EnumWorldBlockLayer enumWorldBlockLayer, double f, double f2, double f3, WorldRenderer worldRenderer, CompiledChunk compiledChunk2) {
       if (enumWorldBlockLayer == EnumWorldBlockLayer.TRANSLUCENT && !compiledChunk2.isLayerEmpty(enumWorldBlockLayer)) {
          worldRenderer.sortVertexData(f, f2, f3);
          compiledChunk2.setState(worldRenderer.getVertexState());
@@ -581,6 +585,10 @@ public class RenderChunk {
    }
 
    public void resortTransparency(float x, float y, float z, ChunkCompileTaskGenerator task) {
+      this.resortTransparency((double)x, y, z, task);
+   }
+
+   void resortTransparency(double x, double y, double z, ChunkCompileTaskGenerator task) {
       BlockPos origin = task.origin;
       WorldRenderer vertices = task.getRegionRenderCacheBuilder().getWorldRendererByLayer(EnumWorldBlockLayer.TRANSLUCENT);
       vertices.setBlockLayer(EnumWorldBlockLayer.TRANSLUCENT);
