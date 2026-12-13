@@ -1,7 +1,7 @@
 package net.minecraft.client.renderer.vertex;
 
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.SVertexFormat;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexFormat;
 
 public class DefaultVertexFormats {
    public static VertexFormat BLOCK = new VertexFormat();
@@ -28,9 +28,9 @@ public class DefaultVertexFormats {
    public static final VertexFormatElement PADDING_1B = new VertexFormatElement(0, VertexFormatElement.EnumType.BYTE, VertexFormatElement.EnumUsage.PADDING, 1);
 
    public static void updateVertexFormats() {
-      if (Shaders.shaderPackLoaded) {
-         BLOCK = SVertexFormat.makeDefVertexFormatBlock();
-         ITEM = SVertexFormat.makeDefVertexFormatItem();
+      if (ShaderPipeline.shaderPackLoaded) {
+         BLOCK = ShaderVertexFormat.makeDefVertexFormatBlock();
+         ITEM = ShaderVertexFormat.makeDefVertexFormatItem();
       } else {
          BLOCK = BLOCK_VANILLA;
          ITEM = ITEM_VANILLA;

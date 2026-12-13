@@ -4,10 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderDragon;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
 
 public class LayerEnderDragonEyes implements LayerRenderer {
    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/enderdragon/dragon_eyes.png");
@@ -40,15 +40,15 @@ public class LayerEnderDragonEyes implements LayerRenderer {
       OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)n / 1.0F, (float)n2 / 1.0F);
       GlStateManager.enableLighting();
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      if (Shaders.shaderPackLoaded) {
-         Shaders.beginSpiderEyes();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.beginSpiderEyes();
       }
 
       Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = true;
       this.dragonRenderer.getMainModel().render(entityDragon, f, f2, f4, f5, f6, f7, true);
       Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = false;
-      if (Shaders.shaderPackLoaded) {
-         Shaders.endSpiderEyes();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.endSpiderEyes();
       }
 
       this.dragonRenderer.setLightmap(entityDragon, f3);

@@ -3,7 +3,6 @@ package net.minecraft.client.renderer.shader;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.ARBShaderObjects;
 
 public final class ProgramUniforms {
@@ -114,7 +113,7 @@ public final class ProgramUniforms {
       }
 
       private void checkUpload() {
-         if (Shaders.checkGLError(this.name) != 0) {
+         if (ShaderPipeline.checkGLError(this.name) != 0) {
             this.disable();
          }
       }

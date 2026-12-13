@@ -1,12 +1,12 @@
 package net.minecraft.client.renderer.block.model;
 
 import net.minecraft.client.renderer.EnumFaceDirection;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelRotation;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3i;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.util.vector.Matrix4f;
 import org.lwjgl.util.vector.Vector3f;
 import org.lwjgl.util.vector.Vector4f;
@@ -262,7 +262,7 @@ public class FaceBakery {
       BlockPartFace blockPartFace, TextureAtlasSprite textureAtlasSprite, EnumFacing facing, float[] floats, ModelRotation modelRotation, BlockPartRotation blockPartRotation, boolean flag, boolean flag2
    ) {
       byte b = 28;
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          b = 56;
       }
 
@@ -278,8 +278,8 @@ public class FaceBakery {
    public static float getFaceBrightness(EnumFacing facing) {
       switch (FaceBakery.AxisSwitchMap.facingOrdinalMap[facing.ordinal()]) {
          case 1:
-            if (Shaders.shaderPackLoaded) {
-               return Shaders.blockLightLevel05;
+            if (ShaderPipeline.shaderPackLoaded) {
+               return ShaderPipeline.blockLightLevel05;
             }
 
             return 0.5F;
@@ -287,15 +287,15 @@ public class FaceBakery {
             return 1.0F;
          case 3:
          case 4:
-            if (Shaders.shaderPackLoaded) {
-               return Shaders.blockLightLevel08;
+            if (ShaderPipeline.shaderPackLoaded) {
+               return ShaderPipeline.blockLightLevel08;
             }
 
             return 0.8F;
          case 5:
          case 6:
-            if (Shaders.shaderPackLoaded) {
-               return Shaders.blockLightLevel06;
+            if (ShaderPipeline.shaderPackLoaded) {
+               return ShaderPipeline.blockLightLevel06;
             }
 
             return 0.6F;

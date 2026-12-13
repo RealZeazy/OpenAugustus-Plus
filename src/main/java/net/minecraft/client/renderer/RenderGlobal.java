@@ -35,9 +35,11 @@ import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.shader.GuiShaderOptions;
 import net.minecraft.client.multiplayer.ChunkProviderClient;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.particle.EntityFX;
+import net.minecraft.client.renderer.block.BlockRenderContext;
 import net.minecraft.client.renderer.block.model.BlockModelUtils;
 import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
@@ -53,6 +55,8 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.renderer.shader.ShaderPasses;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.RandomEntities;
 import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -102,12 +106,6 @@ import net.minecraft.world.IWorldAccess;
 import net.minecraft.world.border.WorldBorder;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.ChunkProviderServer;
-import net.optifine.Lagometer;
-import net.optifine.render.CloudRenderer;
-import net.optifine.render.RenderEnv;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.ShadersRender;
-import net.optifine.shaders.gui.GuiShaderOptions;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
@@ -194,7 +192,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private IChunkProvider worldChunkProvider = null;
    private LongHashMap worldChunkProviderMap = null;
    private int countLoadedChunksPrev = 0;
-   private RenderEnv renderEnv = new RenderEnv(Blocks.air.getDefaultState(), new BlockPos(0, 0, 0));
+   private BlockRenderContext renderEnv = new BlockRenderContext(Blocks.air.getDefaultState(), new BlockPos(0, 0, 0));
    public boolean renderOverlayDamaged = false;
    public boolean renderOverlayEyes = false;
    private boolean firstWorldLoad = false;
@@ -374,15 +372,15 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
 
          this.theWorld.theProfiler.endStartSection("entities");
-         boolean isShaderPackLoaded = Shaders.shaderPackLoaded;
+         boolean isShaderPackLoaded = ShaderPipeline.shaderPackLoaded;
          if (isShaderPackLoaded) {
-            Shaders.beginEntities();
+            ShaderPipeline.beginEntities();
          }
 
          RenderItemFrame.updateItemRenderDistance();
          boolean fancyGraphics = this.mc.gameSettings.fancyGraphics;
          this.mc.gameSettings.fancyGraphics = VideoSettings.isDroppedItemsFancy();
-         if (Shaders.isShadowPass && !this.mc.thePlayer.isSpectator()) {
+         if (ShaderPipeline.isShadowPass && !this.mc.thePlayer.isSpectator()) {
             boolean flag5 = true;
          } else {
             boolean flag6 = false;
@@ -410,7 +408,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
                      this.countEntitiesRendered++;
                      this.renderedEntity = entity5;
                      if (isShaderPackLoaded) {
-                        Shaders.nextEntity(entity5);
+                        ShaderPipeline.nextEntity(entity5);
                      }
 
                      this.renderManager.renderEntitySimple(entity5, f);
@@ -420,7 +418,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
                   if (!flag7 && entity5 instanceof EntityWitherSkull) {
                      this.renderedEntity = entity5;
                      if (isShaderPackLoaded) {
-                        Shaders.nextEntity(entity5);
+                        ShaderPipeline.nextEntity(entity5);
                      }
 
                      this.mc.getRenderManager().renderWitherSkull(entity5, f);
@@ -433,8 +431,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.mc.gameSettings.fancyGraphics = fancyGraphics;
          FontRenderer fontRenderer = TileEntityRendererDispatcher.instance.getFontRenderer();
          if (isShaderPackLoaded) {
-            Shaders.endEntities();
-            Shaders.beginBlockEntities();
+            ShaderPipeline.endEntities();
+            ShaderPipeline.beginBlockEntities();
          }
 
          this.theWorld.theProfiler.endStartSection("blockentities");
@@ -459,7 +457,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             while (it.hasNext()) {
                Object obj = it.next();
                if (isShaderPackLoaded) {
-                  Shaders.nextBlockEntity((TileEntity)obj);
+                  ShaderPipeline.nextBlockEntity((TileEntity)obj);
                }
 
                TileEntityRendererDispatcher.instance.renderTileEntity((TileEntity)obj, f, -1);
@@ -487,7 +485,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             if (tileEntity2 != null
                && (block instanceof BlockChest || block instanceof BlockEnderChest || block instanceof BlockSign || block instanceof BlockSkull)) {
                if (isShaderPackLoaded) {
-                  Shaders.nextBlockEntity(tileEntity2);
+                  ShaderPipeline.nextBlockEntity(tileEntity2);
                }
 
                TileEntityRendererDispatcher.instance.renderTileEntity(tileEntity2, f, ((DestroyBlockProgress)obj2).getPartialBlockDamage());
@@ -497,7 +495,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.postRenderDamagedBlocks();
          this.renderOverlayDamaged = false;
          if (isShaderPackLoaded) {
-            Shaders.endBlockEntities();
+            ShaderPipeline.endBlockEntities();
          }
 
          renderEntitiesCounter--;
@@ -508,8 +506,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
    public void renderClouds(float f, int n) {
       if (!VideoSettings.isCloudsOff() && this.mc.theWorld.provider.isSurfaceWorld()) {
-         if (Shaders.shaderPackLoaded) {
-            Shaders.beginClouds();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.beginClouds();
          }
 
          if (VideoSettings.isCloudsFancy()) {
@@ -588,8 +586,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             GlStateManager.enableCull();
          }
 
-         if (Shaders.shaderPackLoaded) {
-            Shaders.endClouds();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.endClouds();
          }
       }
    }
@@ -670,8 +668,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       GlStateManager.enableAlpha();
       GlStateManager.depthMask(true);
       GlStateManager.popMatrix();
-      if (Shaders.shaderPackLoaded) {
-         ShadersRender.endBlockDamage();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPasses.endBlockDamage();
       }
    }
 
@@ -698,14 +696,14 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GL11.glEnableClientState(32886);
       }
 
-      if (Shaders.shaderPackLoaded) {
-         ShadersRender.preRenderChunkLayer(enumWorldBlockLayer);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPasses.preRenderChunkLayer(enumWorldBlockLayer);
       }
 
       this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
       this.renderContainer.finishLayer();
-      if (Shaders.shaderPackLoaded) {
-         ShadersRender.postRenderChunkLayer(enumWorldBlockLayer);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPasses.postRenderChunkLayer(enumWorldBlockLayer);
       }
 
       if (OpenGlHelper.useVbo()) {
@@ -988,8 +986,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       GlStateManager.alphaFunc(516, 0.1F);
       GlStateManager.enableAlpha();
       GlStateManager.pushMatrix();
-      if (Shaders.shaderPackLoaded) {
-         ShadersRender.beginBlockDamage();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPasses.beginBlockDamage();
       }
    }
 
@@ -1079,7 +1077,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       return (!ClientManagers.moduleManager.esp.isToggled() || !EspRenderModeOption.VANILLA.isSelected())
             && (!ClientManagers.moduleManager.itemESP.isToggled() || !ClientManagers.moduleManager.itemESP.mode.getSelectedValue().equals("Vanilla"))
          ? !VideoSettings.current().ofFastRender
-            && !Shaders.shaderPackLoaded
+            && !ShaderPipeline.shaderPackLoaded
             && !RenderDevice.isAntialiasing()
             && this.entityOutlineFramebuffer != null
             && this.entityOutlineShader != null
@@ -1087,7 +1085,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             && this.mc.thePlayer.isSpectator()
             && this.mc.gameSettings.keyBindSpectatorOutlines.isKeyDown()
          : !VideoSettings.current().ofFastRender
-            && !Shaders.shaderPackLoaded
+            && !ShaderPipeline.shaderPackLoaded
             && !RenderDevice.isAntialiasing()
             && this.entityOutlineFramebuffer != null
             && this.entityOutlineShader != null
@@ -1123,9 +1121,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       WorldBorder worldBorder = this.theWorld.getWorldBorder();
       double d = (double)(this.mc.gameSettings.renderDistanceChunks * 16);
       if (entity.posX >= worldBorder.maxX() - d || entity.posX <= worldBorder.minX() + d || entity.posZ >= worldBorder.maxZ() - d || entity.posZ <= worldBorder.minZ() + d) {
-         if (Shaders.shaderPackLoaded) {
-            Shaders.pushProgram();
-            Shaders.useProgram(Shaders.ProgramTexturedLit);
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.pushProgram();
+            ShaderPipeline.useProgram(ShaderPipeline.ProgramTexturedLit);
          }
 
          double d2 = 1.0 - worldBorder.getClosestDistance(entity) / d;
@@ -1222,8 +1220,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.disableBlend();
          GlStateManager.popMatrix();
          GlStateManager.depthMask(true);
-         if (Shaders.shaderPackLoaded) {
-            Shaders.popProgram();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.popProgram();
          }
       }
    }
@@ -1277,9 +1275,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.renderSkyEnd();
       } else if (this.mc.theWorld.provider.isSurfaceWorld()) {
          GlStateManager.disableTexture2D();
-         boolean isShaderPackLoaded = Shaders.shaderPackLoaded;
+         boolean isShaderPackLoaded = ShaderPipeline.shaderPackLoaded;
          if (isShaderPackLoaded) {
-            Shaders.disableTexture2D();
+            ShaderPipeline.disableTexture2D();
          }
 
          Vec3 skyColor = this.theWorld.getSkyColor(this.mc.getRenderViewEntity(), f);
@@ -1287,7 +1285,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             skyColor, this.mc.theWorld, this.mc.getRenderViewEntity().posX, this.mc.getRenderViewEntity().posY + 1.0, this.mc.getRenderViewEntity().posZ
          );
          if (isShaderPackLoaded) {
-            Shaders.setSkyColor(skyColor);
+            ShaderPipeline.setSkyColor(skyColor);
          }
 
          float xCoord = (float)skyColor.xCoord;
@@ -1308,12 +1306,12 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.depthMask(false);
          GlStateManager.enableFog();
          if (isShaderPackLoaded) {
-            Shaders.enableFog();
+            ShaderPipeline.enableFog();
          }
 
          GlStateManager.color(xCoord, yCoord, zCoord);
          if (isShaderPackLoaded) {
-            Shaders.preSkyList();
+            ShaderPipeline.preSkyList();
          }
 
          if (VideoSettings.current().ofSky) {
@@ -1331,7 +1329,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
          GlStateManager.disableFog();
          if (isShaderPackLoaded) {
-            Shaders.disableFog();
+            ShaderPipeline.disableFog();
          }
 
          GlStateManager.disableAlpha();
@@ -1342,7 +1340,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          if (floats != null && VideoSettings.current().ofSunMoon) {
             GlStateManager.disableTexture2D();
             if (isShaderPackLoaded) {
-               Shaders.disableTexture2D();
+               ShaderPipeline.disableTexture2D();
             }
 
             GlStateManager.shadeModel(7425);
@@ -1382,7 +1380,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
          GlStateManager.enableTexture2D();
          if (isShaderPackLoaded) {
-            Shaders.enableTexture2D();
+            ShaderPipeline.enableTexture2D();
          }
 
          GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
@@ -1392,12 +1390,12 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.rotate(-90.0F, 0.0F, 1.0F, 0.0F);
          CustomSky.renderSky(this.theWorld, this.renderEngine, f);
          if (isShaderPackLoaded) {
-            Shaders.preCelestialRotate();
+            ShaderPipeline.preCelestialRotate();
          }
 
          GlStateManager.rotate(this.theWorld.getCelestialAngle(f) * 360.0F, 1.0F, 0.0F, 0.0F);
          if (isShaderPackLoaded) {
-            Shaders.postCelestialRotate();
+            ShaderPipeline.postCelestialRotate();
          }
 
          float f15 = 30.0F;
@@ -1431,7 +1429,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
          GlStateManager.disableTexture2D();
          if (isShaderPackLoaded) {
-            Shaders.disableTexture2D();
+            ShaderPipeline.disableTexture2D();
          }
 
          float f20 = this.theWorld.getStarBrightness(f) * f14;
@@ -1454,13 +1452,13 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.enableAlpha();
          GlStateManager.enableFog();
          if (isShaderPackLoaded) {
-            Shaders.enableFog();
+            ShaderPipeline.enableFog();
          }
 
          GlStateManager.popMatrix();
          GlStateManager.disableTexture2D();
          if (isShaderPackLoaded) {
-            Shaders.disableTexture2D();
+            ShaderPipeline.disableTexture2D();
          }
 
          GlStateManager.color(0.0F, 0.0F, 0.0F);
@@ -1533,7 +1531,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.popMatrix();
          GlStateManager.enableTexture2D();
          if (isShaderPackLoaded) {
-            Shaders.enableTexture2D();
+            ShaderPipeline.enableTexture2D();
          }
 
          GlStateManager.depthMask(true);
@@ -1547,8 +1545,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          GlStateManager.color(0.0F, 0.0F, 0.0F, 0.4F);
          GL11.glLineWidth(2.0F);
          GlStateManager.disableTexture2D();
-         if (Shaders.shaderPackLoaded) {
-            Shaders.disableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.disableTexture2D();
          }
 
          GlStateManager.depthMask(false);
@@ -1571,8 +1569,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
          GlStateManager.depthMask(true);
          GlStateManager.enableTexture2D();
-         if (Shaders.shaderPackLoaded) {
-            Shaders.enableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.enableTexture2D();
          }
 
          GlStateManager.disableBlend();
@@ -1803,7 +1801,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public int renderBlockLayer(EnumWorldBlockLayer layer, double partialTicks, int pass, Entity entity) {
       RenderHelper.disableStandardItemLighting();
       boolean translucent = layer == EnumWorldBlockLayer.TRANSLUCENT;
-      boolean sort = translucent && !Shaders.isShadowPass;
+      boolean sort = translucent && !ShaderPipeline.isShadowPass;
       this.mc.mcProfiler.startSection(sort ? "translucent_sort" : "filterempty");
       int count = 0;
       if (sort) {
@@ -2497,15 +2495,15 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public void updateClouds() {
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          if (Keyboard.isKeyDown(61) && Keyboard.isKeyDown(24)) {
             GuiShaderOptions guiShaderOptions = new GuiShaderOptions((GuiScreen)null, VideoSettings.current());
             Minecraft.getMinecraft().displayGuiScreen((GuiScreen)guiShaderOptions);
          }
 
          if (Keyboard.isKeyDown(61) && Keyboard.isKeyDown(19)) {
-            Shaders.uninit();
-            Shaders.loadShaderPack();
+            ShaderPipeline.uninit();
+            ShaderPipeline.loadShaderPack();
          }
       }
 
@@ -2652,7 +2650,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.lastViewEntityYaw = (double)entity.rotationYaw;
       boolean flag2 = this.debugFixedClippingHelper != null;
       this.mc.mcProfiler.endStartSection("update");
-      Lagometer.timerVisibility.start();
+      FrameTimings.timerVisibility.start();
       int countLoadedChunks = this.getCountLoadedChunks();
       if (countLoadedChunks != this.countLoadedChunksPrev) {
          this.countLoadedChunksPrev = countLoadedChunks;
@@ -2671,12 +2669,12 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       int playerY = MathHelper.floor_double(entity.posY);
       int playerZ = MathHelper.floor_double(entity.posZ);
       RenderChunk renderChunk2 = this.viewFrustum.getRenderChunk(playerX, playerY, playerZ);
-      if (Shaders.isShadowPass) {
+      if (ShaderPipeline.isShadowPass) {
          this.renderInfos = this.renderInfosShadow;
          this.renderInfosEntities = this.renderInfosEntitiesShadow;
          this.renderInfosTileEntities = this.renderInfosTileEntitiesShadow;
          if (!flag2 && this.shadowSections.update(playerX >> 4, playerY >> 4, playerZ >> 4, this.renderDistanceChunks,
-               Shaders.getShadowRenderDistance(), this.theWorld.getCelestialAngleRadians((float)d), Shaders.sunPathRotation)) {
+               ShaderPipeline.getShadowRenderDistance(), this.theWorld.getCelestialAngleRadians((float)d), ShaderPipeline.sunPathRotation)) {
             this.clearRenderInfos();
             if (renderChunk2 != null && renderChunk2.getPosition().getY() > n5) {
                this.renderInfosEntities.add(renderChunk2.getRenderInfo());
@@ -2723,17 +2721,17 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.debugFixTerrainFrustum = false;
       }
 
-      Lagometer.timerVisibility.end();
-      if (Shaders.isShadowPass) {
-         Shaders.endSection();
+      FrameTimings.timerVisibility.end();
+      if (ShaderPipeline.isShadowPass) {
+         ShaderPipeline.endSection();
       } else {
          this.mc.mcProfiler.endStartSection("rebuildNear");
-         Lagometer.timerChunkUpdate.start();
+         FrameTimings.timerChunkUpdate.start();
          this.chunksToUpdate.clear();
          this.chunksToUpdateForced.clear();
          this.queueDirty(this.renderInfos, n2, n3, n4, false);
-         if (Shaders.shaderPackLoaded) this.queueDirty(this.renderInfosShadow, n2, n3, n4, true);
-         Lagometer.timerChunkUpdate.end();
+         if (ShaderPipeline.shaderPackLoaded) this.queueDirty(this.renderInfosShadow, n2, n3, n4, true);
+         FrameTimings.timerChunkUpdate.end();
          this.mc.mcProfiler.endSection();
       }
    }
@@ -2776,7 +2774,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.worldChunkProvider = null;
       this.worldChunkProviderMap = null;
       this.renderEnv.reset((IBlockState)null, (BlockPos)null);
-      Shaders.checkWorldChanged(this.theWorld);
+      ShaderPipeline.checkWorldChanged(this.theWorld);
       if (world != null) {
          world.addWorldAccess(this);
          this.loadRenderers();

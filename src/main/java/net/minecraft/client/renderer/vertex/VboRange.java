@@ -1,6 +1,6 @@
 package net.minecraft.client.renderer.vertex;
 
-import net.optifine.util.LinkedList;
+import net.minecraft.client.renderer.chunk.LinkedList;
 
 public class VboRange {
    private int position = -1;

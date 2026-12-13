@@ -1,6 +1,6 @@
 package net.minecraft.client.renderer.entity.model.anim;
 
-import net.optifine.expr.IExpression;
+import net.minecraft.client.resources.expression.IExpression;
 
 public class RenderResolverEntity implements IRenderResolver {
    @Override

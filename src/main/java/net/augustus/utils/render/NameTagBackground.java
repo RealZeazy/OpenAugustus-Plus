@@ -1,10 +1,10 @@
 package net.augustus.utils.render;
 
-import net.optifine.shaders.Shaders;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import org.lwjgl.opengl.GL11;
 
@@ -15,7 +15,7 @@ public final class NameTagBackground {
    }
 
    public static void draw(int halfWidth, int yOffset) {
-      if (Shaders.shaderPackLoaded || halfWidth < 0 || halfWidth > 8191 || yOffset < -128 || yOffset > 127) {
+      if (ShaderPipeline.shaderPackLoaded || halfWidth < 0 || halfWidth > 8191 || yOffset < -128 || yOffset > 127) {
          tessellate(halfWidth, yOffset);
          return;
       }

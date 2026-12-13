@@ -4,10 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderSpider;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntitySpider;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
 
 public class LayerSpiderEyes implements LayerRenderer {
    private static final ResourceLocation SPIDER_EYES = new ResourceLocation("textures/entity/spider_eyes.png");
@@ -43,15 +43,15 @@ public class LayerSpiderEyes implements LayerRenderer {
       int n3 = n / 65536;
       OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)n2 / 1.0F, (float)n3 / 1.0F);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      if (Shaders.shaderPackLoaded) {
-         Shaders.beginSpiderEyes();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.beginSpiderEyes();
       }
 
       Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = true;
       this.spiderRenderer.getMainModel().render(entitySpider, f, f2, f4, f5, f6, f7, true);
       Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = false;
-      if (Shaders.shaderPackLoaded) {
-         Shaders.endSpiderEyes();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.endSpiderEyes();
       }
 
       n = entitySpider.getBrightnessForRender(f3);

@@ -6,13 +6,15 @@ import java.io.IOException;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import net.augustus.cosmetics.MoreCosmeticsBootstrap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderTextures;
 import net.minecraft.client.resources.CustomGuis;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
@@ -23,8 +25,6 @@ import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.ShadersTex;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -117,8 +117,8 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
          obj = EmissiveTextures.getEmissiveTexture((ITextureObject)obj, this.mapTextureObjects);
       }
 
-      if (Shaders.shaderPackLoaded) {
-         ShadersTex.bindTexture((ITextureObject)obj);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderTextures.bindTexture((ITextureObject)obj);
       } else {
          TextureUtil.bindTexture(((ITextureObject)obj).getGlTextureId());
       }

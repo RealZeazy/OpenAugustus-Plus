@@ -1,8 +1,8 @@
 package net.minecraft.client.resources;
 
 import java.util.Properties;
+import net.minecraft.client.resources.rules.ConnectedParser;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.ConnectedParser;
 
 public class CustomPanoramaProperties {
    private String path;

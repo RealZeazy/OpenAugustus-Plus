@@ -1,8 +1,7 @@
 package net.minecraft.client.renderer.block.model;
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.BlockRenderContext;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.optifine.render.RenderEnv;
 
 public class ConnectedTexturesCompact {
    private static final int COMPACT_NONE = 0;
@@ -23,12 +22,12 @@ public class ConnectedTexturesCompact {
    }
 
    private static BakedQuad[] getQuadsCompact(
-      ConnectedTexturesDir connectedTexturesDir, int n, ConnectedTexturesDir connectedTexturesDir2, int n2, ConnectedTexturesDir connectedTexturesDir3, int n3, TextureAtlasSprite[] textureAtlasSprites, int n4, BakedQuad bakedQuad, RenderEnv renderEnv
+      ConnectedTexturesDir connectedTexturesDir, int n, ConnectedTexturesDir connectedTexturesDir2, int n2, ConnectedTexturesDir connectedTexturesDir3, int n3, TextureAtlasSprite[] textureAtlasSprites, int n4, BakedQuad bakedQuad, BlockRenderContext renderEnv
    ) {
       return renderEnv.getArrayQuadsCtm(getQuadCompact(textureAtlasSprites[n], connectedTexturesDir, n4, bakedQuad, renderEnv), getQuadCompact(textureAtlasSprites[n2], connectedTexturesDir2, n4, bakedQuad, renderEnv), getQuadCompact(textureAtlasSprites[n3], connectedTexturesDir3, n4, bakedQuad, renderEnv));
    }
 
-   private static BakedQuad getQuadCompact(TextureAtlasSprite textureAtlasSprite, ConnectedTexturesDir connectedTexturesDir, int n, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad getQuadCompact(TextureAtlasSprite textureAtlasSprite, ConnectedTexturesDir connectedTexturesDir, int n, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       switch (ConnectedTexturesCompact.ConnectedTexturesDirSwitchMap.ORDINAL_MAP[connectedTexturesDir.ordinal()]) {
          case 1:
             return getQuadCompact(textureAtlasSprite, connectedTexturesDir, 0, 0, 16, 8, n, bakedQuad, renderEnv);
@@ -51,15 +50,15 @@ public class ConnectedTexturesCompact {
       }
    }
 
-   private static BakedQuad[] getQuadsCompact(int n, TextureAtlasSprite[] textureAtlasSprites, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getQuadsCompact(int n, TextureAtlasSprite[] textureAtlasSprites, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       return ConnectedTextures.getQuads(textureAtlasSprites[n], bakedQuad, renderEnv);
    }
 
-   private static BakedQuad[] getQuadsCompactV(int n, int n2, TextureAtlasSprite[] textureAtlasSprites, int n3, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getQuadsCompactV(int n, int n2, TextureAtlasSprite[] textureAtlasSprites, int n3, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       return getQuadsCompact(ConnectedTexturesDir.UP, n, ConnectedTexturesDir.DOWN, n2, textureAtlasSprites, n3, bakedQuad, renderEnv);
    }
 
-   public static BakedQuad[] getConnectedTextureCtmCompact(int n, ConnectedProperties connectedProperties, int n2, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   public static BakedQuad[] getConnectedTextureCtmCompact(int n, ConnectedProperties connectedProperties, int n2, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       if (connectedProperties.ctmTileIndexes != null && n >= 0 && n < connectedProperties.ctmTileIndexes.length) {
          int n3 = connectedProperties.ctmTileIndexes[n];
          if (n3 >= 0 && n3 <= connectedProperties.tileIcons.length) {
@@ -263,11 +262,11 @@ public class ConnectedTexturesCompact {
       ints[n8 + 2] = Float.floatToRawIntBits(f5);
    }
 
-   private static BakedQuad[] getQuadsCompact(ConnectedTexturesDir connectedTexturesDir, int n, ConnectedTexturesDir connectedTexturesDir2, int n2, TextureAtlasSprite[] textureAtlasSprites, int n3, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getQuadsCompact(ConnectedTexturesDir connectedTexturesDir, int n, ConnectedTexturesDir connectedTexturesDir2, int n2, TextureAtlasSprite[] textureAtlasSprites, int n3, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       return renderEnv.getArrayQuadsCtm(getQuadCompact(textureAtlasSprites[n], connectedTexturesDir, n3, bakedQuad, renderEnv), getQuadCompact(textureAtlasSprites[n2], connectedTexturesDir2, n3, bakedQuad, renderEnv));
    }
 
-   private static BakedQuad getQuadCompact(TextureAtlasSprite textureAtlasSprite, ConnectedTexturesDir connectedTexturesDir, int n, int n2, int n3, int n4, int n5, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad getQuadCompact(TextureAtlasSprite textureAtlasSprite, ConnectedTexturesDir connectedTexturesDir, int n, int n2, int n3, int n4, int n5, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       QuadCache cache = ConnectedTextures.quads;
       if (cache == null || textureAtlasSprite == null || textureAtlasSprite.getIndexInMap() < 0) {
          return bakedQuad;
@@ -281,7 +280,7 @@ public class ConnectedTexturesCompact {
       return cache.store(bakedQuad, textureAtlasSprite, variant, part);
    }
 
-   private static BakedQuad[] getQuadsCompactH(int n, int n2, TextureAtlasSprite[] textureAtlasSprites, int n3, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getQuadsCompactH(int n, int n2, TextureAtlasSprite[] textureAtlasSprites, int n3, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       return getQuadsCompact(ConnectedTexturesDir.LEFT, n, ConnectedTexturesDir.RIGHT, n2, textureAtlasSprites, n3, bakedQuad, renderEnv);
    }
 
@@ -297,12 +296,12 @@ public class ConnectedTexturesCompact {
       TextureAtlasSprite[] textureAtlasSprites,
       int n5,
       BakedQuad bakedQuad,
-      RenderEnv renderEnv
+      BlockRenderContext renderEnv
    ) {
       return renderEnv.getArrayQuadsCtm(getQuadCompact(textureAtlasSprites[n], connectedTexturesDir, n5, bakedQuad, renderEnv), getQuadCompact(textureAtlasSprites[n2], connectedTexturesDir2, n5, bakedQuad, renderEnv), getQuadCompact(textureAtlasSprites[n3], connectedTexturesDir3, n5, bakedQuad, renderEnv), getQuadCompact(textureAtlasSprites[n4], connectedTexturesDir4, n5, bakedQuad, renderEnv));
    }
 
-   private static BakedQuad[] getQuadsCompact4(int n, int n2, int n3, int n4, TextureAtlasSprite[] textureAtlasSprites, int n5, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getQuadsCompact4(int n, int n2, int n3, int n4, TextureAtlasSprite[] textureAtlasSprites, int n5, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       return n == n2
          ? (
             n3 == n4

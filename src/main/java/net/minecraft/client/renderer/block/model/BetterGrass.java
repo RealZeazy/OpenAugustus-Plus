@@ -1,8 +1,5 @@
 package net.minecraft.client.renderer.block.model;
 
-import net.minecraft.client.settings.VideoSettings;
-import net.minecraft.client.resources.RenderResources;
-import net.minecraft.client.renderer.RenderLog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -12,15 +9,18 @@ import net.minecraft.block.BlockDirt;
 import net.minecraft.block.BlockGrass;
 import net.minecraft.block.BlockMycelium;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.resources.RenderResources;
 import net.minecraft.client.resources.model.IBakedModel;
+import net.minecraft.client.resources.util.PropertiesOrdered;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.util.PropertiesOrdered;
 
 public class BetterGrass {
    private static boolean betterGrass = true;

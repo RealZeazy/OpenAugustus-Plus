@@ -14,8 +14,11 @@ import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FrameMetrics;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.MemoryMonitor;
+import net.minecraft.client.renderer.NativeMemory;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.minecraft.client.renderer.texture.TextureAnimations;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -32,9 +35,6 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.chunk.Chunk;
-import net.optifine.shaders.Shaders;
-import net.optifine.util.MemoryMonitor;
-import net.optifine.util.NativeMemory;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 
@@ -172,7 +172,7 @@ public class GuiOverlayDebug extends Gui {
             sb.append(" reg");
          }
 
-         if (Shaders.shaderPackLoaded) {
+         if (ShaderPipeline.shaderPackLoaded) {
             sb.append(" sh");
          }
 

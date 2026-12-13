@@ -1,17 +1,17 @@
 package net.minecraft.client.renderer;
 
-import net.optifine.shaders.Shaders;
 import baritone.Baritone;
 import java.util.ArrayList;
 import java.util.List;
-import net.augustus.modules.Module;
 import net.augustus.Augustus;
+import net.augustus.modules.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.renderer.shader.ShaderPasses;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.vertex.VboRegion;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.util.EnumWorldBlockLayer;
-import net.minecraft.client.renderer.vertex.VboRegion;
-import net.optifine.shaders.ShadersRender;
 import org.lwjgl.opengl.GL11;
 
 public class VboRenderList extends ChunkRenderContainer {
@@ -38,7 +38,7 @@ public class VboRenderList extends ChunkRenderContainer {
       boolean animate = Augustus.getInstance().getModuleManager().chunkAnimator.isToggled();
       boolean cached = ((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()
          && (Boolean)Baritone.settings().renderCachedChunks.value && !Minecraft.getMinecraft().isSingleplayer();
-      boolean group = !animate && !cached && layer == EnumWorldBlockLayer.SOLID && !Shaders.shaderPackLoaded;
+      boolean group = !animate && !cached && layer == EnumWorldBlockLayer.SOLID && !ShaderPipeline.shaderPackLoaded;
       VboRegion previous = null;
       try {
          for (int i = 0; i < this.renderChunks.size(); ++i) {
@@ -94,8 +94,8 @@ public class VboRenderList extends ChunkRenderContainer {
    }
 
    public void setupArrayPointers() {
-      if (Shaders.shaderPackLoaded) {
-         ShadersRender.setupArrayPointersVbo();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPasses.setupArrayPointersVbo();
       } else {
          GL11.glVertexPointer(3, 5126, 28, 0L);
          GL11.glColorPointer(4, 5121, 28, 12L);

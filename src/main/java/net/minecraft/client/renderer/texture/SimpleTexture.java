@@ -1,14 +1,14 @@
 package net.minecraft.client.renderer.texture;
 
-import net.optifine.shaders.Shaders;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderTextures;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.data.TextureMetadataSection;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.ShadersTex;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -50,8 +50,8 @@ public class SimpleTexture extends AbstractTexture {
             LOGGER.warn("Failed reading metadata of: " + this.textureLocation, e);
          }
       }
-      if (Shaders.shaderPackLoaded) {
-         ShadersTex.loadSimpleTexture(this.getGlTextureId(), image, blur, clamp, resourceManager, this.textureLocation, this.getMultiTexID());
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderTextures.loadSimpleTexture(this.getGlTextureId(), image, blur, clamp, resourceManager, this.textureLocation, this.getMultiTexID());
       } else {
          TextureUtil.uploadTextureImageAllocate(this.getGlTextureId(), image, blur, clamp);
       }

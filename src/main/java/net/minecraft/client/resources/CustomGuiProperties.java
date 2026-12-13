@@ -1,14 +1,8 @@
 package net.minecraft.client.resources;
 
-import net.minecraft.client.renderer.RenderLog;
-import net.optifine.EnumGuiContainer;
-import net.optifine.EnumGuiVariant;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import net.optifine.config.VillagerProfession;
-import net.optifine.config.Matches;
 import net.minecraft.client.gui.GuiEnchantment;
 import net.minecraft.client.gui.GuiHopper;
 import net.minecraft.client.gui.GuiScreen;
@@ -17,6 +11,14 @@ import net.minecraft.client.gui.inventory.GuiBrewingStand;
 import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.gui.inventory.GuiDispenser;
 import net.minecraft.client.gui.inventory.GuiFurnace;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.texture.TextureUtils;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.rules.Matches;
+import net.minecraft.client.resources.rules.NbtTagValue;
+import net.minecraft.client.resources.rules.RangeListInt;
+import net.minecraft.client.resources.rules.VillagerProfession;
+import net.minecraft.client.resources.util.StrUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.entity.passive.EntityVillager;
@@ -33,11 +35,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.IWorldNameable;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.ConnectedParser;
-import net.optifine.config.NbtTagValue;
-import net.optifine.config.RangeListInt;
-import net.optifine.util.StrUtils;
-import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomGuiProperties {
    private String fileName = null;

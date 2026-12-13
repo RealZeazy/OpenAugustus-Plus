@@ -10,10 +10,10 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ReportedException;
 import net.minecraft.world.gen.layer.IntCache;
-import net.optifine.shaders.Shaders;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.logging.log4j.LogManager;
@@ -59,7 +59,7 @@ public class CrashReport {
          details.addCrashSection("Anisotropic Filtering", VideoSettings.current().ofAfLevel);
          details.addCrashSection("Antialiasing", RenderDevice.getAntialiasingLevel());
          details.addCrashSection("Multitexture", VideoSettings.isMultiTexture());
-         details.addCrashSection("Shaders", String.valueOf(Shaders.getShaderPackName()));
+         details.addCrashSection("Shaders", String.valueOf(ShaderPipeline.getShaderPackName()));
       }
       details.addCrashSection("OpenGlVersion", String.valueOf(RenderDevice.openGlVersion));
       details.addCrashSection("OpenGlRenderer", String.valueOf(RenderDevice.openGlRenderer));

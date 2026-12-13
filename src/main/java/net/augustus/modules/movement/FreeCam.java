@@ -1,40 +1,36 @@
 package net.augustus.modules.movement;
 
 import java.awt.Color;
-import net.augustus.modules.Categorys;
-import net.augustus.modules.Module;
-import net.augustus.events.listeners.ClickListener;
-import net.augustus.events.listeners.RenderListener;
-import net.augustus.utils.LicenseTimestampStore;
-import net.augustus.events.listeners.ShouldRenderEntityListener;
-import net.augustus.utils.rotation.RotationUtil;
+import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.events.EventClick;
-import net.augustus.settings.Setting;
-import net.augustus.settings.ColorSetting;
-import net.augustus.utils.MoveUtil;
-import net.augustus.events.listeners.RenderEntitiesListener;
-import net.augustus.events.EventRenderEntities;
-import net.augustus.utils.rotation.RotationController;
-import net.augustus.events.listeners.MoveInputListener;
 import net.augustus.events.EventMoveInput;
-import net.augustus.render.RenderUtil;
-import net.augustus.Augustus;
+import net.augustus.events.EventRenderEntities;
 import net.augustus.events.EventShouldRenderEntity;
+import net.augustus.events.listeners.ClickListener;
+import net.augustus.events.listeners.MoveInputListener;
+import net.augustus.events.listeners.RenderEntitiesListener;
+import net.augustus.events.listeners.RenderListener;
+import net.augustus.events.listeners.ShouldRenderEntityListener;
 import net.augustus.events.listeners.TickListener;
-import net.augustus.utils.rotation.YawPitchHelper;
-import net.augustus.settings.SettingVisibilityCondition;
-import net.augustus.utils.rotation.Rotation;
+import net.augustus.modules.Categorys;
+import net.augustus.modules.Module;
+import net.augustus.render.RenderUtil;
 import net.augustus.settings.BooleanValue;
+import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
+import net.augustus.utils.LicenseTimestampStore;
+import net.augustus.utils.MoveUtil;
+import net.augustus.utils.rotation.Rotation;
+import net.augustus.utils.rotation.RotationUtil;
+import net.augustus.utils.rotation.YawPitchHelper;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class FreeCam extends Module implements ClickListener, MoveInputListener, RenderListener, RenderEntitiesListener, ShouldRenderEntityListener, TickListener {
@@ -257,7 +253,7 @@ public class FreeCam extends Module implements ClickListener, MoveInputListener,
             thePlayer.lastTickPosZ = this.realLastTickPosZ;
             mc.renderGlobal.countEntitiesRendered++;
             if (event.isShadersEnabled()) {
-               Shaders.nextEntity(thePlayer);
+               ShaderPipeline.nextEntity(thePlayer);
             }
 
             mc.renderGlobal.renderManager.renderEntitySimple(thePlayer, event.getPartialTicks());

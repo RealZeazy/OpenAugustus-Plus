@@ -1,7 +1,8 @@
 package net.minecraft.client.renderer.shader;
 
-import net.optifine.shaders.config.ShaderMacros;
+import net.minecraft.client.renderer.shader.config.ShaderMacros;
 import org.junit.Test;
+
 import static org.junit.Assert.*;
 
 public class ShaderContextTest {

@@ -9,6 +9,7 @@ import java.util.concurrent.FutureTask;
 import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ThreadLanServerPing;
+import net.minecraft.client.renderer.ClearWater;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.command.ServerCommandManager;
 import net.minecraft.crash.CrashReport;
@@ -32,7 +33,6 @@ import net.minecraft.world.WorldType;
 import net.minecraft.world.demo.DemoWorldServer;
 import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.WorldInfo;
-import net.optifine.ClearWater;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 

@@ -1,7 +1,5 @@
 package net.minecraft.client.renderer.entity.model;
 
-import net.minecraft.client.renderer.RenderLog;
-import net.minecraft.client.Minecraft;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -13,16 +11,18 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.util.ResourceLocation;
-import net.optifine.config.ConnectedParser;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.entity.cosmetic.PlayerItemParser;
 import net.minecraft.client.renderer.entity.model.anim.ModelUpdater;
 import net.minecraft.client.renderer.entity.model.anim.ModelVariableUpdater;
-import net.optifine.player.PlayerItemParser;
-import net.optifine.util.Json;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.util.Json;
+import net.minecraft.util.ResourceLocation;
 
 public class CustomEntityModelParser {
    public static final String ENTITY = null;

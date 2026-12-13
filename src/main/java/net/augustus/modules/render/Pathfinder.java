@@ -2,46 +2,44 @@ package net.augustus.modules.render;
 
 import java.awt.Color;
 import java.util.List;
+import net.augustus.Augustus;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventKey;
+import net.augustus.events.listeners.KeyListener;
+import net.augustus.events.listeners.RenderListener;
+import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.modules.misc.MurdererFinder;
-import net.augustus.events.listeners.RenderListener;
-import net.augustus.modules.render.pathfinder.ScoredTargetEntity;
-import net.augustus.events.EventKey;
-import net.augustus.ClientManagers;
-import net.augustus.settings.KeybindSetting;
-import net.augustus.utils.pathfinding.PathNode;
-import net.augustus.settings.ColorSetting;
-import net.augustus.modules.render.pathfinder.TopKSelector;
-import net.augustus.events.listeners.KeyListener;
-import net.augustus.utils.pathfinding.TimedAStarPathFinder;
-import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.modules.combat.helper.MurderWeaponSlotUtil;
-import net.augustus.utils.combat.TargetFilterPresets;
-import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.modules.render.pathfinder.EntityPathJob;
+import net.augustus.modules.render.pathfinder.ScoredTargetEntity;
+import net.augustus.modules.render.pathfinder.TopKSelector;
 import net.augustus.render.RenderUtil;
-import net.augustus.Augustus;
-import net.augustus.events.listeners.TickListener;
-import net.augustus.utils.pathfinding.PathBlockPos;
-import net.augustus.settings.TargetSelectionSettings;
-import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
-import net.augustus.settings.SettingGroup;
+import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.KeybindSetting;
+import net.augustus.settings.SettingGroup;
+import net.augustus.settings.SettingVisibilityCondition;
+import net.augustus.settings.TargetSelectionSettings;
+import net.augustus.utils.combat.TargetFilterPresets;
+import net.augustus.utils.math.MathStatisticsUtil;
+import net.augustus.utils.pathfinding.PathBlockPos;
+import net.augustus.utils.pathfinding.PathNode;
+import net.augustus.utils.pathfinding.TimedAStarPathFinder;
+import net.augustus.utils.rotation.RayTraceUtil;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Items;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.util.Vec3i;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class Pathfinder extends Module implements RenderListener, TickListener, KeyListener {
@@ -371,8 +369,8 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       GlStateManager.disableDepth();
       GlStateManager.disableTexture2D();
       GlStateManager.disableAlpha();
-      if (Shaders.shaderPackLoaded) {
-         Shaders.disableTexture2D();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.disableTexture2D();
       }
 
       GlStateManager.disableCull();
@@ -473,8 +471,8 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       GlStateManager.depthMask(true);
       GlStateManager.enableCull();
       GlStateManager.enableTexture2D();
-      if (Shaders.shaderPackLoaded) {
-         Shaders.enableTexture2D();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.enableTexture2D();
       }
 
       GlStateManager.enableDepth();

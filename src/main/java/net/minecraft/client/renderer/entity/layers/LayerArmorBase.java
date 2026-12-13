@@ -12,14 +12,14 @@ import net.augustus.settings.options.CustomGlintRemoveItemOption;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraft.client.renderer.shader.ShaderPasses;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.resources.model.CustomItems;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.ShadersRender;
 
 public abstract class LayerArmorBase implements LayerRenderer {
    public static final ResourceLocation ENCHANTED_ITEM_GLINT_RES = new ResourceLocation("textures/misc/enchanted_item_glint.png");
@@ -163,12 +163,12 @@ public abstract class LayerArmorBase implements LayerRenderer {
    }
 
    private void renderGlint(EntityLivingBase entity, ModelBase modelBase, ItemStack stack, float f, float f2, float f3, float f4, float f5, float f6, float f7) {
-      if ((!VideoSettings.current().ofCustomItems || CustomItems.isUseGlint()) && (!Shaders.shaderPackLoaded || !Shaders.isShadowPass)) {
+      if ((!VideoSettings.current().ofCustomItems || CustomItems.isUseGlint()) && (!ShaderPipeline.shaderPackLoaded || !ShaderPipeline.isShadowPass)) {
          EventItemGlint event = ItemGlintListener.onItemGlint(stack, -8372020, 1.0);
          float f8 = (float)((double)entity.ticksExisted * event.getSpeed()) + f3;
          this.renderer.bindTexture(ENCHANTED_ITEM_GLINT_RES);
-         if (Shaders.shaderPackLoaded) {
-            ShadersRender.renderEnchantedGlintBegin();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPasses.renderEnchantedGlintBegin();
          }
 
          GlStateManager.enableBlend();
@@ -200,8 +200,8 @@ public abstract class LayerArmorBase implements LayerRenderer {
          GlStateManager.depthMask(true);
          GlStateManager.depthFunc(515);
          GlStateManager.disableBlend();
-         if (Shaders.shaderPackLoaded) {
-            ShadersRender.renderEnchantedGlintEnd();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPasses.renderEnchantedGlintEnd();
          }
       }
    }

@@ -4,15 +4,15 @@ import com.google.common.collect.Lists;
 import java.nio.Buffer;
 import java.nio.FloatBuffer;
 import java.util.List;
+import net.augustus.Augustus;
 import net.augustus.ClientManagers;
+import net.augustus.events.EventEntityColor;
+import net.augustus.events.listeners.EntityColorListener;
+import net.augustus.events.listeners.RenderEntityListener;
 import net.augustus.render.RenderUtil;
+import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.NameTagBackground;
-import net.augustus.events.listeners.RenderEntityListener;
-import net.augustus.Augustus;
-import net.augustus.events.EventEntityColor;
-import net.augustus.utils.player.SilentSlotManager;
-import net.augustus.events.listeners.EntityColorListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -24,11 +24,11 @@ import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.texture.EmissiveTextures;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -39,9 +39,6 @@ import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
-import net.minecraft.client.renderer.texture.EmissiveTextures;
-import net.minecraft.client.renderer.entity.model.CustomEntityModels;
-import net.optifine.shaders.Shaders;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -131,8 +128,8 @@ public abstract class RendererLivingEntity extends Render {
    }
 
    public boolean setBrightness(EntityLivingBase entity, float f, boolean flag) {
-      if (Shaders.shaderPackLoaded) {
-         Shaders.setEntityColor(0.0F, 0.0F, 0.0F, 0.0F);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.setEntityColor(0.0F, 0.0F, 0.0F, 0.0F);
       }
 
       float f2 = 0.3F;
@@ -181,16 +178,16 @@ public abstract class RendererLivingEntity extends Render {
             this.brightnessBuffer.put(f8);
             this.brightnessBuffer.put(f9);
             this.brightnessBuffer.put(1.0F - f6);
-            if (Shaders.shaderPackLoaded) {
-               Shaders.setEntityColor(f7, f8, f9, 1.0F - f6);
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderPipeline.setEntityColor(f7, f8, f9, 1.0F - f6);
             }
          } else {
             this.brightnessBuffer.put(event.getRed());
             this.brightnessBuffer.put(event.getGreen());
             this.brightnessBuffer.put(event.getBlue());
             this.brightnessBuffer.put(event.getAlpha());
-            if (Shaders.shaderPackLoaded) {
-               Shaders.setEntityColor(event.getRed(), event.getGreen(), event.getBlue(), event.getAlpha());
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderPipeline.setEntityColor(event.getRed(), event.getGreen(), event.getBlue(), event.getAlpha());
             }
          }
 
@@ -505,8 +502,8 @@ public abstract class RendererLivingEntity extends Render {
             }
 
             if (ClientManagers.moduleManager.chams.isToggled() && ClientManagers.moduleManager.chams.shouldRenderEntityChams(entity) && ClientManagers.moduleManager.chams.coloredEntityChams.getValue()) {
-               if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
-                  Shaders.useProgram(Shaders.ProgramNone);
+               if (ShaderPipeline.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
+                  ShaderPipeline.useProgram(ShaderPipeline.ProgramNone);
                }
 
                if (ClientManagers.moduleManager.chams.renderTextureEntity.getValue() && !ClientManagers.moduleManager.chams.onlyThroughWallsEntities.getValue()) {
@@ -547,8 +544,8 @@ public abstract class RendererLivingEntity extends Render {
                   );
                }
 
-               if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
-                  Shaders.useProgram(Shaders.activeProgram);
+               if (ShaderPipeline.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
+                  ShaderPipeline.useProgram(ShaderPipeline.activeProgram);
                }
             } else {
                this.renderModel(
@@ -799,8 +796,8 @@ public abstract class RendererLivingEntity extends Render {
       GL11.glTexEnvi(8960, OpenGlHelper.GL_OPERAND0_ALPHA, 770);
       GL11.glTexEnvi(8960, OpenGlHelper.GL_SOURCE0_ALPHA, 5890);
       GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-      if (Shaders.shaderPackLoaded) {
-         Shaders.setEntityColor(0.0F, 0.0F, 0.0F, 0.0F);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.setEntityColor(0.0F, 0.0F, 0.0F, 0.0F);
       }
    }
 
@@ -852,8 +849,8 @@ public abstract class RendererLivingEntity extends Render {
          float f = entity.isSneaking() ? NAME_TAG_RANGE_SNEAK : NAME_TAG_RANGE;
          boolean flag = entity instanceof EntityPlayer && ClientManagers.moduleManager.nameTags.isToggled();
          if (distanceSqToEntity < (double)(f * f) || flag) {
-            if (Shaders.shaderPackLoaded && EntityRenderer.shaderNameTagFix) {
-               Shaders.useProgram(Shaders.ProgramNone);
+            if (ShaderPipeline.shaderPackLoaded && EntityRenderer.shaderNameTagFix) {
+               ShaderPipeline.useProgram(ShaderPipeline.ProgramNone);
             }
 
             String displayNameString = entity.getDisplayNameString();
@@ -902,8 +899,8 @@ public abstract class RendererLivingEntity extends Render {
                this.renderOffsetLivingLabel(entity, d, d2 - (entity.isChild() ? (double)(entity.height / 2.0F) : 0.0), d3, displayNameString, distanceSqToEntity, false);
             }
 
-            if (Shaders.shaderPackLoaded && EntityRenderer.shaderNameTagFix) {
-               Shaders.useProgram(Shaders.activeProgram);
+            if (ShaderPipeline.shaderPackLoaded && EntityRenderer.shaderNameTagFix) {
+               ShaderPipeline.useProgram(ShaderPipeline.activeProgram);
             }
          }
       }

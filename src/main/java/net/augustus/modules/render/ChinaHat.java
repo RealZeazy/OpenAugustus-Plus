@@ -1,29 +1,28 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import net.augustus.Augustus;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventMotion;
+import net.augustus.events.EventOrientCamera;
+import net.augustus.events.listeners.MotionListener;
+import net.augustus.events.listeners.OrientCameraListener;
+import net.augustus.events.listeners.RenderListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.events.listeners.RenderListener;
-import net.augustus.events.EventOrientCamera;
-import net.augustus.utils.rotation.RotationUtil;
-import net.augustus.ClientManagers;
-import net.augustus.events.listeners.MotionListener;
-import net.augustus.settings.ColorSetting;
-import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.render.RenderUtil;
-import net.augustus.utils.render.ColorUtil;
-import net.augustus.events.listeners.OrientCameraListener;
-import net.augustus.Augustus;
-import net.augustus.settings.SettingVisibilityCondition;
-import net.augustus.events.EventMotion;
 import net.augustus.settings.BooleanValue;
-import net.augustus.settings.StringValue;
-import net.augustus.settings.SettingGroup;
+import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.SettingGroup;
+import net.augustus.settings.StringValue;
+import net.augustus.utils.math.MathStatisticsUtil;
+import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.rotation.RotationUtil;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class ChinaHat extends Module implements RenderListener, OrientCameraListener, MotionListener {
@@ -134,8 +133,8 @@ public class ChinaHat extends Module implements RenderListener, OrientCameraList
          GL11.glEnable(2848);
          GlStateManager.disableTexture2D();
          GlStateManager.disableAlpha();
-         if (Shaders.shaderPackLoaded) {
-            Shaders.disableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.disableTexture2D();
          }
 
          GlStateManager.disableCull();

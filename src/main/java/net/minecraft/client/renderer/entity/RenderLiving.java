@@ -7,12 +7,12 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.culling.ICamera;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.optifine.shaders.Shaders;
 
 public abstract class RenderLiving extends RendererLivingEntity {
 
@@ -37,7 +37,7 @@ public abstract class RenderLiving extends RendererLivingEntity {
    }
 
    public void renderLeash(EntityLiving entityLiving, double d, double d2, double d3, float f, float f2) {
-      if (!Shaders.shaderPackLoaded || !Shaders.isShadowPass) {
+      if (!ShaderPipeline.shaderPackLoaded || !ShaderPipeline.isShadowPass) {
          Entity leashedToEntity = entityLiving.getLeashedToEntity();
          if (leashedToEntity != null) {
             d2 -= (1.6 - (double)entityLiving.height) * 0.5;
@@ -74,8 +74,8 @@ public abstract class RenderLiving extends RendererLivingEntity {
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
             GlStateManager.disableCull();
-            if (Shaders.shaderPackLoaded) {
-               Shaders.beginLeash();
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderPipeline.beginLeash();
             }
 
             double d20 = 0.025;
@@ -139,8 +139,8 @@ public abstract class RenderLiving extends RendererLivingEntity {
             }
 
             instance.draw();
-            if (Shaders.shaderPackLoaded) {
-               Shaders.endLeash();
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderPipeline.endLeash();
             }
 
             GlStateManager.enableLighting();

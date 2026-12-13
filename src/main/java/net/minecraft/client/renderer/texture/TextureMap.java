@@ -8,8 +8,8 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.zip.CRC32;
 import net.minecraft.client.Minecraft;
@@ -18,6 +18,8 @@ import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.StitcherException;
 import net.minecraft.client.renderer.block.model.BetterGrass;
 import net.minecraft.client.renderer.block.model.ConnectedTextures;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderTextures;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
@@ -26,15 +28,13 @@ import net.minecraft.client.resources.RenderResources;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
 import net.minecraft.client.resources.data.TextureMetadataSection;
 import net.minecraft.client.resources.model.CustomItems;
+import net.minecraft.client.resources.util.CounterInt;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.ShadersTex;
-import net.optifine.util.CounterInt;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -195,7 +195,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          TextureUtil.bindTexture(this.getGlTextureId());
       }
 
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          if (flag) {
             TextureUtil.bindTexture(this.getMultiTexID().norm);
 
@@ -489,7 +489,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          if (pixels == null) {
             pixels = new int[size];
             if (normal) {
-               Arrays.fill(pixels, ShadersTex.defNormTexColor);
+               Arrays.fill(pixels, ShaderTextures.defNormTexColor);
             }
             cache.put(size, pixels);
          }
@@ -657,8 +657,8 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       }
 
       LOGGER.info("Created: {}x{} {}-atlas", new Object[]{stitcher.getCurrentWidth(), stitcher.getCurrentHeight(), this.basePath});
-      if (Shaders.shaderPackLoaded) {
-         ShadersTex.allocateTextureMap(this.getGlTextureId(), this.mipmapLevels, stitcher.getCurrentWidth(), stitcher.getCurrentHeight(), stitcher, this);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderTextures.allocateTextureMap(this.getGlTextureId(), this.mipmapLevels, stitcher.getCurrentWidth(), stitcher.getCurrentHeight(), stitcher, this);
       } else {
          TextureUtil.allocateTextureImpl(this.getGlTextureId(), this.mipmapLevels, stitcher.getCurrentWidth(), stitcher.getCurrentHeight());
       }
@@ -670,10 +670,10 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
          this.mapUploadedSprites.put(iconName, textureAtlasSprite3);
 
          try {
-            if (Shaders.shaderPackLoaded) {
-               textureAtlasSprite3.spriteNormal = Shaders.configNormalMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_n") : null;
-               textureAtlasSprite3.spriteSpecular = Shaders.configSpecularMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_s") : null;
-               ShadersTex.uploadTexSubForLoadAtlas(
+            if (ShaderPipeline.shaderPackLoaded) {
+               textureAtlasSprite3.spriteNormal = ShaderPipeline.configNormalMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_n") : null;
+               textureAtlasSprite3.spriteSpecular = ShaderPipeline.configSpecularMap ? this.loadShaderSprite(resourceManager, textureAtlasSprite3, "_s") : null;
+               ShaderTextures.uploadTexSubForLoadAtlas(
                   this,
                   textureAtlasSprite3.getIconName(),
                   textureAtlasSprite3.getInitialFrameData(),

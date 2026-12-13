@@ -26,20 +26,20 @@ import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.color.CustomSky;
 import net.minecraft.client.renderer.entity.layers.LayerMooshroomMushroom;
 import net.minecraft.client.renderer.entity.model.CustomEntityModels;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.resources.CustomGuis;
 import net.minecraft.client.resources.CustomLoadingScreens;
 import net.minecraft.client.resources.CustomPanorama;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
+import net.minecraft.client.resources.VideoLanguage;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.Lang;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL;
 
 public class TextureUtils {
    public static final String texGrassTop = null;
@@ -158,8 +158,8 @@ public class TextureUtils {
          CustomSky.update();
          RandomEntities.update();
          CustomEntityModels.update();
-         Shaders.resourcesReloaded();
-         Lang.resourcesReloaded();
+         ShaderPipeline.resourcesReloaded();
+         VideoLanguage.resourcesReloaded();
          VideoSettings.updateTexturePackClouds();
          SmartLeaves.updateLeavesModels();
          CustomPanorama.update();

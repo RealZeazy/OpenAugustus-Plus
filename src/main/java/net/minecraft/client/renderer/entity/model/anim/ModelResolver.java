@@ -1,12 +1,12 @@
 package net.minecraft.client.renderer.entity.model.anim;
 
-import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.client.renderer.entity.model.CustomModelRenderer;
 import net.minecraft.client.renderer.entity.model.ModelAdapter;
-import net.optifine.expr.IExpression;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.expression.IExpression;
+import net.minecraft.tileentity.TileEntity;
 
 public class ModelResolver implements IModelResolver {
    private ModelAdapter modelAdapter;

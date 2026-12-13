@@ -10,6 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.ImageBufferDownload;
 import net.minecraft.client.renderer.ThreadDownloadImageData;
+import net.minecraft.client.renderer.entity.cosmetic.CapeUtils;
+import net.minecraft.client.renderer.entity.cosmetic.PlayerConfigurations;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.DefaultPlayerSkin;
@@ -22,8 +24,6 @@ import net.minecraft.util.StringUtils;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
-import net.optifine.player.CapeUtils;
-import net.optifine.player.PlayerConfigurations;
 
 public abstract class AbstractClientPlayer extends EntityPlayer {
    private final Map cosmetics = new HashMap();

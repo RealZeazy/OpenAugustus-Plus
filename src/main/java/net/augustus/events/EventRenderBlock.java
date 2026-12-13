@@ -1,13 +1,13 @@
 package net.augustus.events;
 
-import net.augustus.events.listeners.RenderBlockListener;
 import de.florianmichael.dietrichevents2.AbstractEvent;
+import net.augustus.events.listeners.RenderBlockListener;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.block.MutableBlockPosition;
 import net.minecraft.util.BlockPos;
-import net.optifine.BlockPosM;
 
 public class EventRenderBlock extends AbstractEvent {
-   private BlockPosM mutablePos;
+   private MutableBlockPosition mutablePos;
    private IBlockState blockState;
    public static final int ID = 30;
    private BlockPos cachedBlockPos;
@@ -21,7 +21,7 @@ public class EventRenderBlock extends AbstractEvent {
       this.call2((RenderBlockListener)obj);
    }
 
-   public static BlockPosM setMutablePos(EventRenderBlock event, BlockPosM blockPosM) {
+   public static MutableBlockPosition setMutablePos(EventRenderBlock event, MutableBlockPosition blockPosM) {
       return event.mutablePos = blockPosM;
    }
 
@@ -41,7 +41,7 @@ public class EventRenderBlock extends AbstractEvent {
       return this.mutablePos;
    }
 
-   public EventRenderBlock(BlockPosM blockPosM, IBlockState state) {
+   public EventRenderBlock(MutableBlockPosition blockPosM, IBlockState state) {
       this.mutablePos = blockPosM;
       this.cachedBlockPos = null;
       this.blockState = state;

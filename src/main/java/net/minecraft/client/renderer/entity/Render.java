@@ -1,17 +1,15 @@
 package net.minecraft.client.renderer.entity;
 
-import net.minecraft.client.settings.VideoSettings;
 import java.awt.Color;
-import net.augustus.utils.render.ShaderRenderPass;
-import net.augustus.utils.render.NameTagBackground;
-import net.augustus.font.IFontRenderer;
-import net.augustus.events.listeners.ShouldRenderEntityListener;
 import net.augustus.ClientManagers;
-import net.minecraft.client.renderer.entity.model.IEntityRenderer;
-import net.augustus.render.RenderUtil;
+import net.augustus.events.listeners.ShouldRenderEntityListener;
 import net.augustus.font.FormattedUnicodeFontRenderer;
-import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.font.IFontRenderer;
+import net.augustus.render.RenderUtil;
 import net.augustus.utils.interfaces.MC;
+import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.NameTagBackground;
+import net.augustus.utils.render.ShaderRenderPass;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -22,10 +20,13 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.culling.ICamera;
+import net.minecraft.client.renderer.entity.model.IEntityRenderer;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -39,7 +40,6 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public abstract class Render implements IEntityRenderer {
@@ -248,7 +248,7 @@ public abstract class Render implements IEntityRenderer {
       GlStateManager.enableBlend();
       GlStateManager.blendFunc(770, 771);
       GlStateManager.disableTexture2D();
-      boolean flag2 = ClientManagers.moduleManager.nameTags.blur.getValue() && ClientManagers.moduleManager.blur.isToggled() && !Shaders.shaderPackLoaded && BlurShadowManager.isShadersCompatible();
+      boolean flag2 = ClientManagers.moduleManager.nameTags.blur.getValue() && ClientManagers.moduleManager.blur.isToggled() && !ShaderPipeline.shaderPackLoaded && BlurShadowManager.isShadersCompatible();
       BlurShadowManager.enableOneShotPass(flag2, ClientManagers.moduleManager.nameTags.shadow.getValue() && ClientManagers.moduleManager.shadow.isToggled());
       FormattedUnicodeFontRenderer customFontRenderer = ClientManagers.moduleManager.nameTags.customFontRenderer;
       if (customFontRenderer != null) {
@@ -484,14 +484,14 @@ public abstract class Render implements IEntityRenderer {
          }
 
          int n2 = fontRenderer.getStringWidth(str) / 2;
-         if (Shaders.shaderPackLoaded) {
-            Shaders.disableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.disableTexture2D();
          }
 
          GlStateManager.disableTexture2D();
          NameTagBackground.draw(n2, b);
-         if (Shaders.shaderPackLoaded) {
-            Shaders.enableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.enableTexture2D();
          }
 
          GlStateManager.enableTexture2D();
@@ -608,7 +608,7 @@ public abstract class Render implements IEntityRenderer {
    }
 
    private void renderShadow(Entity entity, double d, double d2, double d3, float f, float f2) {
-      if (!Shaders.shaderPackLoaded || !Shaders.shouldSkipDefaultShadow) {
+      if (!ShaderPipeline.shaderPackLoaded || !ShaderPipeline.shouldSkipDefaultShadow) {
          GlStateManager.enableBlend();
          GlStateManager.blendFunc(770, 771);
          this.renderManager.renderEngine.bindTexture(shadowTextures);

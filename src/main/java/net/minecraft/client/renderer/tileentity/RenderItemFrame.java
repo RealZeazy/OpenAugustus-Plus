@@ -1,8 +1,5 @@
 package net.minecraft.client.renderer.tileentity;
 
-import net.minecraft.client.settings.VideoSettings;
-import net.minecraft.client.resources.PackValues;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.FontRenderer;
@@ -11,16 +8,20 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureCompass;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
@@ -33,7 +34,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.storage.MapData;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class RenderItemFrame extends Render {
@@ -50,7 +50,7 @@ public class RenderItemFrame extends Render {
    }
 
    private boolean isRenderItem(EntityItemFrame entityItemFrame) {
-      if (Shaders.isShadowPass) {
+      if (ShaderPipeline.isShadowPass) {
          return false;
       } else {
          if (!VideoSettings.zoomMode) {

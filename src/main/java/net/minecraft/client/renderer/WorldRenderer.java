@@ -1,10 +1,6 @@
 package net.minecraft.client.renderer;
 
-import net.optifine.shaders.Shaders;
-import net.minecraft.client.settings.VideoSettings;
-import net.minecraft.client.Minecraft;
 import com.google.common.primitives.Floats;
-import java.util.Comparator;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -13,18 +9,21 @@ import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import java.util.Arrays;
 import java.util.BitSet;
-import net.minecraft.client.renderer.texture.SmartAnimations;
+import java.util.Comparator;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.BlockRenderContext;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexWriter;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureUtils;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
-import net.optifine.render.RenderEnv;
-import net.optifine.shaders.SVertexBuilder;
-import net.minecraft.client.renderer.texture.TextureUtils;
-import org.apache.logging.log4j.LogManager;
 import org.lwjgl.opengl.GL11;
 
 public class WorldRenderer {
@@ -47,8 +46,8 @@ public class WorldRenderer {
    private TextureAtlasSprite[] quadSprites = null;
    private TextureAtlasSprite[] quadSpritesPrev = null;
    private TextureAtlasSprite quadSprite = null;
-   public SVertexBuilder sVertexBuilder;
-   public RenderEnv renderEnv = null;
+   public ShaderVertexWriter sVertexBuilder;
+   public BlockRenderContext renderEnv = null;
    public BitSet animatedSprites = null;
    public BitSet animatedSpritesCached = new BitSet();
    private boolean modeTriangles = false;
@@ -92,8 +91,8 @@ public class WorldRenderer {
    }
 
    public void addVertexData(int[] ints) {
-      if (Shaders.shaderPackLoaded) {
-         SVertexBuilder.beginAddVertexData(this, ints);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderVertexWriter.beginAddVertexData(this, ints);
       }
 
       this.growBuffer(ints.length);
@@ -101,8 +100,8 @@ public class WorldRenderer {
       this.rawIntBuffer.put(ints);
       this.vertexCount += ints.length / this.vertexFormat.getIntegerSize();
       this.growBuffer(this.vertexFormat.getIntegerSize());
-      if (Shaders.shaderPackLoaded) {
-         SVertexBuilder.endAddVertexData(this);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderVertexWriter.endAddVertexData(this);
       }
    }
 
@@ -292,9 +291,9 @@ public class WorldRenderer {
       ((Buffer)this.rawIntBuffer).position(this.getBufferSize());
    }
 
-   public RenderEnv getRenderEnv(IBlockState state, BlockPos pos) {
+   public BlockRenderContext getRenderEnv(IBlockState state, BlockPos pos) {
       if (this.renderEnv == null) {
-         this.renderEnv = new RenderEnv(state, pos);
+         this.renderEnv = new BlockRenderContext(state, pos);
          return this.renderEnv;
       } else {
          this.renderEnv.reset(state, pos);
@@ -432,7 +431,7 @@ public class WorldRenderer {
       this.rawIntBuffer = this.byteBuffer.asIntBuffer();
       this.rawShortBuffer = this.byteBuffer.asShortBuffer();
       this.rawFloatBuffer = this.byteBuffer.asFloatBuffer();
-      SVertexBuilder.initVertexBuilder(this);
+      ShaderVertexWriter.initVertexBuilder(this);
    }
 
    public void setBlockLayer(EnumWorldBlockLayer enumWorldBlockLayer) {
@@ -529,8 +528,8 @@ public class WorldRenderer {
          ((Buffer)this.byteBuffer).clear();
          ((Buffer)this.rawIntBuffer).clear();
          this.growBuffer(this.vertexFormat.getIntegerSize());
-         if (Shaders.shaderPackLoaded) {
-            SVertexBuilder.updateVertexFormatIndex(this);
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderVertexWriter.updateVertexFormatIndex(this);
          }
 
          if (VideoSettings.isMultiTexture()) {
@@ -695,8 +694,8 @@ public class WorldRenderer {
    }
 
    public WorldRenderer pos(double d, double d2, double d3) {
-      if (Shaders.shaderPackLoaded) {
-         SVertexBuilder.endSetVertexFormat(this);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderVertexWriter.endSetVertexFormat(this);
       }
 
       int n = this.vertexCount * this.vertexFormat.getNextOffset() + this.vertexFormat.getOffset(this.vertexFormatIndex);
@@ -806,8 +805,8 @@ public class WorldRenderer {
       this.growBuffer(this.vertexFormat.getIntegerSize());
       this.vertexFormatIndex = 0;
       this.vertexFormatElement = this.vertexFormat.getElement(this.vertexFormatIndex);
-      if (Shaders.shaderPackLoaded) {
-         SVertexBuilder.endAddVertex(this);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderVertexWriter.endAddVertex(this);
       }
    }
 

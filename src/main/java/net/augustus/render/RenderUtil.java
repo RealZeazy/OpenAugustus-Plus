@@ -1,20 +1,21 @@
 package net.augustus.render;
 
-import net.augustus.ClientManagers;
-import net.augustus.settings.ColorSetting;
-import net.augustus.utils.render.ColorUtil;
-import net.augustus.utils.render.GlStateSaver;
-import net.augustus.utils.shader.RoundRectShader;
 import java.awt.Color;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import net.augustus.ClientManagers;
+import net.augustus.settings.ColorSetting;
 import net.augustus.utils.interfaces.MC;
+import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.render.GlStateSaver;
+import net.augustus.utils.shader.RoundRectShader;
 import net.minecraft.block.Block;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -25,7 +26,6 @@ import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -545,8 +545,8 @@ public class RenderUtil implements MC {
       GL11.glEnable(2848);
       GlStateManager.disableDepth();
       GlStateManager.disableTexture2D();
-      if (Shaders.shaderPackLoaded) {
-         Shaders.disableTexture2D();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.disableTexture2D();
       }
 
       GlStateManager.disableCull();
@@ -885,8 +885,8 @@ public class RenderUtil implements MC {
       GlStateManager.depthMask(true);
       GlStateManager.enableCull();
       GlStateManager.enableTexture2D();
-      if (Shaders.shaderPackLoaded) {
-         Shaders.enableTexture2D();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.enableTexture2D();
       }
 
       GlStateManager.enableDepth();

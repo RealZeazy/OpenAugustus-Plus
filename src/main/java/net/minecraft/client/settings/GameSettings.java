@@ -23,26 +23,25 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.ClearWater;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.renderer.block.model.NaturalTextures;
 import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.color.CustomSky;
 import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.RandomEntities;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.CustomGuis;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.VideoLanguage;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EnumPlayerModelParts;
 import net.minecraft.network.play.client.C15PacketClientSettings;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.EnumDifficulty;
-import net.optifine.ClearWater;
-import net.optifine.Lang;
-import net.optifine.shaders.Shaders;
-import net.optifine.util.KeyUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.logging.log4j.LogManager;
@@ -322,8 +321,8 @@ public class GameSettings {
       }
 
       if (options == GameSettings.Options.ANAGLYPH) {
-         if (!this.anaglyph && Shaders.shaderPackLoaded) {
-            ClientRuntime.showGuiMessage(Lang.get("of.message.an.shaders1"), Lang.get("of.message.an.shaders2"));
+         if (!this.anaglyph && ShaderPipeline.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.an.shaders1"), VideoLanguage.get("of.message.an.shaders2"));
             return;
          }
 
@@ -925,10 +924,10 @@ public class GameSettings {
       this.ofDrippingWaterLava = true;
       this.ofAnimatedTerrain = true;
       this.ofAnimatedTextures = true;
-      Shaders.setShaderPack("OFF");
-      Shaders.configAntialiasingLevel = 0;
-      Shaders.uninit();
-      Shaders.storeConfig();
+      ShaderPipeline.setShaderPack("OFF");
+      ShaderPipeline.configAntialiasingLevel = 0;
+      ShaderPipeline.uninit();
+      ShaderPipeline.storeConfig();
       this.updateWaterOpacity();
       this.mc.refreshResources();
       this.saveOptions();
@@ -1016,7 +1015,7 @@ public class GameSettings {
             float optionFloatValue = this.getOptionFloatValue(options);
             float f = options.normalizeValue(optionFloatValue);
             return options == GameSettings.Options.MIPMAP_LEVELS && (double)optionFloatValue >= 4.0
-               ? str + Lang.get("of.general.max")
+               ? str + VideoLanguage.get("of.general.max")
                : (
                   options == GameSettings.Options.SENSITIVITY
                      ? (
@@ -1146,17 +1145,17 @@ public class GameSettings {
          }
 
          if (optionFloatValue >= 32) {
-            str2 = Lang.get("of.options.renderDistance.extreme");
+            str2 = VideoLanguage.get("of.options.renderDistance.extreme");
             b = 32;
          }
 
          if (optionFloatValue >= 48) {
-            str2 = Lang.get("of.options.renderDistance.insane");
+            str2 = VideoLanguage.get("of.options.renderDistance.insane");
             b = 48;
          }
 
          if (optionFloatValue >= 64) {
-            str2 = Lang.get("of.options.renderDistance.ludicrous");
+            str2 = VideoLanguage.get("of.options.renderDistance.ludicrous");
             b = 64;
          }
 
@@ -1170,260 +1169,260 @@ public class GameSettings {
       } else if (options == GameSettings.Options.FOG_FANCY) {
          switch (this.ofFogType) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             case 3:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
             default:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
          }
       } else if (options == GameSettings.Options.FOG_START) {
          return str + this.ofFogStart;
       } else if (options == GameSettings.Options.MIPMAP_TYPE) {
          switch (this.ofMipmapType) {
             case 0:
-               return str + Lang.get("of.options.mipmap.nearest");
+               return str + VideoLanguage.get("of.options.mipmap.nearest");
             case 1:
-               return str + Lang.get("of.options.mipmap.linear");
+               return str + VideoLanguage.get("of.options.mipmap.linear");
             case 2:
-               return str + Lang.get("of.options.mipmap.bilinear");
+               return str + VideoLanguage.get("of.options.mipmap.bilinear");
             case 3:
-               return str + Lang.get("of.options.mipmap.trilinear");
+               return str + VideoLanguage.get("of.options.mipmap.trilinear");
             default:
                return str + "of.options.mipmap.nearest";
          }
       } else if (options == GameSettings.Options.SMOOTH_FPS) {
-         return this.ofSmoothFps ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofSmoothFps ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SMOOTH_WORLD) {
-         return this.ofSmoothWorld ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofSmoothWorld ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.CLOUDS) {
          switch (this.ofClouds) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             case 3:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
             default:
-               return str + Lang.getDefault();
+               return str + VideoLanguage.getDefault();
          }
       } else if (options == GameSettings.Options.TREES) {
          switch (this.ofTrees) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             case 3:
             default:
-               return str + Lang.getDefault();
+               return str + VideoLanguage.getDefault();
             case 4:
-               return str + Lang.get("of.general.smart");
+               return str + VideoLanguage.get("of.general.smart");
          }
       } else if (options == GameSettings.Options.DROPPED_ITEMS) {
          switch (this.ofDroppedItems) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             default:
-               return str + Lang.getDefault();
+               return str + VideoLanguage.getDefault();
          }
       } else if (options == GameSettings.Options.RAIN) {
          switch (this.ofRain) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             case 3:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
             default:
-               return str + Lang.getDefault();
+               return str + VideoLanguage.getDefault();
          }
       } else if (options == GameSettings.Options.ANIMATED_WATER) {
          switch (this.ofAnimatedWater) {
             case 1:
-               return str + Lang.get("of.options.animation.dynamic");
+               return str + VideoLanguage.get("of.options.animation.dynamic");
             case 2:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
             default:
-               return str + Lang.getOn();
+               return str + VideoLanguage.getOn();
          }
       } else if (options == GameSettings.Options.ANIMATED_LAVA) {
          switch (this.ofAnimatedLava) {
             case 1:
-               return str + Lang.get("of.options.animation.dynamic");
+               return str + VideoLanguage.get("of.options.animation.dynamic");
             case 2:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
             default:
-               return str + Lang.getOn();
+               return str + VideoLanguage.getOn();
          }
       } else if (options == GameSettings.Options.ANIMATED_FIRE) {
-         return this.ofAnimatedFire ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedFire ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ANIMATED_PORTAL) {
-         return this.ofAnimatedPortal ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedPortal ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ANIMATED_REDSTONE) {
-         return this.ofAnimatedRedstone ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedRedstone ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ANIMATED_EXPLOSION) {
-         return this.ofAnimatedExplosion ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedExplosion ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ANIMATED_FLAME) {
-         return this.ofAnimatedFlame ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedFlame ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ANIMATED_SMOKE) {
-         return this.ofAnimatedSmoke ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedSmoke ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.VOID_PARTICLES) {
-         return this.ofVoidParticles ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofVoidParticles ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.WATER_PARTICLES) {
-         return this.ofWaterParticles ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofWaterParticles ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.PORTAL_PARTICLES) {
-         return this.ofPortalParticles ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofPortalParticles ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.POTION_PARTICLES) {
-         return this.ofPotionParticles ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofPotionParticles ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.FIREWORK_PARTICLES) {
-         return this.ofFireworkParticles ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofFireworkParticles ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.DRIPPING_WATER_LAVA) {
-         return this.ofDrippingWaterLava ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofDrippingWaterLava ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ANIMATED_TERRAIN) {
-         return this.ofAnimatedTerrain ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedTerrain ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ANIMATED_TEXTURES) {
-         return this.ofAnimatedTextures ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAnimatedTextures ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.RAIN_SPLASH) {
-         return this.ofRainSplash ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofRainSplash ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.LAGOMETER) {
-         return this.ofLagometer ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofLagometer ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SHOW_FPS) {
-         return this.ofShowFps ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofShowFps ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.AUTOSAVE_TICKS) {
          short s = 900;
          return this.ofAutoSaveTicks <= s
-            ? str + Lang.get("of.options.save.45s")
+            ? str + VideoLanguage.get("of.options.save.45s")
             : (
                this.ofAutoSaveTicks <= 2 * s
-                  ? str + Lang.get("of.options.save.90s")
+                  ? str + VideoLanguage.get("of.options.save.90s")
                   : (
                      this.ofAutoSaveTicks <= 4 * s
-                        ? str + Lang.get("of.options.save.3min")
+                        ? str + VideoLanguage.get("of.options.save.3min")
                         : (
                            this.ofAutoSaveTicks <= 8 * s
-                              ? str + Lang.get("of.options.save.6min")
-                              : (this.ofAutoSaveTicks <= 16 * s ? str + Lang.get("of.options.save.12min") : str + Lang.get("of.options.save.24min"))
+                              ? str + VideoLanguage.get("of.options.save.6min")
+                              : (this.ofAutoSaveTicks <= 16 * s ? str + VideoLanguage.get("of.options.save.12min") : str + VideoLanguage.get("of.options.save.24min"))
                         )
                   )
             );
       } else if (options == GameSettings.Options.BETTER_GRASS) {
          switch (this.ofBetterGrass) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             default:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
          }
       } else if (options == GameSettings.Options.CONNECTED_TEXTURES) {
          switch (this.ofConnectedTextures) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             default:
-               return str + Lang.getOff();
+               return str + VideoLanguage.getOff();
          }
       } else if (options == GameSettings.Options.WEATHER) {
-         return this.ofWeather ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofWeather ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SKY) {
-         return this.ofSky ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofSky ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.STARS) {
-         return this.ofStars ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofStars ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SUN_MOON) {
-         return this.ofSunMoon ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofSunMoon ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.VIGNETTE) {
          switch (this.ofVignette) {
             case 1:
-               return str + Lang.getFast();
+               return str + VideoLanguage.getFast();
             case 2:
-               return str + Lang.getFancy();
+               return str + VideoLanguage.getFancy();
             default:
-               return str + Lang.getDefault();
+               return str + VideoLanguage.getDefault();
          }
       } else if (options == GameSettings.Options.CHUNK_UPDATES) {
          return str + this.ofChunkUpdates;
       } else if (options == GameSettings.Options.CHUNK_UPDATES_DYNAMIC) {
-         return this.ofChunkUpdatesDynamic ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofChunkUpdatesDynamic ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.TIME) {
          return this.ofTime == 1
-            ? str + Lang.get("of.options.time.dayOnly")
-            : (this.ofTime == 2 ? str + Lang.get("of.options.time.nightOnly") : str + Lang.getDefault());
+            ? str + VideoLanguage.get("of.options.time.dayOnly")
+            : (this.ofTime == 2 ? str + VideoLanguage.get("of.options.time.nightOnly") : str + VideoLanguage.getDefault());
       } else if (options == GameSettings.Options.CLEAR_WATER) {
-         return this.ofClearWater ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofClearWater ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.AA_LEVEL) {
          String str4 = "";
          if (this.ofAaLevel != RenderDevice.getAntialiasingLevel()) {
-            str4 = " (" + Lang.get("of.general.restart") + ")";
+            str4 = " (" + VideoLanguage.get("of.general.restart") + ")";
          }
 
-         return this.ofAaLevel == 0 ? str + Lang.getOff() + str4 : str + this.ofAaLevel + str4;
+         return this.ofAaLevel == 0 ? str + VideoLanguage.getOff() + str4 : str + this.ofAaLevel + str4;
       } else if (options == GameSettings.Options.AF_LEVEL) {
-         return this.ofAfLevel == 1 ? str + Lang.getOff() : str + this.ofAfLevel;
+         return this.ofAfLevel == 1 ? str + VideoLanguage.getOff() : str + this.ofAfLevel;
       } else if (options == GameSettings.Options.PROFILER) {
-         return this.ofProfiler ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofProfiler ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.BETTER_SNOW) {
-         return this.ofBetterSnow ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofBetterSnow ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SWAMP_COLORS) {
-         return this.ofSwampColors ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofSwampColors ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.RANDOM_ENTITIES) {
-         return this.ofRandomEntities ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofRandomEntities ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SMOOTH_BIOMES) {
-         return this.ofSmoothBiomes ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofSmoothBiomes ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.CUSTOM_FONTS) {
-         return this.ofCustomFonts ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofCustomFonts ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.CUSTOM_COLORS) {
-         return this.ofCustomColors ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofCustomColors ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.CUSTOM_SKY) {
-         return this.ofCustomSky ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofCustomSky ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SHOW_CAPES) {
-         return this.ofShowCapes ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofShowCapes ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.CUSTOM_ITEMS) {
-         return this.ofCustomItems ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofCustomItems ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.NATURAL_TEXTURES) {
-         return this.ofNaturalTextures ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofNaturalTextures ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.EMISSIVE_TEXTURES) {
-         return this.ofEmissiveTextures ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofEmissiveTextures ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.FAST_MATH) {
-         return this.ofFastMath ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofFastMath ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.FAST_RENDER) {
-         return this.ofFastRender ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofFastRender ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.TRANSLUCENT_BLOCKS) {
-         return this.ofTranslucentBlocks == 1 ? str + Lang.getFast() : (this.ofTranslucentBlocks == 2 ? str + Lang.getFancy() : str + Lang.getDefault());
+         return this.ofTranslucentBlocks == 1 ? str + VideoLanguage.getFast() : (this.ofTranslucentBlocks == 2 ? str + VideoLanguage.getFancy() : str + VideoLanguage.getDefault());
       } else if (options == GameSettings.Options.LAZY_CHUNK_LOADING) {
-         return this.ofLazyChunkLoading ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofLazyChunkLoading ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.RENDER_REGIONS) {
-         return this.ofRenderRegions ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofRenderRegions ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SMART_ANIMATIONS) {
-         return this.ofSmartAnimations ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofSmartAnimations ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.DYNAMIC_FOV) {
-         return this.ofDynamicFov ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofDynamicFov ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ALTERNATE_BLOCKS) {
-         return this.ofAlternateBlocks ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofAlternateBlocks ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.DYNAMIC_LIGHTS) {
          int n2 = indexOf(this.ofDynamicLights, OF_DYNAMIC_LIGHTS);
          return str + getTranslation(KEYS_DYNAMIC_LIGHTS, n2);
       } else if (options == GameSettings.Options.SCREENSHOT_SIZE) {
-         return this.ofScreenshotSize <= 1 ? str + Lang.getDefault() : str + this.ofScreenshotSize + "x";
+         return this.ofScreenshotSize <= 1 ? str + VideoLanguage.getDefault() : str + this.ofScreenshotSize + "x";
       } else if (options == GameSettings.Options.CUSTOM_ENTITY_MODELS) {
-         return this.ofCustomEntityModels ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofCustomEntityModels ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.CUSTOM_GUIS) {
-         return this.ofCustomGuis ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofCustomGuis ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.SHOW_GL_ERRORS) {
-         return this.ofShowGlErrors ? str + Lang.getOn() : str + Lang.getOff();
+         return this.ofShowGlErrors ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.FULLSCREEN_MODE) {
-         return this.ofFullscreenMode.equals("Default") ? str + Lang.getDefault() : str + this.ofFullscreenMode;
+         return this.ofFullscreenMode.equals("Default") ? str + VideoLanguage.getDefault() : str + this.ofFullscreenMode;
       } else if (options == GameSettings.Options.HELD_ITEM_TOOLTIPS) {
-         return this.heldItemTooltips ? str + Lang.getOn() : str + Lang.getOff();
+         return this.heldItemTooltips ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.ADVANCED_TOOLTIPS) {
-         return this.advancedItemTooltips ? str + Lang.getOn() : str + Lang.getOff();
+         return this.advancedItemTooltips ? str + VideoLanguage.getOn() : str + VideoLanguage.getOff();
       } else if (options == GameSettings.Options.FRAMERATE_LIMIT) {
          float optionFloatValue2 = this.getOptionFloatValue(options);
          return optionFloatValue2 == 0.0F
-            ? str + Lang.get("of.options.framerateLimit.vsync")
+            ? str + VideoLanguage.get("of.options.framerateLimit.vsync")
             : (optionFloatValue2 == GameSettings.Options.getOptionValueMax(options) ? str + I18n.format("options.framerateLimit.max", new Object[0]) : str + (int)optionFloatValue2 + " fps");
       } else {
          return null;
@@ -1550,8 +1549,8 @@ public class GameSettings {
 
       if (options == GameSettings.Options.AA_LEVEL) {
          int n = (int)f;
-         if (n > 0 && Shaders.shaderPackLoaded) {
-            ClientRuntime.showGuiMessage(Lang.get("of.message.aa.shaders1"), Lang.get("of.message.aa.shaders2"));
+         if (n > 0 && ShaderPipeline.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.aa.shaders1"), VideoLanguage.get("of.message.aa.shaders2"));
             return;
          }
 
@@ -1569,8 +1568,8 @@ public class GameSettings {
 
       if (options == GameSettings.Options.AF_LEVEL) {
          int n2 = (int)f;
-         if (n2 > 1 && Shaders.shaderPackLoaded) {
-            ClientRuntime.showGuiMessage(Lang.get("of.message.af.shaders1"), Lang.get("of.message.af.shaders2"));
+         if (n2 > 1 && ShaderPipeline.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.af.shaders1"), VideoLanguage.get("of.message.af.shaders2"));
             return;
          }
 
@@ -2208,8 +2207,8 @@ public class GameSettings {
       }
 
       if (options == GameSettings.Options.FAST_RENDER) {
-         if (!this.ofFastRender && Shaders.shaderPackLoaded) {
-            ClientRuntime.showGuiMessage(Lang.get("of.message.fr.shaders1"), Lang.get("of.message.fr.shaders2"));
+         if (!this.ofFastRender && ShaderPipeline.shaderPackLoaded) {
+            ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.fr.shaders1"), VideoLanguage.get("of.message.fr.shaders2"));
             return;
          }
 

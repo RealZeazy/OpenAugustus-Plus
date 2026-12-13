@@ -4,9 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraft.client.resources.expression.ExpressionType;
+import net.minecraft.client.resources.expression.IExpressionFloat;
 import net.minecraft.entity.EntityLivingBase;
-import net.optifine.expr.ExpressionType;
-import net.optifine.expr.IExpressionFloat;
 
 public enum RenderEntityParameterFloat implements IExpressionFloat {
    LIMB_SWING("limb_swing"),

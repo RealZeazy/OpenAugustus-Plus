@@ -22,22 +22,22 @@ import net.augustus.modules.misc.IRC;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.TextListCache;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlBlendState;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.FontUtils;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.render.GlBlendState;
-import net.optifine.shaders.Shaders;
-import net.optifine.util.FontUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.opengl.GL11;
@@ -949,7 +949,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       // A draw with the same inputs issues the same GL commands: they are recorded once and replayed afterwards.
       TextListCache.Entry cached = null;
       int recordList = 0;
-      if (str != null && !Shaders.shaderPackLoaded) {
+      if (str != null && !ShaderPipeline.shaderPackLoaded) {
          cached = this.listCache.get(str, f, f2, n, this.listFlags(flag, flag4), f3, System.nanoTime());
          if (cached.list != 0) {
             // A list sets the current colour and texture coordinates for every vertex; a vertex-array draw leaves them alone.

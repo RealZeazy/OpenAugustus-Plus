@@ -1,20 +1,20 @@
 package net.minecraft.client.model;
 
-import net.minecraft.client.Minecraft;
 import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.minecraft.client.renderer.entity.model.anim.ModelUpdater;
-import net.optifine.shaders.SVertexFormat;
-import net.optifine.shaders.Shaders;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexFormat;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 public class ModelRenderer {
@@ -325,8 +325,8 @@ public class ModelRenderer {
       try {
          if (!this.cubeList.isEmpty()) {
             WorldRenderer renderer = tessellator.getWorldRenderer();
-            renderer.begin(GL11.GL_QUADS, Shaders.shaderPackLoaded
-                  ? SVertexFormat.defVertexFormatTextured : DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
+            renderer.begin(GL11.GL_QUADS, ShaderPipeline.shaderPackLoaded
+                  ? ShaderVertexFormat.defVertexFormatTextured : DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
             for (int i = 0; i < this.cubeList.size(); ++i) {
                ((ModelBox)this.cubeList.get(i)).render(renderer, f);
             }
@@ -385,9 +385,9 @@ public class ModelRenderer {
    }
 
    private void checkResetDisplayList() {
-      if (this.countResetDisplayList != Shaders.countResetDisplayLists) {
+      if (this.countResetDisplayList != ShaderPipeline.countResetDisplayLists) {
          this.compiled = false;
-         this.countResetDisplayList = Shaders.countResetDisplayLists;
+         this.countResetDisplayList = ShaderPipeline.countResetDisplayLists;
       }
    }
 

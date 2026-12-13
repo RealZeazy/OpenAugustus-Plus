@@ -1,27 +1,27 @@
 package net.minecraft.client.renderer.color;
 
-import net.minecraft.client.resources.PackValues;
-import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
-import net.optifine.util.SmoothFloat;
-import net.optifine.config.Matches;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.SmoothFloat;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.texture.Blender;
+import net.minecraft.client.renderer.texture.TextureUtils;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.rules.Matches;
+import net.minecraft.client.resources.rules.RangeListInt;
+import net.minecraft.client.resources.util.NumUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.ConnectedParser;
-import net.optifine.config.RangeListInt;
-import net.optifine.render.Blender;
-import net.optifine.util.NumUtils;
-import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomSkyLayer {
    public String source = null;

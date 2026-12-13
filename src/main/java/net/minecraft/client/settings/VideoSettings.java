@@ -7,11 +7,11 @@ import java.util.Properties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public final class VideoSettings {
@@ -35,7 +35,7 @@ public final class VideoSettings {
    }
 
    public static float getAmbientOcclusionLevel() {
-      return Shaders.shaderPackLoaded && Shaders.aoLevel >= 0.0F ? Shaders.aoLevel : options.ofAoLevel;
+      return ShaderPipeline.shaderPackLoaded && ShaderPipeline.aoLevel >= 0.0F ? ShaderPipeline.aoLevel : options.ofAoLevel;
    }
 
    public static boolean isBetterGrass() {
@@ -51,7 +51,7 @@ public final class VideoSettings {
    }
 
    public static boolean isDynamicHandLight() {
-      return isDynamicLights() && (!Shaders.shaderPackLoaded || Shaders.isDynamicHandLight());
+      return isDynamicLights() && (!ShaderPipeline.shaderPackLoaded || ShaderPipeline.isDynamicHandLight());
    }
 
    public static int getChunkViewDistance() {
@@ -59,7 +59,7 @@ public final class VideoSettings {
    }
 
    public static boolean isSunTexture() {
-      return options.ofSunMoon && (!Shaders.shaderPackLoaded || Shaders.isSun());
+      return options.ofSunMoon && (!ShaderPipeline.shaderPackLoaded || ShaderPipeline.isSun());
    }
 
    public static boolean isAnimatedLava() {
@@ -74,8 +74,8 @@ public final class VideoSettings {
       if (options.ofClouds != 0) {
          return options.ofClouds;
       }
-      if (Shaders.shaderPackLoaded && !Shaders.shaderPackClouds.isDefault()) {
-         return Shaders.shaderPackClouds.isOff() ? 3 : Shaders.shaderPackClouds.isFancy() ? 2 : 1;
+      if (ShaderPipeline.shaderPackLoaded && !ShaderPipeline.shaderPackClouds.isDefault()) {
+         return ShaderPipeline.shaderPackClouds.isOff() ? 3 : ShaderPipeline.shaderPackClouds.isFancy() ? 2 : 1;
       }
       return texturePackClouds != 0 ? texturePackClouds : options.fancyGraphics ? 2 : 1;
    }
@@ -89,7 +89,7 @@ public final class VideoSettings {
    }
 
    public static boolean isMoonTexture() {
-      return options.ofSunMoon && (!Shaders.shaderPackLoaded || Shaders.isMoon());
+      return options.ofSunMoon && (!ShaderPipeline.shaderPackLoaded || ShaderPipeline.isMoon());
    }
 
    public static boolean isBetterGrassFancy() {
@@ -101,7 +101,7 @@ public final class VideoSettings {
    }
 
    public static boolean isVignetteEnabled() {
-      return (!Shaders.shaderPackLoaded || Shaders.isVignette()) && (options.ofVignette == 0 ? options.fancyGraphics : options.ofVignette == 2);
+      return (!ShaderPipeline.shaderPackLoaded || ShaderPipeline.isVignette()) && (options.ofVignette == 0 ? options.fancyGraphics : options.ofVignette == 2);
    }
 
    public static boolean isTimeDayOnly() {
@@ -213,6 +213,6 @@ public final class VideoSettings {
    }
 
    public static boolean isQuadsToTriangles() {
-      return Shaders.shaderPackLoaded && !Shaders.canRenderQuads();
+      return ShaderPipeline.shaderPackLoaded && !ShaderPipeline.canRenderQuads();
    }
 }

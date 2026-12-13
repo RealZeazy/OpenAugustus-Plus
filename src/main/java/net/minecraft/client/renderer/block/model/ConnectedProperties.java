@@ -1,28 +1,28 @@
 package net.minecraft.client.renderer.block.model;
 
-import net.minecraft.client.resources.PackValues;
-import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Properties;
-import net.optifine.config.Matches;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.texture.TextureUtils;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.rules.MatchBlock;
+import net.minecraft.client.resources.rules.Matches;
+import net.minecraft.client.resources.rules.NbtTagValue;
+import net.minecraft.client.resources.rules.RangeInt;
+import net.minecraft.client.resources.rules.RangeListInt;
+import net.minecraft.client.resources.util.MathUtils;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.ConnectedParser;
-import net.optifine.config.MatchBlock;
-import net.optifine.config.NbtTagValue;
-import net.optifine.config.RangeInt;
-import net.optifine.config.RangeListInt;
-import net.optifine.util.MathUtils;
-import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class ConnectedProperties {
    public String name = null;

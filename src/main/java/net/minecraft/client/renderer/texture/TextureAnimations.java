@@ -22,10 +22,10 @@ import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.resources.RenderResources;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
+import net.minecraft.client.resources.util.PropertiesOrdered;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.util.PropertiesOrdered;
 
 public class TextureAnimations {
    private static TextureAnimation[] textureAnimations = null;

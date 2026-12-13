@@ -6,10 +6,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.renderer.FrameTimings;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.settings.VideoSettings;
-import net.optifine.Lagometer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -44,15 +44,15 @@ public class Profiler {
    }
 
    public void startSection(String str) {
-      if (Lagometer.isActive()) {
+      if (FrameTimings.isActive()) {
          int n = str.hashCode();
          if (n == HASH_SCHEDULED_EXECUTABLES && str.equals("scheduledExecutables")) {
-            Lagometer.timerScheduledExecutables.start();
+            FrameTimings.timerScheduledExecutables.start();
          } else if (n == HASH_TICK && str.equals("tick") && RenderDevice.isMinecraftThread()) {
-            Lagometer.timerScheduledExecutables.end();
-            Lagometer.timerTick.start();
+            FrameTimings.timerScheduledExecutables.end();
+            FrameTimings.timerTick.start();
          } else if (n == HASH_PRE_RENDER_ERRORS && str.equals("preRenderErrors")) {
-            Lagometer.timerTick.end();
+            FrameTimings.timerTick.end();
          }
       }
 

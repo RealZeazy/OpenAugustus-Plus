@@ -21,6 +21,9 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.renderer.block.model.ItemModelGenerator;
 import net.minecraft.client.renderer.entity.RenderItem;
+import net.minecraft.client.renderer.shader.ShaderPasses;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.texture.Blender;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.IResourceManager;
@@ -28,6 +31,9 @@ import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
+import net.minecraft.client.resources.rules.NbtTagValue;
+import net.minecraft.client.resources.util.PropertiesOrdered;
+import net.minecraft.client.resources.util.StrUtils;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Items;
@@ -38,12 +44,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.NbtTagValue;
-import net.optifine.render.Blender;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.ShadersRender;
-import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.StrUtils;
 
 public final class CustomItems {
    private static final String[] ROOTS = {"mcpatcher/cit/", "optifine/cit/"};
@@ -434,7 +434,7 @@ public final class CustomItems {
       EntityLivingBase entity, ItemStack stack, ModelBase modelBase, float f, float f2, float f3, float f4, float f5, float f6, float f7
    ) {
       CustomItems active = current;
-      if (stack == null || active.enchantments.length == 0 || Shaders.shaderPackLoaded && Shaders.isShadowPass) {
+      if (stack == null || active.enchantments.length == 0 || ShaderPipeline.shaderPackLoaded && ShaderPipeline.isShadowPass) {
          return false;
       }
       NBTTagList tags = enchantments(stack);
@@ -454,8 +454,8 @@ public final class CustomItems {
             float textureWidth = rule.getTextureWidth(textureManager);
             if (!flag) {
                flag = true;
-               if (Shaders.shaderPackLoaded) {
-                  ShadersRender.renderEnchantedGlintBegin();
+               if (ShaderPipeline.shaderPackLoaded) {
+                  ShaderPasses.renderEnchantedGlintBegin();
                }
 
                GlStateManager.enableBlend();
@@ -489,8 +489,8 @@ public final class CustomItems {
             GlStateManager.depthMask(true);
             GlStateManager.depthFunc(515);
             GlStateManager.disableBlend();
-            if (Shaders.shaderPackLoaded) {
-               ShadersRender.renderEnchantedGlintEnd();
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderPasses.renderEnchantedGlintEnd();
             }
          }
       }

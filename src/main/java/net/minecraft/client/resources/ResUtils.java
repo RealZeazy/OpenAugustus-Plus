@@ -1,12 +1,12 @@
 package net.minecraft.client.resources;
 
-import net.minecraft.client.renderer.RenderLog;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.resources.util.PropertiesOrdered;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.util.PropertiesOrdered;
 
 public class ResUtils {
 

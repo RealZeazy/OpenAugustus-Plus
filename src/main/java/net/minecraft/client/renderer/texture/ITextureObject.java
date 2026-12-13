@@ -1,8 +1,8 @@
 package net.minecraft.client.renderer.texture;
 
 import java.io.IOException;
+import net.minecraft.client.renderer.shader.MultiTexID;
 import net.minecraft.client.resources.IResourceManager;
-import net.optifine.shaders.MultiTexID;
 
 public interface ITextureObject {
    int getGlTextureId();

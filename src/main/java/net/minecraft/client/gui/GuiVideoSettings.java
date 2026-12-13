@@ -5,21 +5,21 @@ import net.augustus.Augustus;
 import net.augustus.events.listeners.GuiScaleListener;
 import net.augustus.modules.Module;
 import net.minecraft.client.ClientRuntime;
+import net.minecraft.client.gui.shader.GuiShaders;
+import net.minecraft.client.gui.video.GuiAnimationSettings;
+import net.minecraft.client.gui.video.GuiDetailSettings;
+import net.minecraft.client.gui.video.GuiOtherSettings;
+import net.minecraft.client.gui.video.GuiPerformanceSettings;
+import net.minecraft.client.gui.video.GuiQualitySettings;
+import net.minecraft.client.gui.video.TooltipManager;
+import net.minecraft.client.gui.video.TooltipProviderOptions;
+import net.minecraft.client.gui.video.VideoOptionButton;
+import net.minecraft.client.gui.video.VideoOptionSlider;
 import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.resources.VideoLanguage;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.VideoSettings;
-import net.optifine.Lang;
-import net.optifine.gui.GuiAnimationSettingsOF;
-import net.optifine.gui.GuiDetailSettingsOF;
-import net.optifine.gui.GuiOptionButtonOF;
-import net.optifine.gui.GuiOptionSliderOF;
-import net.optifine.gui.GuiOtherSettingsOF;
-import net.optifine.gui.GuiPerformanceSettingsOF;
-import net.optifine.gui.GuiQualitySettingsOF;
-import net.optifine.gui.TooltipManager;
-import net.optifine.gui.TooltipProviderOptions;
-import net.optifine.shaders.gui.GuiShaders;
 
 public class GuiVideoSettings extends GuiScreen {
    public String screenTitle = "Video Settings";
@@ -101,52 +101,52 @@ public class GuiVideoSettings extends GuiScreen {
 
          if (button.id == 201) {
             this.mc.gameSettings.saveOptions();
-            GuiDetailSettingsOF guiDetailSettingsOF = new GuiDetailSettingsOF(this, this.guiGameSettings);
+            GuiDetailSettings guiDetailSettingsOF = new GuiDetailSettings(this, this.guiGameSettings);
             this.mc.displayGuiScreen(guiDetailSettingsOF);
          }
 
          if (button.id == 202) {
             this.mc.gameSettings.saveOptions();
-            GuiQualitySettingsOF guiQualitySettingsOF = new GuiQualitySettingsOF(this, this.guiGameSettings);
+            GuiQualitySettings guiQualitySettingsOF = new GuiQualitySettings(this, this.guiGameSettings);
             this.mc.displayGuiScreen(guiQualitySettingsOF);
          }
 
          if (button.id == 211) {
             this.mc.gameSettings.saveOptions();
-            GuiAnimationSettingsOF guiAnimationSettingsOF = new GuiAnimationSettingsOF(this, this.guiGameSettings);
+            GuiAnimationSettings guiAnimationSettingsOF = new GuiAnimationSettings(this, this.guiGameSettings);
             this.mc.displayGuiScreen(guiAnimationSettingsOF);
          }
 
          if (button.id == 212) {
             this.mc.gameSettings.saveOptions();
-            GuiPerformanceSettingsOF guiPerformanceSettingsOF = new GuiPerformanceSettingsOF(this, this.guiGameSettings);
+            GuiPerformanceSettings guiPerformanceSettingsOF = new GuiPerformanceSettings(this, this.guiGameSettings);
             this.mc.displayGuiScreen(guiPerformanceSettingsOF);
          }
 
          if (button.id == 222) {
             this.mc.gameSettings.saveOptions();
-            GuiOtherSettingsOF guiOtherSettingsOF = new GuiOtherSettingsOF(this, this.guiGameSettings);
+            GuiOtherSettings guiOtherSettingsOF = new GuiOtherSettings(this, this.guiGameSettings);
             this.mc.displayGuiScreen(guiOtherSettingsOF);
          }
 
          if (button.id == 231) {
             if (RenderDevice.isAntialiasing() || RenderDevice.isAntialiasingConfigured()) {
-               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.aa1"), Lang.get("of.message.shaders.aa2"));
+               ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.shaders.aa1"), VideoLanguage.get("of.message.shaders.aa2"));
                return;
             }
 
             if (VideoSettings.isAnisotropicFiltering()) {
-               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.af1"), Lang.get("of.message.shaders.af2"));
+               ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.shaders.af1"), VideoLanguage.get("of.message.shaders.af2"));
                return;
             }
 
             if (VideoSettings.current().ofFastRender) {
-               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.fr1"), Lang.get("of.message.shaders.fr2"));
+               ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.shaders.fr1"), VideoLanguage.get("of.message.shaders.fr2"));
                return;
             }
 
             if (VideoSettings.current().anaglyph) {
-               ClientRuntime.showGuiMessage(Lang.get("of.message.shaders.an1"), Lang.get("of.message.shaders.an2"));
+               ClientRuntime.showGuiMessage(VideoLanguage.get("of.message.shaders.an1"), VideoLanguage.get("of.message.shaders.an2"));
                return;
             }
 
@@ -168,9 +168,9 @@ public class GuiVideoSettings extends GuiScreen {
             int n = this.width / 2 - 155 + i % 2 * 160;
             int n2 = this.height / 6 + 21 * (i / 2) - 12;
             if (options.getEnumFloat()) {
-               this.buttonList.add(new GuiOptionSliderOF(options.returnEnumOrdinal(), n, n2, options));
+               this.buttonList.add(new VideoOptionSlider(options.returnEnumOrdinal(), n, n2, options));
             } else {
-               this.buttonList.add(new GuiOptionButtonOF(options.returnEnumOrdinal(), n, n2, options, this.guiGameSettings.getKeyBinding(options)));
+               this.buttonList.add(new VideoOptionButton(options.returnEnumOrdinal(), n, n2, options, this.guiGameSettings.getKeyBinding(options)));
             }
          }
       }
@@ -178,19 +178,19 @@ public class GuiVideoSettings extends GuiScreen {
       int n3 = this.height / 6 + 21 * (videoOptions.length / 2) - 12;
       int n4 = 0;
       n4 = this.width / 2 - 155 + 0;
-      this.buttonList.add(new GuiOptionButton(231, n4, n3, Lang.get("of.options.shaders")));
+      this.buttonList.add(new GuiOptionButton(231, n4, n3, VideoLanguage.get("of.options.shaders")));
       n4 = this.width / 2 - 155 + 160;
-      this.buttonList.add(new GuiOptionButton(202, n4, n3, Lang.get("of.options.quality")));
+      this.buttonList.add(new GuiOptionButton(202, n4, n3, VideoLanguage.get("of.options.quality")));
       n3 += 21;
       n4 = this.width / 2 - 155 + 0;
-      this.buttonList.add(new GuiOptionButton(201, n4, n3, Lang.get("of.options.details")));
+      this.buttonList.add(new GuiOptionButton(201, n4, n3, VideoLanguage.get("of.options.details")));
       n4 = this.width / 2 - 155 + 160;
-      this.buttonList.add(new GuiOptionButton(212, n4, n3, Lang.get("of.options.performance")));
+      this.buttonList.add(new GuiOptionButton(212, n4, n3, VideoLanguage.get("of.options.performance")));
       n3 += 21;
       n4 = this.width / 2 - 155 + 0;
-      this.buttonList.add(new GuiOptionButton(211, n4, n3, Lang.get("of.options.animations")));
+      this.buttonList.add(new GuiOptionButton(211, n4, n3, VideoLanguage.get("of.options.animations")));
       n4 = this.width / 2 - 155 + 160;
-      this.buttonList.add(new GuiOptionButton(222, n4, n3, Lang.get("of.options.other")));
+      this.buttonList.add(new GuiOptionButton(222, n4, n3, VideoLanguage.get("of.options.other")));
       n3 += 21;
       this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 168 + 11, I18n.format("gui.done", new Object[0])));
    }

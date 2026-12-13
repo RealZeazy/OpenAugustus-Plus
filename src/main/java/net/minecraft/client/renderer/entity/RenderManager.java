@@ -3,13 +3,12 @@ package net.minecraft.client.renderer.entity;
 import com.google.common.collect.Maps;
 import java.util.Collections;
 import java.util.Map;
-import net.augustus.modules.Module;
-import net.augustus.events.EventPlayerView;
-import net.augustus.ClientManagers;
-import net.augustus.settings.ColorSetting;
-import net.augustus.events.listeners.PlayerViewListener;
 import net.augustus.Augustus;
-import net.minecraft.block.Block;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventPlayerView;
+import net.augustus.events.listeners.PlayerViewListener;
+import net.augustus.modules.Module;
+import net.augustus.settings.ColorSetting;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -32,6 +31,9 @@ import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.culling.ICamera;
+import net.minecraft.client.renderer.entity.cosmetic.PlayerItemsLayer;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.tileentity.RenderEnderCrystal;
 import net.minecraft.client.renderer.tileentity.RenderItemFrame;
@@ -92,7 +94,6 @@ import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.passive.EntityWolf;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityEgg;
 import net.minecraft.entity.projectile.EntityFishHook;
@@ -109,9 +110,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import net.minecraft.client.renderer.entity.model.CustomEntityModels;
-import net.optifine.player.PlayerItemsLayer;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class RenderManager {
@@ -410,7 +408,7 @@ public class RenderManager {
    }
 
    private void renderDebugBoundingBox(Entity entity, double d, double d2, double d3, float f, float f2, boolean flag, int n, int n2, int n3, int n4) {
-      if (!Shaders.isShadowPass) {
+      if (!ShaderPipeline.isShadowPass) {
          GlStateManager.depthMask(false);
          GlStateManager.disableTexture2D();
          GlStateManager.disableLighting();

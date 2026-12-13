@@ -8,8 +8,8 @@ import net.augustus.utils.ChatUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.RenderDevice;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.settings.VideoSettings;
-import net.optifine.shaders.Shaders;
 
 public final class BlurShadowManager {
    public static byte shadowState = 0;
@@ -66,7 +66,7 @@ public final class BlurShadowManager {
 
    public static void submitRenderTask(boolean flag, RenderPassTask renderPassTask) {
       if (!isInRenderPass()) {
-         if (isShadersCompatible() && !Shaders.isShadowPass) {
+         if (isShadersCompatible() && !ShaderPipeline.isShadowPass) {
             if (shadowState >= 1 && guiLayerState == 0) {
                if (flag) {
                   ClientManagers.moduleManager.shadow.bindShadowMaskFramebuffer();

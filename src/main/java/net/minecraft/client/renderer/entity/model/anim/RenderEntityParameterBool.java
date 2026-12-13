@@ -4,9 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraft.client.resources.expression.ExpressionType;
+import net.minecraft.client.resources.expression.IExpressionBool;
 import net.minecraft.entity.EntityLivingBase;
-import net.optifine.expr.ExpressionType;
-import net.optifine.expr.IExpressionBool;
 
 public enum RenderEntityParameterBool implements IExpressionBool {
    IS_ALIVE("is_alive"),

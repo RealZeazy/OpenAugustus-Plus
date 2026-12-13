@@ -1,20 +1,17 @@
 package net.minecraft.client.multiplayer;
 
-import net.minecraft.client.settings.VideoSettings;
-import java.util.concurrent.Callable;
-import net.minecraft.client.particle.EntityFirework;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.event.events.ChunkEvent;
 import baritone.api.event.events.type.EventState;
-import wdl.WDLHooks;
 import com.google.common.collect.Sets;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.util.Random;
 import java.util.Set;
-import net.augustus.modules.Module;
+import java.util.concurrent.Callable;
 import net.augustus.Augustus;
 import net.augustus.events.listeners.SoundListener;
+import net.augustus.modules.Module;
 import net.augustus.utils.network.ServerEntityPositionTracker;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -22,6 +19,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.MovingSoundMinecart;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.client.particle.EntityFirework;
+import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.resources.CustomGuis;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.entity.Entity;
@@ -40,14 +41,11 @@ import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldSettings;
-import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.storage.SaveDataMemoryStorage;
 import net.minecraft.world.storage.SaveHandlerMP;
 import net.minecraft.world.storage.WorldInfo;
-import net.minecraft.client.resources.CustomGuis;
-import net.minecraft.client.renderer.lighting.DynamicLights;
-import net.optifine.override.PlayerControllerOF;
+import wdl.WDLHooks;
 
 public class WorldClient extends World {
    private NetHandlerPlayClient sendQueue;
@@ -110,8 +108,8 @@ public class WorldClient extends World {
    }
 
    private boolean isPlayerActing() {
-      if (this.mc.playerController instanceof PlayerControllerOF) {
-         return ((PlayerControllerOF)this.mc.playerController).isActing();
+      if (this.mc.playerController instanceof ClientPlayerController) {
+         return ((ClientPlayerController)this.mc.playerController).isActing();
       } else {
          return false;
       }
@@ -367,8 +365,8 @@ public class WorldClient extends World {
       this.calculateInitialSkylight();
       this.calculateInitialWeather();
       if (this.mc.playerController != null && this.mc.playerController.getClass() == PlayerControllerMP.class) {
-         this.mc.playerController = new PlayerControllerOF(this.mc, netHandlerPlayClient);
-         CustomGuis.setPlayerControllerOF((PlayerControllerOF)this.mc.playerController);
+         this.mc.playerController = new ClientPlayerController(this.mc, netHandlerPlayClient);
+         CustomGuis.setPlayerControllerOF((ClientPlayerController)this.mc.playerController);
       }
    }
 

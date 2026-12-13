@@ -1,8 +1,8 @@
 package net.minecraft.client.renderer.texture;
 
 import java.util.BitSet;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.settings.VideoSettings;
-import net.optifine.shaders.Shaders;
 
 public class SmartAnimations {
    private static boolean active;
@@ -27,7 +27,7 @@ public class SmartAnimations {
    }
 
    public static boolean isActive() {
-      return active && !Shaders.isShadowPass;
+      return active && !ShaderPipeline.isShadowPass;
    }
 
    public static void update() {

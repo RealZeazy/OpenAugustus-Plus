@@ -1,21 +1,21 @@
 package net.minecraft.client.gui;
 
-import net.optifine.shaders.Shaders;
-import net.minecraft.util.MovingObjectPosition;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.event.events.TabCompleteEvent;
 import com.google.common.collect.Lists;
 import java.io.IOException;
 import java.util.List;
+import net.augustus.Augustus;
 import net.augustus.modules.Module;
 import net.augustus.modules.render.Chat;
-import net.augustus.Augustus;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.network.play.client.C14PacketTabComplete;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -214,9 +214,9 @@ public class GuiChat extends GuiScreen {
    public void sendChatMessage(String message) {
       String command = this.getClass() == GuiChat.class && message != null ? message.trim() : "";
       if (command.equals("/reloadShaders")) {
-         if (Shaders.shaderPackLoaded) {
-            Shaders.uninit();
-            Shaders.loadShaderPack();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.uninit();
+            ShaderPipeline.loadShaderPack();
          }
       } else if (command.equals("/reloadChunks")) {
          this.mc.renderGlobal.loadRenderers();

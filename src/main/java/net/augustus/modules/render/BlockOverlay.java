@@ -1,28 +1,28 @@
 package net.augustus.modules.render;
 
-import net.minecraft.util.MovingObjectPosition;
 import java.awt.Color;
+import net.augustus.events.EventBlockOverlay;
+import net.augustus.events.listeners.BlockOverlayListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.utils.render.ShaderRenderPass;
-import net.augustus.settings.BlurShadowSettings;
-import net.augustus.events.EventBlockOverlay;
-import net.augustus.settings.ColorSetting;
 import net.augustus.modules.render.helper.BlockOverlayFacingSwitchMap;
-import net.augustus.events.listeners.BlockOverlayListener;
 import net.augustus.render.RenderUtil;
-import net.augustus.utils.render.ColorUtil;
-import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.settings.BlurShadowSettings;
 import net.augustus.settings.BooleanValue;
+import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
+import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.render.ShaderRenderPass;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
-import net.optifine.shaders.Shaders;
+import net.minecraft.util.MovingObjectPosition;
 import org.lwjgl.opengl.GL11;
 
 public class BlockOverlay extends Module implements BlockOverlayListener {
@@ -68,8 +68,8 @@ public class BlockOverlay extends Module implements BlockOverlayListener {
          GlStateManager.color(0.0F, 0.0F, 0.0F, 0.4F);
          GL11.glLineWidth(2.0F);
          GlStateManager.disableTexture2D();
-         if (Shaders.shaderPackLoaded) {
-            Shaders.disableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.disableTexture2D();
          }
 
          GlStateManager.depthMask(false);
@@ -97,8 +97,8 @@ public class BlockOverlay extends Module implements BlockOverlayListener {
 
          GlStateManager.depthMask(true);
          GlStateManager.enableTexture2D();
-         if (Shaders.shaderPackLoaded) {
-            Shaders.enableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.enableTexture2D();
          }
 
          GlStateManager.disableBlend();

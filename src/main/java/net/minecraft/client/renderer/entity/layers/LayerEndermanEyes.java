@@ -4,10 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderEnderman;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
 
 public class LayerEndermanEyes implements LayerRenderer {
    private static final ResourceLocation ENDERMAN_EYES_TEXTURE = new ResourceLocation("textures/entity/enderman/enderman_eyes.png");
@@ -40,15 +40,15 @@ public class LayerEndermanEyes implements LayerRenderer {
       OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)n / 1.0F, (float)n2 / 1.0F);
       GlStateManager.enableLighting();
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      if (Shaders.shaderPackLoaded) {
-         Shaders.beginSpiderEyes();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.beginSpiderEyes();
       }
 
       Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = true;
       this.endermanRenderer.getMainModel().render(entityEnderman, f, f2, f4, f5, f6, f7, true);
       Minecraft.getMinecraft().renderGlobal.renderOverlayEyes = false;
-      if (Shaders.shaderPackLoaded) {
-         Shaders.endSpiderEyes();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.endSpiderEyes();
       }
 
       this.endermanRenderer.setLightmap(entityEnderman, f3);

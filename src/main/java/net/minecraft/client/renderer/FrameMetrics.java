@@ -2,10 +2,10 @@ package net.minecraft.client.renderer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.FrameTimer;
 import net.minecraft.util.MathHelper;
-import net.optifine.shaders.Shaders;
 
 public final class FrameMetrics {
    private static String mcDebugLast = null;
@@ -33,7 +33,7 @@ public final class FrameMetrics {
       }
 
       sb.append("OpenAugustus+");
-      String shaderPackName = Shaders.getShaderPackName();
+      String shaderPackName = ShaderPipeline.getShaderPackName();
       if (shaderPackName != null) {
          sb.append(", ");
          sb.append(shaderPackName);

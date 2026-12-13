@@ -1,10 +1,12 @@
 package net.minecraft.client.renderer;
 
-import net.minecraft.client.settings.VideoSettings;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.block.MutableBlockPosition;
+import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockPos;
@@ -16,8 +18,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
-import net.optifine.BlockPosM;
-import net.minecraft.client.renderer.lighting.DynamicLights;
 
 public class RegionRenderCache extends ChunkCache {
    private static final int CACHE_LIMIT = 17;
@@ -65,7 +65,7 @@ public class RegionRenderCache extends ChunkCache {
 
    // Executed before worker admission. Keep X contiguous, including a two-block AO border.
    private void capture() {
-      BlockPosM pos = new BlockPosM(0, 0, 0);
+      MutableBlockPosition pos = new MutableBlockPosition(0, 0, 0);
       int sampleY = MathHelper.clamp_int(this.originY + 2, 0, 255);
       int index = 0;
       for (int dy = 0; dy < this.height; ++dy) {

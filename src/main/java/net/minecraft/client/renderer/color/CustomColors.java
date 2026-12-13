@@ -23,11 +23,18 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.block.BlockRenderContext;
+import net.minecraft.client.renderer.block.MutableBlockPosition;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureUtils;
 import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.rules.MatchBlock;
+import net.minecraft.client.resources.util.EntityUtils;
+import net.minecraft.client.resources.util.PropertiesOrdered;
+import net.minecraft.client.resources.util.StrUtils;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
@@ -44,13 +51,6 @@ import net.minecraft.world.ColorizerFoliage;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.BlockPosM;
-import net.optifine.config.ConnectedParser;
-import net.optifine.config.MatchBlock;
-import net.optifine.render.RenderEnv;
-import net.optifine.util.EntityUtils;
-import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.StrUtils;
 
 public class CustomColors {
    private static String paletteFormatDefault = "vanilla";
@@ -515,7 +515,7 @@ public class CustomColors {
       useDefaultGrassFoliageColors = foliageBirchColors == null && foliagePineColors == null && swampGrassColors == null && swampFoliageColors == null && VideoSettings.current().ofSwampColors && VideoSettings.current().ofSmoothBiomes;
    }
 
-   public static int getColorMultiplier(BakedQuad bakedQuad, IBlockState state, IBlockAccess world, BlockPos pos, RenderEnv renderEnv) {
+   public static int getColorMultiplier(BakedQuad bakedQuad, IBlockState state, IBlockAccess world, BlockPos pos, BlockRenderContext renderEnv) {
       Block block = state.getBlock();
       IBlockState blockState = renderEnv.getBlockState();
       if (blockColormaps != null) {
@@ -629,14 +629,14 @@ public class CustomColors {
       }
    }
 
-   private static int getSmoothColorMultiplier(IBlockState state, IBlockAccess world, BlockPos pos, IColorizer colorizer, BlockPosM blockPosM) {
+   private static int getSmoothColorMultiplier(IBlockState state, IBlockAccess world, BlockPos pos, IColorizer colorizer, MutableBlockPosition blockPosM) {
       int n = 0;
       int n2 = 0;
       int n3 = 0;
       int x = pos.getX();
       int y = pos.getY();
       int z = pos.getZ();
-      BlockPosM blockPosM2 = blockPosM;
+      MutableBlockPosition blockPosM2 = blockPosM;
 
       for (int i = x - 1; i <= x + 1; i++) {
          for (int j = z - 1; j <= z + 1; j++) {
@@ -651,7 +651,7 @@ public class CustomColors {
       return (n / 9) << 16 | (n2 / 9) << 8 | (n3 / 9);
    }
 
-   public static int getFluidColor(IBlockAccess world, IBlockState state, BlockPos pos, RenderEnv renderEnv) {
+   public static int getFluidColor(IBlockAccess world, IBlockState state, BlockPos pos, BlockRenderContext renderEnv) {
       Block block = state.getBlock();
       Object blockColormap = getBlockColormap(state);
       if (blockColormap == null && state.getBlock().getMaterial() == Material.water) {
@@ -746,7 +746,7 @@ public class CustomColors {
       }
    }
 
-   public static void updateWaterFX(EntityFX entityFX, IBlockAccess world, double d, double d2, double d3, RenderEnv renderEnv) {
+   public static void updateWaterFX(EntityFX entityFX, IBlockAccess world, double d, double d2, double d3, BlockRenderContext renderEnv) {
       if (waterColors != null || blockColormaps != null || particleWaterColor >= 0) {
          BlockPos pos = new BlockPos(d, d2, d3);
          renderEnv.reset(BLOCK_STATE_WATER, pos);
@@ -848,7 +848,7 @@ public class CustomColors {
       }
    }
 
-   private static int getStemColorMultiplier(Block block, IBlockAccess world, BlockPos pos, RenderEnv renderEnv) {
+   private static int getStemColorMultiplier(Block block, IBlockAccess world, BlockPos pos, BlockRenderContext renderEnv) {
       CustomColormap customColormap = stemColors;
       if (block == Blocks.pumpkin_stem && stemPumpkinColors != null) {
          customColormap = stemPumpkinColors;

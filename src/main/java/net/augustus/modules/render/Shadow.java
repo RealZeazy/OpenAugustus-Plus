@@ -1,37 +1,35 @@
 package net.augustus.modules.render;
 
-import net.optifine.shaders.Shaders;
-import net.augustus.utils.render.ShaderRenderPass;
 import com.google.gson.JsonObject;
 import java.awt.Color;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventRenderEntity;
+import net.augustus.events.listeners.RenderEntityListener;
+import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.utils.shader.ResourceShaderProgram;
-import net.augustus.events.EventRenderEntity;
+import net.augustus.render.FramebufferStack;
 import net.augustus.render.RenderPassTask;
-import net.augustus.ClientManagers;
-import net.augustus.settings.MultiOptionSetting;
-import net.augustus.settings.ColorSetting;
-import net.augustus.utils.render.ResizableFramebuffer;
-import net.augustus.settings.options.ShadowItemOption;
 import net.augustus.render.StencilUtil;
+import net.augustus.settings.BooleanValue;
+import net.augustus.settings.ColorSetting;
+import net.augustus.settings.DoubleValue;
+import net.augustus.settings.MultiOptionSetting;
+import net.augustus.settings.StringValue;
+import net.augustus.settings.TargetSelectionSettings;
+import net.augustus.settings.options.EspRenderModeOption;
+import net.augustus.settings.options.ShadowItemOption;
+import net.augustus.settings.property.ConfigSerializerProvider;
+import net.augustus.utils.UnaryFunction;
 import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.render.BlurShadowManager;
-import net.augustus.events.listeners.RenderEntityListener;
-import net.augustus.settings.property.ConfigSerializerProvider;
-import net.augustus.events.listeners.TickListener;
-import net.augustus.utils.UnaryFunction;
-import net.augustus.render.FramebufferStack;
-import net.augustus.settings.options.EspRenderModeOption;
-import net.augustus.settings.TargetSelectionSettings;
-import net.augustus.settings.SettingVisibilityCondition;
-import net.augustus.settings.BooleanValue;
-import net.augustus.settings.StringValue;
-import net.augustus.settings.DoubleValue;
+import net.augustus.utils.render.ResizableFramebuffer;
+import net.augustus.utils.shader.ResourceShaderProgram;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.entity.EntityLivingBase;
 import org.lwjgl.opengl.Display;
@@ -174,7 +172,7 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    }
 
    public void bindShadowMaskFramebuffer() {
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          FramebufferStack.pushFramebuffer();
       }
 
@@ -182,7 +180,7 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    }
 
    public void unbindShadowMaskFramebuffer() {
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          FramebufferStack.popFramebuffer();
       } else {
          mc.getFramebuffer().bindFramebuffer(true);

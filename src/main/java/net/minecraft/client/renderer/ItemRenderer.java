@@ -1,11 +1,9 @@
 package net.minecraft.client.renderer;
 
-import net.minecraft.client.settings.VideoSettings;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
-import net.augustus.modules.Module;
 import net.augustus.ClientManagers;
-import net.augustus.events.listeners.ItemPosListener;
 import net.augustus.events.EventItemPos;
+import net.augustus.events.listeners.ItemPosListener;
+import net.augustus.modules.Module;
 import net.augustus.utils.player.SilentSlotManager;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -13,17 +11,20 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.client.renderer.lighting.DynamicLights;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
@@ -32,8 +33,6 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.storage.MapData;
-import net.minecraft.client.renderer.lighting.DynamicLights;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class ItemRenderer {
@@ -219,8 +218,8 @@ public class ItemRenderer {
       if (this.equippedProgress < 0.1F) {
          this.itemToRender = stack;
          this.equippedItemSlot = thePlayer.inventory.currentItem;
-         if (Shaders.shaderPackLoaded) {
-            Shaders.setItemToRenderMain(stack);
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.setItemToRenderMain(stack);
          }
 
          this.itemToRender = stack;
@@ -240,7 +239,7 @@ public class ItemRenderer {
          GlStateManager.pushMatrix();
          if (this.itemRenderer.shouldRenderItemIn3D(stack)) {
             GlStateManager.scale(2.0F, 2.0F, 2.0F);
-            if (this.isBlockTranslucent(blockFromItem) && (!Shaders.shaderPackLoaded || !Shaders.renderItemKeepDepthMask)) {
+            if (this.isBlockTranslucent(blockFromItem) && (!ShaderPipeline.shaderPackLoaded || !ShaderPipeline.renderItemKeepDepthMask)) {
                GlStateManager.depthMask(false);
             }
          }
@@ -281,7 +280,7 @@ public class ItemRenderer {
    }
 
    private void renderWaterOverlayTexture(float f) {
-      if (!Shaders.shaderPackLoaded || Shaders.isUnderwaterOverlay()) {
+      if (!ShaderPipeline.shaderPackLoaded || ShaderPipeline.isUnderwaterOverlay()) {
          this.mc.getTextureManager().bindTexture(RES_UNDERWATER_OVERLAY);
          Tessellator instance = Tessellator.getInstance();
          WorldRenderer worldRenderer = instance.getWorldRenderer();
@@ -332,7 +331,7 @@ public class ItemRenderer {
    }
 
    public void renderItemInFirstPerson(float f) {
-      if (!Shaders.shaderPackLoaded || !Shaders.isSkipRenderHandMain()) {
+      if (!ShaderPipeline.shaderPackLoaded || !ShaderPipeline.isSkipRenderHandMain()) {
          float f2 = 1.0F - (this.prevEquippedProgress + (this.equippedProgress - this.prevEquippedProgress) * f);
          EntityPlayerSP thePlayer = this.mc.thePlayer;
          float swingProgress = thePlayer.getSwingProgress(f);

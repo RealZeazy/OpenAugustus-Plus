@@ -3,18 +3,18 @@ package net.minecraft.client.renderer.block.model;
 import com.google.common.collect.ImmutableList;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.block.BlockRenderContext;
 import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.render.RenderEnv;
 
 public class BlockModelCustomizer {
    private static final List NO_QUADS = ImmutableList.of();
 
-   public static List getRenderQuads(List list, IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, EnumWorldBlockLayer enumWorldBlockLayer, long l, RenderEnv renderEnv) {
+   public static List getRenderQuads(List list, IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, EnumWorldBlockLayer enumWorldBlockLayer, long l, BlockRenderContext renderEnv) {
       if (facing != null) {
          if (renderEnv.isSmartLeaves() && SmartLeaves.isSameLeaves(world.getBlockState(pos.offset(facing)), state)) {
             return NO_QUADS;
@@ -50,7 +50,7 @@ public class BlockModelCustomizer {
       return output == null ? list : output;
    }
 
-   public static IBakedModel getRenderModel(IBakedModel bakedModel, IBlockState state, RenderEnv renderEnv) {
+   public static IBakedModel getRenderModel(IBakedModel bakedModel, IBlockState state, BlockRenderContext renderEnv) {
       if (renderEnv.isSmartLeaves()) {
          bakedModel = SmartLeaves.getLeavesModel(bakedModel, state);
       }
@@ -62,7 +62,7 @@ public class BlockModelCustomizer {
       return enumWorldBlockLayer != null && enumWorldBlockLayer != EnumWorldBlockLayer.SOLID ? enumWorldBlockLayer : EnumWorldBlockLayer.CUTOUT_MIPPED;
    }
 
-   private static BakedQuad[] getRenderQuads(BakedQuad bakedQuad, IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, long l, RenderEnv renderEnv) {
+   private static BakedQuad[] getRenderQuads(BakedQuad bakedQuad, IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, long l, BlockRenderContext renderEnv) {
       if (renderEnv.isBreakingAnimation(bakedQuad)) {
          return renderEnv.getArrayQuadsCtm(bakedQuad);
       } else {

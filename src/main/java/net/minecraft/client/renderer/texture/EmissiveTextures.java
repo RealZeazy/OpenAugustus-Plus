@@ -9,9 +9,9 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.util.PropertiesOrdered;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.util.PropertiesOrdered;
 
 public class EmissiveTextures {
    private static String suffixEmissive = null;

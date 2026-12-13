@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.texture.Blender;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureUtils;
@@ -21,7 +22,6 @@ import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.optifine.render.Blender;
 
 public final class CustomSky {
    private static final Pattern LAYER = Pattern.compile("(?:mcpatcher|optifine)/sky/world(-?[0-9]+)/sky([0-9]+)[.]properties");

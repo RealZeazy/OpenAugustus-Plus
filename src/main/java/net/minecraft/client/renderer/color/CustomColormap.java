@@ -1,11 +1,5 @@
 package net.minecraft.client.renderer.color;
 
-import net.minecraft.client.resources.RenderResources;
-import net.minecraft.client.resources.PackValues;
-import net.minecraft.client.renderer.RenderLog;
-import net.optifine.BlockPosM;
-
-import net.optifine.config.Matches;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,14 +10,19 @@ import java.util.regex.Pattern;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.BlockStateBase;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.block.MutableBlockPosition;
+import net.minecraft.client.renderer.texture.TextureUtils;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.RenderResources;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.rules.MatchBlock;
+import net.minecraft.client.resources.rules.Matches;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.ConnectedParser;
-import net.optifine.config.MatchBlock;
-import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomColormap implements IColorizer {
    public String name = null;
@@ -326,7 +325,7 @@ public class CustomColormap implements IColorizer {
          int n6 = 0;
          int n7 = 0;
          int n8 = 0;
-         BlockPosM blockPosM = new BlockPosM(0, 0, 0);
+         MutableBlockPosition blockPosM = new MutableBlockPosition(0, 0, 0);
 
          for (int i = n2 - n; i <= n2 + n; i++) {
             for (int j = n4 - n; j <= n4 + n; j++) {

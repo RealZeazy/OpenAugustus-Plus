@@ -3,7 +3,7 @@ package net.minecraft.util;
 import java.util.Random;
 import java.util.UUID;
 import net.augustus.Augustus;
-import net.optifine.util.MathUtils;
+import net.minecraft.client.resources.util.MathUtils;
 
 public class MathHelper {
    public static final float SQRT_2 = sqrt_float(2.0F);

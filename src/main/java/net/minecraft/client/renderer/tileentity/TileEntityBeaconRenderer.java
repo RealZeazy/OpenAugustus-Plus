@@ -4,12 +4,12 @@ import java.util.List;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBeacon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
@@ -18,8 +18,8 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
    public void renderTileEntityAt(TileEntityBeacon tileEntityBeacon, double d, double d2, double d3, float f, int n) {
       float f2 = tileEntityBeacon.shouldBeamRender();
       if ((double)f2 > 0.0) {
-         if (Shaders.shaderPackLoaded) {
-            Shaders.beginBeaconBeam();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.beginBeaconBeam();
          }
 
          GlStateManager.alphaFunc(516, 0.1F);
@@ -120,15 +120,15 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
             GlStateManager.enableFog();
          }
 
-         if (Shaders.shaderPackLoaded) {
-            Shaders.endBeaconBeam();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.endBeaconBeam();
          }
       }
    }
 
    public static void renderBeaconBeam(double d, double d2, double d3, float f, long l, int n, float[] floats) {
-      if (Shaders.shaderPackLoaded) {
-         Shaders.beginBeaconBeam();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.beginBeaconBeam();
       }
 
       GlStateManager.alphaFunc(516, 0.1F);
@@ -219,8 +219,8 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
       GlStateManager.enableTexture2D();
       GlStateManager.depthMask(true);
       GlStateManager.enableFog();
-      if (Shaders.shaderPackLoaded) {
-         Shaders.endBeaconBeam();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.endBeaconBeam();
       }
    }
 

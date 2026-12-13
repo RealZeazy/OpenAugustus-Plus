@@ -1,13 +1,13 @@
 package net.minecraft.client.renderer;
 
-import net.optifine.shaders.Shaders;
-import net.minecraft.client.settings.VideoSettings;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.List;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexWriter;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
-import net.optifine.shaders.SVertexBuilder;
+import net.minecraft.client.settings.VideoSettings;
 import org.lwjgl.opengl.GL11;
 
 public class WorldVertexBufferUploader {
@@ -51,8 +51,8 @@ public class WorldVertexBufferUploader {
 
          if (worldRenderer.isMultiTexture()) {
             worldRenderer.drawMultiTexture();
-         } else if (Shaders.shaderPackLoaded) {
-            SVertexBuilder.drawArrays(worldRenderer.getDrawMode(), 0, worldRenderer.getVertexCount(), worldRenderer);
+         } else if (ShaderPipeline.shaderPackLoaded) {
+            ShaderVertexWriter.drawArrays(worldRenderer.getDrawMode(), 0, worldRenderer.getVertexCount(), worldRenderer);
          } else {
             GL11.glDrawArrays(worldRenderer.getDrawMode(), 0, worldRenderer.getVertexCount());
          }

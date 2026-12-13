@@ -22,20 +22,19 @@ import net.minecraft.client.gui.inventory.GuiDispenser;
 import net.minecraft.client.gui.inventory.GuiFurnace;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.gui.inventory.GuiScreenHorseInventory;
+import net.minecraft.client.multiplayer.ClientPlayerController;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.resources.util.PropertiesOrdered;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.EnumGuiContainer;
-import net.optifine.override.PlayerControllerOF;
-import net.optifine.util.PropertiesOrdered;
 
 public class CustomGuis {
    private static Minecraft mc = Minecraft.getMinecraft();
-   private static PlayerControllerOF playerControllerOF = null;
+   private static ClientPlayerController playerControllerOF = null;
    private static CustomGuiProperties[][] guiProperties = (CustomGuiProperties[][])null;
    public static boolean isChristmas = isChristmas();
 
@@ -74,7 +73,7 @@ public class CustomGuis {
       }
    }
 
-   public static PlayerControllerOF getPlayerControllerOF() {
+   public static ClientPlayerController getPlayerControllerOF() {
       return playerControllerOF;
    }
 
@@ -188,7 +187,7 @@ public class CustomGuis {
       }
    }
 
-   public static void setPlayerControllerOF(PlayerControllerOF playerControllerOF2) {
+   public static void setPlayerControllerOF(ClientPlayerController playerControllerOF2) {
       playerControllerOF = playerControllerOF2;
    }
 

@@ -1,17 +1,10 @@
 package net.minecraft.client.renderer.block.model;
 
-import net.minecraft.client.settings.VideoSettings;
-import net.minecraft.client.resources.RenderResources;
-import net.minecraft.client.resources.PackValues;
-import net.minecraft.client.renderer.RenderLog;
-import net.optifine.BlockDir;
-
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import net.optifine.config.Matches;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockGlass;
 import net.minecraft.block.BlockPane;
@@ -22,20 +15,25 @@ import net.minecraft.block.BlockStainedGlassPane;
 import net.minecraft.block.state.BlockStateBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.block.BlockDir;
+import net.minecraft.client.renderer.block.BlockRenderContext;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.RenderResources;
 import net.minecraft.client.resources.model.IBakedModel;
+import net.minecraft.client.resources.rules.Matches;
+import net.minecraft.client.resources.util.PropertiesOrdered;
+import net.minecraft.client.resources.util.TileEntityUtils;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.render.RenderEnv;
-import net.optifine.util.PropertiesOrdered;
-import net.minecraft.client.resources.PackIndex;
-import net.optifine.util.TileEntityUtils;
 
 public class ConnectedTextures {
    static volatile QuadCache quads;
@@ -135,7 +133,7 @@ public class ConnectedTextures {
    }
 
    private static BakedQuad[] getConnectedTexture(
-      ConnectedProperties connectedProperties, IBlockAccess world, BlockStateBase blockStateBase, BlockPos pos, int n, BakedQuad bakedQuad, int n2, RenderEnv renderEnv
+      ConnectedProperties connectedProperties, IBlockAccess world, BlockStateBase blockStateBase, BlockPos pos, int n, BakedQuad bakedQuad, int n2, BlockRenderContext renderEnv
    ) {
       int n3 = 0;
       int metadata = blockStateBase.getMetadata();
@@ -228,7 +226,7 @@ public class ConnectedTextures {
    }
 
    private static int getConnectedTextureCtmIndex(
-      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, TextureAtlasSprite textureAtlasSprite, int n3, RenderEnv renderEnv
+      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, TextureAtlasSprite textureAtlasSprite, int n3, BlockRenderContext renderEnv
    ) {
       boolean[] borderFlags = renderEnv.getBorderFlags();
       switch (n2) {
@@ -628,7 +626,7 @@ public class ConnectedTextures {
       }
    }
 
-   public static BakedQuad[] getConnectedTextureSingle(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, BakedQuad bakedQuad, boolean flag, int n, RenderEnv renderEnv) {
+   public static BakedQuad[] getConnectedTextureSingle(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, BakedQuad bakedQuad, boolean flag, int n, BlockRenderContext renderEnv) {
       Block block = state.getBlock();
       if (!(state instanceof BlockStateBase)) {
          return renderEnv.getArrayQuadsCtm(bakedQuad);
@@ -680,7 +678,7 @@ public class ConnectedTextures {
    }
 
    private static TextureAtlasSprite getConnectedTextureCtm(
-      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, TextureAtlasSprite textureAtlasSprite, int n3, RenderEnv renderEnv
+      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, TextureAtlasSprite textureAtlasSprite, int n3, BlockRenderContext renderEnv
    ) {
       int n4 = getConnectedTextureCtmIndex(connectedProperties, world, state, pos, n, n2, textureAtlasSprite, n3, renderEnv);
       return connectedProperties.tileIcons[n4];
@@ -709,7 +707,7 @@ public class ConnectedTextures {
       }
    }
 
-   private static BakedQuad[] getConnectedTextureMultiPass(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getConnectedTextureMultiPass(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       BakedQuad[] connectedTextureSingle = getConnectedTextureSingle(world, state, pos, facing, bakedQuad, true, 0, renderEnv);
       if (!multipass) {
          return connectedTextureSingle;
@@ -741,7 +739,7 @@ public class ConnectedTextures {
       }
    }
 
-   public static BakedQuad[] getConnectedTexture(IBlockAccess world, IBlockState state, BlockPos pos, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   public static BakedQuad[] getConnectedTexture(IBlockAccess world, IBlockState state, BlockPos pos, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       if (bakedQuad.getSprite() == null) {
          return renderEnv.getArrayQuadsCtm(bakedQuad);
       } else {
@@ -825,7 +823,7 @@ public class ConnectedTextures {
    }
 
    private static BakedQuad[] getConnectedTextureOverlay(
-      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, BakedQuad bakedQuad, int n3, RenderEnv renderEnv
+      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, BakedQuad bakedQuad, int n3, BlockRenderContext renderEnv
    ) {
       if (!bakedQuad.isFullFace()) {
          return null;
@@ -977,7 +975,7 @@ public class ConnectedTextures {
    }
 
    private static BakedQuad[] getConnectedTextureOverlayCtm(
-      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, BakedQuad bakedQuad, int n3, RenderEnv renderEnv
+      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, BakedQuad bakedQuad, int n3, BlockRenderContext renderEnv
    ) {
       if (!bakedQuad.isFullFace()) {
          return null;
@@ -1226,7 +1224,7 @@ public class ConnectedTextures {
       return value != null ? value : cache.store(side, sprite, tint, BlockModelUtils.makeBakedQuad(side, sprite, tint));
    }
 
-   private static BakedQuad[] getConnectedTextureOverlayFixed(ConnectedProperties connectedProperties, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getConnectedTextureOverlayFixed(ConnectedProperties connectedProperties, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       if (!bakedQuad.isFullFace()) {
          return null;
       } else {
@@ -1325,7 +1323,7 @@ public class ConnectedTextures {
       return false;
    }
 
-   private static BakedQuad[] getConnectedTextureOverlayRepeat(ConnectedProperties connectedProperties, BlockPos pos, int n, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getConnectedTextureOverlayRepeat(ConnectedProperties connectedProperties, BlockPos pos, int n, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       if (!bakedQuad.isFullFace()) {
          return null;
       } else {
@@ -1380,7 +1378,7 @@ public class ConnectedTextures {
    private static void updateIconEmpty(TextureMap textureMap) {
    }
 
-   private static boolean isHideGlassPane(IBlockAccess world, IBlockState state, BlockPos pos, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static boolean isHideGlassPane(IBlockAccess world, IBlockState state, BlockPos pos, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       Block block = state.getBlock();
       if (block instanceof BlockPane) {
          if (bakedQuad.getSprite().getIconName().startsWith("minecraft:blocks/glass_pane_top")) {
@@ -1501,7 +1499,7 @@ public class ConnectedTextures {
    }
 
    private static BakedQuad[] getConnectedTextureCtmCompact(
-      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, BakedQuad bakedQuad, int n3, RenderEnv renderEnv
+      ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, BakedQuad bakedQuad, int n3, BlockRenderContext renderEnv
    ) {
       return ConnectedTexturesCompact.getConnectedTextureCtmCompact(getConnectedTextureCtmIndex(connectedProperties, world, state, pos, n, n2, bakedQuad.getSprite(), n3, renderEnv), connectedProperties, n2, bakedQuad, renderEnv);
    }
@@ -1584,7 +1582,7 @@ public class ConnectedTextures {
       }
    }
 
-   private static BakedQuad[] getConnectedTextureOverlayRandom(ConnectedProperties connectedProperties, IBlockAccess world, BlockStateBase blockStateBase, BlockPos pos, int n, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   private static BakedQuad[] getConnectedTextureOverlayRandom(ConnectedProperties connectedProperties, IBlockAccess world, BlockStateBase blockStateBase, BlockPos pos, int n, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       if (!bakedQuad.isFullFace()) {
          return null;
       } else {
@@ -1677,7 +1675,7 @@ public class ConnectedTextures {
       }
    }
 
-   public static BakedQuad[] getQuads(TextureAtlasSprite textureAtlasSprite, BakedQuad bakedQuad, RenderEnv renderEnv) {
+   public static BakedQuad[] getQuads(TextureAtlasSprite textureAtlasSprite, BakedQuad bakedQuad, BlockRenderContext renderEnv) {
       if (textureAtlasSprite == null) {
          return null;
       } else if (textureAtlasSprite == SPRITE_DEFAULT) {

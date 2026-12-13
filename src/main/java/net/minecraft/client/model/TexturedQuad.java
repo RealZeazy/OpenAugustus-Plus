@@ -1,11 +1,11 @@
 package net.minecraft.client.model;
 
-import net.optifine.shaders.Shaders;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexFormat;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.Vec3;
-import net.optifine.shaders.SVertexFormat;
 
 public class TexturedQuad {
    public PositionTextureVertex[] vertexPositions;
@@ -36,8 +36,8 @@ public class TexturedQuad {
 
       boolean flag = !worldRenderer.isDrawing();
       if (flag) {
-         if (Shaders.shaderPackLoaded) {
-            worldRenderer.begin(7, SVertexFormat.defVertexFormatTextured);
+         if (ShaderPipeline.shaderPackLoaded) {
+            worldRenderer.begin(7, ShaderVertexFormat.defVertexFormatTextured);
          } else {
             worldRenderer.begin(7, DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
          }

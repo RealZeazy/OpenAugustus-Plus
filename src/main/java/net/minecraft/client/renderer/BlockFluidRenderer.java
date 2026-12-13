@@ -1,22 +1,22 @@
 package net.minecraft.client.renderer;
 
-import net.optifine.shaders.Shaders;
 import net.augustus.modules.render.XRay;
 import net.augustus.modules.render.helper.XRayRenderMode;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.BlockRenderContext;
 import net.minecraft.client.renderer.block.model.FaceBakery;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexWriter;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.client.renderer.color.CustomColors;
-import net.optifine.render.RenderEnv;
-import net.optifine.shaders.SVertexBuilder;
 
 public class BlockFluidRenderer {
    private TextureAtlasSprite[] atlasSpritesLava = new TextureAtlasSprite[2];
@@ -35,8 +35,8 @@ public class BlockFluidRenderer {
          return false;
       } else {
          try {
-            if (Shaders.shaderPackLoaded) {
-               SVertexBuilder.pushEntity(state, pos, world, worldRenderer);
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderVertexWriter.pushEntity(state, pos, world, worldRenderer);
             }
 
             int x = pos.getX();
@@ -45,7 +45,7 @@ public class BlockFluidRenderer {
             BlockLiquid block = (BlockLiquid)state.getBlock();
             block.setBlockBoundsBasedOnState(world, pos.getX(), pos.getY(), pos.getZ());
             TextureAtlasSprite[] textureAtlasSprites = block.getMaterial() == Material.lava ? this.atlasSpritesLava : this.atlasSpritesWater;
-            RenderEnv renderEnv = worldRenderer.getRenderEnv(state, pos);
+            BlockRenderContext renderEnv = worldRenderer.getRenderEnv(state, pos);
             int fluidColor = CustomColors.getFluidColor(world, state, pos, renderEnv);
             float f = (float)(fluidColor >> 16 & 0xFF) / 255.0F;
             float f2 = (float)(fluidColor >> 8 & 0xFF) / 255.0F;
@@ -302,8 +302,8 @@ public class BlockFluidRenderer {
                return flag3;
             }
          } finally {
-            if (Shaders.shaderPackLoaded) {
-               SVertexBuilder.popEntity(worldRenderer);
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderVertexWriter.popEntity(worldRenderer);
             }
          }
 

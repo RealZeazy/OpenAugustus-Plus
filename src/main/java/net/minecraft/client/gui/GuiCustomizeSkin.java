@@ -1,11 +1,10 @@
 package net.minecraft.client.gui;
 
 import java.io.IOException;
-import net.optifine.gui.GuiButtonOF;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.video.GuiScreenCape;
+import net.minecraft.client.gui.video.VideoButton;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EnumPlayerModelParts;
-import net.optifine.gui.GuiScreenCapeOF;
 
 public class GuiCustomizeSkin extends GuiScreen {
    private String title;
@@ -14,7 +13,7 @@ public class GuiCustomizeSkin extends GuiScreen {
    public void actionPerformed(GuiButton button) throws IOException {
       if (button.enabled) {
          if (button.id == 210) {
-            this.mc.displayGuiScreen((GuiScreen)new GuiScreenCapeOF(this));
+            this.mc.displayGuiScreen((GuiScreen)new GuiScreenCape(this));
          } else if (button.id == 200) {
             this.mc.gameSettings.saveOptions();
             GuiScreen parentScreen2 = this.parentScreen;
@@ -69,7 +68,7 @@ public class GuiCustomizeSkin extends GuiScreen {
       }
 
       this.buttonList
-         .add(new GuiButtonOF(210, this.width / 2 - 100, this.height / 6 + 24 * (n >> 1), I18n.format("of.options.skinCustomisation.ofCape", new Object[0])));
+         .add(new VideoButton(210, this.width / 2 - 100, this.height / 6 + 24 * (n >> 1), I18n.format("of.options.skinCustomisation.ofCape", new Object[0])));
       n += 2;
       this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 24 * (n >> 1), I18n.format("gui.done", new Object[0])));
    }

@@ -8,20 +8,19 @@ import java.util.Set;
 import net.minecraft.client.LoadingScreenRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.config.ShaderMacros;
 import net.minecraft.client.renderer.texture.TextureUtils;
 import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.settings.VideoSettings;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.config.ShaderMacros;
-import net.optifine.util.DisplayModeComparator;
 import org.lwjgl.LWJGLException;
 import org.lwjgl.Sys;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
 
 public final class RenderDevice {
@@ -387,7 +386,7 @@ public final class RenderDevice {
       checkDisplayMode();
       minecraftThread = Thread.currentThread();
       updateThreadPriorities();
-      Shaders.startup(Minecraft.getMinecraft());
+      ShaderPipeline.startup(Minecraft.getMinecraft());
    }
 
    private static void setThreadPriority(String str, int n) {

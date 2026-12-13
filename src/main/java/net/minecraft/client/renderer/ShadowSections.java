@@ -2,9 +2,9 @@ package net.minecraft.client.renderer;
 
 import java.util.Arrays;
 import java.util.Iterator;
+import net.minecraft.client.renderer.culling.IteratorRenderChunks;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
-import net.optifine.shaders.IteratorRenderChunks;
 
 final class ShadowSections {
    private int radius = -1;

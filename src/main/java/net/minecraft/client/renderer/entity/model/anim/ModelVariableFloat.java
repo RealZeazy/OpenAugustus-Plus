@@ -1,8 +1,8 @@
 package net.minecraft.client.renderer.entity.model.anim;
 
 import net.minecraft.client.model.ModelRenderer;
-import net.optifine.expr.ExpressionType;
-import net.optifine.expr.IExpressionFloat;
+import net.minecraft.client.resources.expression.ExpressionType;
+import net.minecraft.client.resources.expression.IExpressionFloat;
 
 public class ModelVariableFloat implements IExpressionFloat {
    private String name;

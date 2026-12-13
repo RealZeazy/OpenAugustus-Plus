@@ -4,11 +4,8 @@ import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
-import net.optifine.render.GlAlphaState;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.SmartAnimations;
-import net.optifine.render.GlBlendState;
-import net.optifine.shaders.Shaders;
-import net.optifine.util.LockCounter;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -241,8 +238,8 @@ public class GlStateManager {
       if (n != fogState.mode) {
          fogState.mode = n;
          GL11.glFogi(2917, n);
-         if (Shaders.shaderPackLoaded) {
-            Shaders.setFogMode(n);
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.setFogMode(n);
          }
       }
    }
@@ -529,15 +526,15 @@ public class GlStateManager {
 
    public static void callList(int n) {
       GL11.glCallList(n);
-      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
-         int countInstances = Shaders.activeProgram.getCountInstances();
+      if (ShaderPipeline.shaderPackLoaded && !creatingDisplayList) {
+         int countInstances = ShaderPipeline.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {
-               Shaders.uniform_instanceId.setValue(i);
+               ShaderPipeline.uniform_instanceId.setValue(i);
                GL11.glCallList(n);
             }
 
-            Shaders.uniform_instanceId.setValue(0);
+            ShaderPipeline.uniform_instanceId.setValue(0);
          }
       }
    }
@@ -580,15 +577,15 @@ public class GlStateManager {
 
    public static void callLists(IntBuffer intBuffer) {
       GL11.glCallLists(intBuffer);
-      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
-         int countInstances = Shaders.activeProgram.getCountInstances();
+      if (ShaderPipeline.shaderPackLoaded && !creatingDisplayList) {
+         int countInstances = ShaderPipeline.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {
-               Shaders.uniform_instanceId.setValue(i);
+               ShaderPipeline.uniform_instanceId.setValue(i);
                GL11.glCallLists(intBuffer);
             }
 
-            Shaders.uniform_instanceId.setValue(0);
+            ShaderPipeline.uniform_instanceId.setValue(0);
          }
       }
    }
@@ -632,8 +629,8 @@ public class GlStateManager {
       if (f != fogState.density) {
          fogState.density = f;
          GL11.glFogf(2914, f);
-         if (Shaders.shaderPackLoaded) {
-            Shaders.setFogDensity(f);
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.setFogDensity(f);
          }
       }
    }
@@ -740,15 +737,15 @@ public class GlStateManager {
 
    public static void glDrawArrays(int n, int n2, int n3) {
       GL11.glDrawArrays(n, n2, n3);
-      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
-         int countInstances = Shaders.activeProgram.getCountInstances();
+      if (ShaderPipeline.shaderPackLoaded && !creatingDisplayList) {
+         int countInstances = ShaderPipeline.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {
-               Shaders.uniform_instanceId.setValue(i);
+               ShaderPipeline.uniform_instanceId.setValue(i);
                GL11.glDrawArrays(n, n2, n3);
             }
 
-            Shaders.uniform_instanceId.setValue(0);
+            ShaderPipeline.uniform_instanceId.setValue(0);
          }
       }
    }
@@ -816,8 +813,8 @@ public class GlStateManager {
          blendState.dstFactor = n2;
          blendState.srcFactorAlpha = n;
          blendState.dstFactorAlpha = n2;
-         if (Shaders.shaderPackLoaded) {
-            Shaders.uniform_blendFunc.setValue(n, n2, n, n2);
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.uniform_blendFunc.setValue(n, n2, n, n2);
          }
 
          GL11.glBlendFunc(n, n2);
@@ -864,8 +861,8 @@ public class GlStateManager {
          blendState.dstFactor = n2;
          blendState.srcFactorAlpha = n3;
          blendState.dstFactorAlpha = n4;
-         if (Shaders.shaderPackLoaded) {
-            Shaders.uniform_blendFunc.setValue(n, n2, n3, n4);
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.uniform_blendFunc.setValue(n, n2, n3, n4);
          }
 
          OpenGlHelper.glBlendFunc(n, n2, n3, n4);
@@ -888,15 +885,15 @@ public class GlStateManager {
 
    public static void glMultiDrawArrays(int n, IntBuffer intBuffer, IntBuffer intBuffer2) {
       GL14.glMultiDrawArrays(n, intBuffer, intBuffer2);
-      if (Shaders.shaderPackLoaded && !creatingDisplayList) {
-         int countInstances = Shaders.activeProgram.getCountInstances();
+      if (ShaderPipeline.shaderPackLoaded && !creatingDisplayList) {
+         int countInstances = ShaderPipeline.activeProgram.getCountInstances();
          if (countInstances > 1) {
             for (int i = 1; i < countInstances; i++) {
-               Shaders.uniform_instanceId.setValue(i);
+               ShaderPipeline.uniform_instanceId.setValue(i);
                GL14.glMultiDrawArrays(n, intBuffer, intBuffer2);
             }
 
-            Shaders.uniform_instanceId.setValue(0);
+            ShaderPipeline.uniform_instanceId.setValue(0);
          }
       }
    }

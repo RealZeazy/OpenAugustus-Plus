@@ -1,27 +1,26 @@
 package net.minecraft.client.renderer;
 
-import net.optifine.shaders.Shaders;
-import net.minecraft.client.resources.PackFiles;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.net.Proxy;
+import java.net.HttpURLConnection;
 import java.net.Proxy.Type;
+import java.net.Proxy;
+import java.net.URL;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.cosmetic.CapeImageBuffer;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderTextures;
 import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackFiles;
+import net.minecraft.client.resources.download.HttpPipeline;
+import net.minecraft.client.resources.download.HttpResponse;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.http.HttpPipeline;
-import net.optifine.http.HttpRequest;
-import net.optifine.http.HttpResponse;
-import net.optifine.player.CapeImageBuffer;
-import net.optifine.shaders.ShadersTex;
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -170,8 +169,8 @@ public class ThreadDownloadImageData extends SimpleTexture {
             this.deleteGlTexture();
          }
 
-         if (Shaders.shaderPackLoaded) {
-            ShadersTex.loadSimpleTexture(super.getGlTextureId(), this.bufferedImage, false, false, Minecraft.getMinecraft().getResourceManager(), this.textureLocation, this.getMultiTexID());
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderTextures.loadSimpleTexture(super.getGlTextureId(), this.bufferedImage, false, false, Minecraft.getMinecraft().getResourceManager(), this.textureLocation, this.getMultiTexID());
          } else {
             TextureUtil.uploadTextureImage(super.getGlTextureId(), this.bufferedImage);
          }

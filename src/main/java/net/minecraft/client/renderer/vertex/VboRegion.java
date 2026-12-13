@@ -9,8 +9,8 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.VboRenderList;
+import net.minecraft.client.renderer.chunk.LinkedList;
 import net.minecraft.util.EnumWorldBlockLayer;
-import net.optifine.util.LinkedList;
 
 public class VboRegion {
    private final int vertexBytes = DefaultVertexFormats.BLOCK.getNextOffset();

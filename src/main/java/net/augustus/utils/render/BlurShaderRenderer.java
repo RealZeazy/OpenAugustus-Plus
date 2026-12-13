@@ -1,11 +1,11 @@
 package net.augustus.utils.render;
 
-import net.optifine.shaders.Shaders;
 import net.augustus.ClientManagers;
 import net.augustus.render.FramebufferStack;
 import net.augustus.utils.shader.ShaderProgram;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
@@ -30,7 +30,7 @@ public class BlurShaderRenderer {
    }
 
    public void endMaskCapture() {
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          FramebufferStack.popFramebuffer();
       } else {
          this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
@@ -38,7 +38,7 @@ public class BlurShaderRenderer {
    }
 
    public void beginMaskCapture(boolean flag, boolean flag2) {
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          FramebufferStack.pushFramebuffer();
       }
 

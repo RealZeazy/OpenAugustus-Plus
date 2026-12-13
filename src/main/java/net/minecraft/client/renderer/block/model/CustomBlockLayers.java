@@ -1,18 +1,18 @@
 package net.minecraft.client.renderer.block.model;
 
-import net.optifine.shaders.Shaders;
-import net.minecraft.client.renderer.RenderLog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import net.minecraft.block.state.BlockStateBase;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.EnumWorldBlockLayer;
-import net.optifine.config.ConnectedParser;
-import net.optifine.config.MatchBlock;
-import net.optifine.shaders.BlockAliases;
-import net.optifine.util.PropertiesOrdered;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.shader.BlockAliases;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.resources.ResUtils;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.rules.MatchBlock;
+import net.minecraft.client.resources.util.PropertiesOrdered;
+import net.minecraft.util.EnumWorldBlockLayer;
 
 public class CustomBlockLayers {
    private static volatile EnumWorldBlockLayer[] renderLayers;
@@ -75,7 +75,7 @@ public class CustomBlockLayers {
          readLayers(str, properties, list);
       }
 
-      if (Shaders.shaderPackLoaded) {
+      if (ShaderPipeline.shaderPackLoaded) {
          PropertiesOrdered blockLayerProperties = BlockAliases.getBlockLayerProperties();
          if (blockLayerProperties != null) {
             readLayers("shaders/block.properties", blockLayerProperties, list);

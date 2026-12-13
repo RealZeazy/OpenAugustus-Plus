@@ -1,9 +1,9 @@
 package net.minecraft.client.renderer.entity.model.anim;
 
 import net.minecraft.client.renderer.RenderLog;
-import net.optifine.expr.ExpressionParser;
-import net.optifine.expr.IExpressionFloat;
-import net.optifine.expr.ParseException;
+import net.minecraft.client.resources.expression.ExpressionParser;
+import net.minecraft.client.resources.expression.IExpressionFloat;
+import net.minecraft.client.resources.expression.ParseException;
 
 public class ModelVariableUpdater {
    private String modelVariableName;

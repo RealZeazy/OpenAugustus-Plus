@@ -29,6 +29,8 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ItemTransformVec3f;
 import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.shader.ShaderPasses;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -63,8 +65,6 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3i;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.ShadersRender;
 import org.lwjgl.Sys;
 import org.lwjgl.opengl.GL11;
 
@@ -197,7 +197,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    }
 
    private void renderEffect(IBakedModel bakedModel, ItemStack stack) {
-      if ((!VideoSettings.current().ofCustomItems || CustomItems.isUseGlint()) && (!Shaders.shaderPackLoaded || !Shaders.isShadowPass)) {
+      if ((!VideoSettings.current().ofCustomItems || CustomItems.isUseGlint()) && (!ShaderPipeline.shaderPackLoaded || !ShaderPipeline.isShadowPass)) {
          EventItemGlint event = ItemGlintListener.onItemGlint(stack, -8372020, 1.0);
          GlStateManager.depthMask(false);
          GlStateManager.depthFunc(514);
@@ -205,8 +205,8 @@ public class RenderItem implements IResourceManagerReloadListener {
          GlStateManager.blendFunc(768, 1);
          GL11.glDisable(3008);
          this.textureManager.bindTexture(RES_ITEM_GLINT);
-         if (Shaders.shaderPackLoaded && !this.renderItemGui) {
-            ShadersRender.renderEnchantedGlintBegin();
+         if (ShaderPipeline.shaderPackLoaded && !this.renderItemGui) {
+            ShaderPasses.renderEnchantedGlintBegin();
          }
 
          GlStateManager.matrixMode(5890);
@@ -217,8 +217,8 @@ public class RenderItem implements IResourceManagerReloadListener {
          GlStateManager.depthFunc(515);
          GlStateManager.depthMask(true);
          this.textureManager.bindTexture(TextureMap.locationBlocksTexture);
-         if (Shaders.shaderPackLoaded && !this.renderItemGui) {
-            ShadersRender.renderEnchantedGlintEnd();
+         if (ShaderPipeline.shaderPackLoaded && !this.renderItemGui) {
+            ShaderPasses.renderEnchantedGlintEnd();
          }
 
          GL11.glEnable(3008);
@@ -384,7 +384,7 @@ public class RenderItem implements IResourceManagerReloadListener {
       int compileList = 0;
       long now = 0L;
       long cacheKey = ItemModelListCache.NO_KEY;
-      if (!flag && !this.renderModelEmissive && !Shaders.shaderPackLoaded) {
+      if (!flag && !this.renderModelEmissive && !ShaderPipeline.shaderPackLoaded) {
          cached = this.modelListCache.get(bakedModel);
          if (!cached.empty) {
             cacheKey = modelListKey(cached, n, stack);

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.inventory.GuiEditSign;
 import net.minecraft.client.model.ModelSign;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.resources.PackValues;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
@@ -16,7 +17,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class TileEntitySignRenderer extends TileEntitySpecialRenderer {
@@ -37,7 +37,7 @@ public class TileEntitySignRenderer extends TileEntitySpecialRenderer {
    }
 
    private static boolean isRenderText(TileEntitySign tileEntitySign) {
-      if (Shaders.isShadowPass) {
+      if (ShaderPipeline.isShadowPass) {
          return false;
       } else if (Minecraft.getMinecraft().currentScreen instanceof GuiEditSign) {
          return true;

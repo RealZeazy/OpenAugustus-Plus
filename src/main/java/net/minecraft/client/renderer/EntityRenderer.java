@@ -64,6 +64,8 @@ import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.culling.ICamera;
+import net.minecraft.client.renderer.shader.ShaderPasses;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.RandomEntities;
@@ -112,19 +114,13 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.GlErrors;
-import net.optifine.Lagometer;
-import net.optifine.shaders.Shaders;
-import net.optifine.shaders.ShadersRender;
-import net.optifine.util.MemoryMonitor;
-import net.optifine.util.TimedEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.util.glu.Project;
 
 public class EntityRenderer implements IResourceManagerReloadListener {
@@ -350,11 +346,11 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private void drawOpaqueTerrain(RenderGlobal world, Entity camera, float partialTicks, int pass, boolean shaders) {
-      boolean bindTerrain = shaders && Shaders.isRenderingWorld;
+      boolean bindTerrain = shaders && ShaderPipeline.isRenderingWorld;
       GlStateManager.disableAlpha();
       if (bindTerrain) {
-         Shaders.fogEnabled = true;
-         Shaders.useProgram(Shaders.ProgramTerrain);
+         ShaderPipeline.fogEnabled = true;
+         ShaderPipeline.useProgram(ShaderPipeline.ProgramTerrain);
       }
       try {
          world.renderBlockLayer(EnumWorldBlockLayer.SOLID, partialTicks, pass, camera);
@@ -364,7 +360,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.drawCutoutLayer(world, camera, partialTicks, pass, bindTerrain, atlas, EnumWorldBlockLayer.CUTOUT);
       } finally {
          if (bindTerrain) {
-            Shaders.useProgram(Shaders.ProgramTexturedLit);
+            ShaderPipeline.useProgram(ShaderPipeline.ProgramTexturedLit);
          }
       }
    }
@@ -372,7 +368,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    private void drawCutoutLayer(RenderGlobal world, Entity camera, float partialTicks, int pass,
       boolean shaders, ITextureObject atlas, EnumWorldBlockLayer layer) {
       if (shaders) {
-         Shaders.useProgram(Shaders.ProgramTerrain);
+         ShaderPipeline.useProgram(ShaderPipeline.ProgramTerrain);
       }
       atlas.setBlurMipmap(false, layer == EnumWorldBlockLayer.CUTOUT_MIPPED && this.mc.gameSettings.mipmapLevels > 0);
       try {
@@ -383,9 +379,9 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private void renderWorldPass(int n, float f, long l, long l2) {
-      boolean flag = Shaders.shaderPackLoaded && Display.isVisible();
+      boolean flag = ShaderPipeline.shaderPackLoaded && Display.isVisible();
       if (flag) {
-         Shaders.beginRenderPass(n, f, l);
+         ShaderPipeline.beginRenderPass(n, f, l);
       }
 
       RenderGlobal renderGlobal = this.mc.renderGlobal;
@@ -394,7 +390,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlStateManager.enableCull();
       this.mc.mcProfiler.endStartSection("clear");
       if (flag) {
-         Shaders.setViewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
+         ShaderPipeline.setViewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
       } else {
          GlStateManager.viewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
       }
@@ -402,20 +398,20 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       this.updateFogColor(f);
       GlStateManager.clear(16640);
       if (flag) {
-         Shaders.clearRenderBuffer();
+         ShaderPipeline.clearRenderBuffer();
       }
 
       this.mc.mcProfiler.endStartSection("camera");
       this.setupCameraTransform(f, n);
       if (flag) {
-         Shaders.setCamera(f);
+         ShaderPipeline.setCamera(f);
       }
 
       ActiveRenderInfo.updateRenderInfo(this.mc.thePlayer, this.mc.gameSettings.thirdPersonView == 2);
       this.mc.mcProfiler.endStartSection("frustum");
       ClippingHelper instance = ClippingHelperImpl.getInstance();
       this.mc.mcProfiler.endStartSection("culling");
-      instance.disabled = Shaders.shaderPackLoaded && !Shaders.isFrustumCulling();
+      instance.disabled = ShaderPipeline.shaderPackLoaded && !ShaderPipeline.isFrustumCulling();
       Frustum frustum = new Frustum(instance);
       Entity renderViewEntity = this.mc.getRenderViewEntity();
       double d = renderViewEntity.lastTickPosX + (renderViewEntity.posX - renderViewEntity.lastTickPosX) * (double)f;
@@ -423,7 +419,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       double d3 = renderViewEntity.lastTickPosZ + (renderViewEntity.posZ - renderViewEntity.lastTickPosZ) * (double)f;
       frustum.setPosition(d, d2, d3);
 
-      if ((VideoSettings.current().ofSky || VideoSettings.current().ofSunMoon || VideoSettings.current().ofStars) && !Shaders.isShadowPass) {
+      if ((VideoSettings.current().ofSky || VideoSettings.current().ofSunMoon || VideoSettings.current().ofStars) && !ShaderPipeline.isShadowPass) {
          this.setupFog(-1, f);
          this.mc.mcProfiler.endStartSection("sky");
          GlStateManager.matrixMode(5889);
@@ -432,12 +428,12 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          Project.gluPerspective(this.getFOVModifier(f, true), event.getAspectRatio(), 0.05F, this.clipDistance);
          GlStateManager.matrixMode(5888);
          if (flag) {
-            Shaders.beginSky();
+            ShaderPipeline.beginSky();
          }
 
          renderGlobal.renderSky(f, n);
          if (flag) {
-            Shaders.endSky();
+            ShaderPipeline.endSky();
          }
 
          GlStateManager.matrixMode(5889);
@@ -466,13 +462,13 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
       if (n == 0 || n == 2) {
          this.mc.mcProfiler.endStartSection("updatechunks");
-         Lagometer.timerChunkUpload.start();
+         FrameTimings.timerChunkUpload.start();
          this.mc.renderGlobal.updateChunks(l);
-         Lagometer.timerChunkUpload.end();
+         FrameTimings.timerChunkUpload.end();
       }
 
       this.mc.mcProfiler.endStartSection("terrain");
-      Lagometer.timerTerrain.start();
+      FrameTimings.timerTerrain.start();
       if (this.mc.gameSettings.ofSmoothFps && n > 0) {
          this.mc.mcProfiler.endStartSection("finish");
          GL11.glFinish();
@@ -482,7 +478,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlStateManager.matrixMode(5888);
       GlStateManager.pushMatrix();
       this.drawOpaqueTerrain(renderGlobal, renderViewEntity, f, n, flag);
-      Lagometer.timerTerrain.end();
+      FrameTimings.timerTerrain.end();
       GlStateManager.shadeModel(7424);
       GlStateManager.alphaFunc(516, 0.1F);
       if (!this.debugView) {
@@ -540,7 +536,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.enableLightmap();
          this.mc.mcProfiler.endStartSection("litParticles");
          if (flag) {
-            Shaders.beginLitParticles();
+            ShaderPipeline.beginLitParticles();
          }
 
          effectRenderer.renderLitParticles(renderViewEntity, f);
@@ -548,37 +544,37 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.setupFog(0, f);
          this.mc.mcProfiler.endStartSection("particles");
          if (flag) {
-            Shaders.beginParticles();
+            ShaderPipeline.beginParticles();
          }
 
          effectRenderer.renderParticles(renderViewEntity, f);
          if (flag) {
-            Shaders.endParticles();
+            ShaderPipeline.endParticles();
          }
 
          this.disableLightmap();
       }
 
       GlStateManager.depthMask(false);
-      if (Shaders.shaderPackLoaded) {
-         GlStateManager.depthMask(Shaders.isRainDepth());
+      if (ShaderPipeline.shaderPackLoaded) {
+         GlStateManager.depthMask(ShaderPipeline.isRainDepth());
       }
 
       GlStateManager.enableCull();
       this.mc.mcProfiler.endStartSection("weather");
       if (flag) {
-         Shaders.beginWeather();
+         ShaderPipeline.beginWeather();
       }
 
       this.renderRainSnow(f);
       if (flag) {
-         Shaders.endWeather();
+         ShaderPipeline.endWeather();
       }
 
       GlStateManager.depthMask(true);
       renderGlobal.renderWorldBorder(renderViewEntity, f);
       if (flag) {
-         Shaders.preWater();
+         ShaderPipeline.preWater();
       }
 
       GlStateManager.disableBlend();
@@ -592,12 +588,12 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlStateManager.shadeModel(7425);
       this.mc.mcProfiler.endStartSection("translucent");
       if (flag) {
-         Shaders.beginWater();
+         ShaderPipeline.beginWater();
       }
 
       renderGlobal.renderBlockLayer(EnumWorldBlockLayer.TRANSLUCENT, (double)f, n, renderViewEntity);
       if (flag) {
-         Shaders.endWater();
+         ShaderPipeline.endWater();
       }
 
       Augustus.getInstance().getClass();
@@ -615,11 +611,11 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       }
 
       if (flag && shaderProgramSwitchEnabled) {
-         Shaders.useProgram(Shaders.ProgramNone);
+         ShaderPipeline.useProgram(ShaderPipeline.ProgramNone);
       }
 
       GlStateManager.enableBlend();
-      if (!Shaders.isShadowPass) {
+      if (!ShaderPipeline.isShadowPass) {
          RenderPassType rendeR3D = RenderPassType.RENDER3D;
          RenderListener.onRender(f, (ScaledResolution)null, rendeR3D);
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -627,7 +623,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
       GlStateManager.disableBlend();
       if (flag && shaderProgramSwitchEnabled) {
-         Shaders.useProgram(Shaders.activeProgram);
+         ShaderPipeline.useProgram(ShaderPipeline.activeProgram);
       }
 
       this.mc.mcProfiler.endStartSection("hand");
@@ -637,15 +633,15 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          }
       }
 
-      if (this.renderHand && !Shaders.isShadowPass) {
+      if (this.renderHand && !ShaderPipeline.isShadowPass) {
          if (flag) {
-            ShadersRender.renderHand1(this, f, n);
-            Shaders.renderCompositeFinal();
+            ShaderPasses.renderHand1(this, f, n);
+            ShaderPipeline.renderCompositeFinal();
          }
 
          GlStateManager.clear(256);
          if (flag) {
-            ShadersRender.renderFPOverlay(this, f, n);
+            ShaderPasses.renderFPOverlay(this, f, n);
          } else {
             this.renderHand(f, n);
          }
@@ -653,12 +649,12 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.renderWorldDirections(f);
       }
 
-      if (this.renderHand && !Shaders.isShadowPass) {
+      if (this.renderHand && !ShaderPipeline.isShadowPass) {
          GlStateManager.clear(256);
       }
 
-      if (Shaders.shaderPackLoaded) {
-         Shaders.endRender();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.endRender();
       }
    }
 
@@ -824,7 +820,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.fogColorBlue = f14;
       }
 
-      Shaders.setClearColor(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 0.0F);
+      ShaderPipeline.setClearColor(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 0.0F);
    }
 
    private void setupFog(int n, float f) {
@@ -1213,8 +1209,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private FloatBuffer setFogColorBuffer(float f, float f2, float f3, float f4) {
-      if (Shaders.shaderPackLoaded) {
-         Shaders.setFogColor(f, f2, f3);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.setFogColor(f, f2, f3);
       }
 
       ((Buffer)this.fogColorBuffer).clear();
@@ -1239,8 +1235,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             GlStateManager.translate((float)(-(n * 2 - 1)) * f2, 0.0F, 0.0F);
          }
 
-         if (Shaders.shaderPackLoaded) {
-            Shaders.applyHandDepth();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.applyHandDepth();
          }
 
          EventPerspective event = PerspectiveListener.onPerspective((float)this.mc.displayWidth / (float)this.mc.displayHeight, true);
@@ -1262,8 +1258,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             flag4 = this.mc.getRenderViewEntity() instanceof EntityLivingBase && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping();
             if (this.mc.gameSettings.thirdPersonView == 0 && !flag4 && !this.mc.gameSettings.hideGUI && !this.mc.playerController.isSpectator()) {
                this.enableLightmap();
-               if (Shaders.shaderPackLoaded) {
-                  ShadersRender.renderItemFP(this.itemRenderer, f, flag3);
+               if (ShaderPipeline.shaderPackLoaded) {
+                  ShaderPasses.renderItemFP(this.itemRenderer, f, flag3);
                } else {
                   this.itemRenderer.renderItemInFirstPerson(f);
                }
@@ -1352,8 +1348,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          renderViewEntity.prevPosZ = freeCam.prevCameraPos.zCoord;
       }
 
-      if (Shaders.shaderPackLoaded) {
-         Shaders.beginRender(this.mc, f, l);
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.beginRender(this.mc, f, l);
       }
 
       GlStateManager.enableDepth();
@@ -1388,7 +1384,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private void renderCloudsCheck(RenderGlobal renderGlobal, float f, int n) {
-      if (this.mc.gameSettings.renderDistanceChunks >= 4 && !VideoSettings.isCloudsOff() && Shaders.shouldRenderClouds(this.mc.gameSettings)) {
+      if (this.mc.gameSettings.renderDistanceChunks >= 4 && !VideoSettings.isCloudsOff() && ShaderPipeline.shouldRenderClouds(this.mc.gameSettings)) {
          this.mc.mcProfiler.endStartSection("clouds");
          GlStateManager.matrixMode(5889);
          GlStateManager.loadIdentity();
@@ -1491,8 +1487,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager.enableTexture2D();
       GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-      if (Shaders.shaderPackLoaded) {
-         Shaders.enableLightmap();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.enableLightmap();
       }
    }
 
@@ -1506,9 +1502,9 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          if (integratedServer != null) {
             if (!this.mc.isGamePaused() && !(this.mc.currentScreen instanceof GuiDownloadTerrain)) {
                if (this.serverWaitTime > 0) {
-                  Lagometer.timerServer.start();
+                  FrameTimings.timerServer.start();
                   ClientRuntime.sleep((long)this.serverWaitTime);
-                  Lagometer.timerServer.end();
+                  FrameTimings.timerServer.end();
                   this.serverWaitTimeCurrent = this.serverWaitTime;
                }
 
@@ -1607,8 +1603,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
       GlStateManager.disableTexture2D();
       GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-      if (Shaders.shaderPackLoaded) {
-         Shaders.disableLightmap();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.disableLightmap();
       }
    }
 
@@ -1738,7 +1734,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    private void frameFinish() {
       if (this.mc.theWorld != null && VideoSettings.current().ofShowGlErrors && TimedEvent.isActive("CheckGlErrorFrameFinish", 10000L)) {
          int n = GlStateManager.glGetError();
-         if (n != 0 && GlErrors.isEnabled(n)) {
+         if (n != 0 && RenderErrors.isEnabled(n)) {
             String glErrorString = RenderDevice.getGlErrorString(n);
             ChatComponentText chatComponentText = new ChatComponentText(I18n.format("of.message.openglError", new Object[]{n, glErrorString}));
             this.mc.ingameGUI.getChatGUI().printChatMessage(chatComponentText);
@@ -2209,7 +2205,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                }
 
                if (this.mc.gameSettings.showDebugInfo) {
-                  Lagometer.showLagometer(sr);
+                  FrameTimings.showLagometer(sr);
                }
             }
 
@@ -2260,14 +2256,14 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       this.frameFinish();
       this.waitForServerThread();
       MemoryMonitor.update();
-      Lagometer.updateLagometer();
+      FrameTimings.updateLagometer();
       if (this.mc.gameSettings.ofProfiler) {
          this.mc.gameSettings.showDebugProfilerChart = true;
       }
    }
 
    private void frameInit() {
-      GlErrors.frameStart();
+      RenderErrors.frameStart();
       if (!this.initialized) {
          TextureUtils.registerResourceListener();
          if (RenderDevice.getBitsOs() == 64 && RenderDevice.getBitsJre() == 32) {
@@ -2299,8 +2295,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          this.updatedWorld = theWorld;
       }
 
-      if (!this.setFxaaShader(Shaders.configAntialiasingLevel)) {
-         Shaders.configAntialiasingLevel = 0;
+      if (!this.setFxaaShader(ShaderPipeline.configAntialiasingLevel)) {
+         ShaderPipeline.configAntialiasingLevel = 0;
       }
    }
 

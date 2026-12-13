@@ -28,9 +28,13 @@ import net.minecraft.client.renderer.RegionRenderCacheBuilder;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.ViewFrustum;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.block.BlockRenderContext;
+import net.minecraft.client.renderer.block.MutableBlockPosition;
 import net.minecraft.client.renderer.block.model.CustomBlockLayers;
 import net.minecraft.client.renderer.culling.AabbFrame;
 import net.minecraft.client.renderer.culling.ICamera;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexWriter;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.client.settings.VideoSettings;
@@ -42,10 +46,6 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
-import net.optifine.BlockPosM;
-import net.optifine.render.RenderEnv;
-import net.optifine.shaders.SVertexBuilder;
-import net.optifine.shaders.Shaders;
 
 public class RenderChunk {
    public static final EnumWorldBlockLayer[] ENUM_WORLD_BLOCK_LAYERS = EnumWorldBlockLayer.values();
@@ -145,7 +145,7 @@ public class RenderChunk {
          task.region = this.createRegionRenderCache(this.world, x - 1, y - 1, z - 1, x + 16, y + 16, z + 16, 1);
          if (cached != null) {
             task.cachedBlocks = new IBlockState[4096];
-            BlockPosM cursor = new BlockPosM(x, y, z);
+            MutableBlockPosition cursor = new MutableBlockPosition(x, y, z);
             for (int i = 0; i < 4096; ++i) {
                cursor.setXyz(x + (i & 15), y + (i >> 4 & 15), z + (i >> 8));
                task.cachedBlocks[i] = cached.get0(cursor);
@@ -295,7 +295,7 @@ public class RenderChunk {
             mesh.setLayerStarted(layer);
             if (target.getVertexCount() > 0) {
                mesh.setLayerUsed(layer);
-               if (Shaders.shaderPackLoaded) SVertexBuilder.calcNormalChunkLayer(target);
+               if (ShaderPipeline.shaderPackLoaded) ShaderVertexWriter.calcNormalChunkLayer(target);
                if (target.animatedSprites != null && !target.animatedSprites.isEmpty()) {
                   mesh.setAnimatedSprites(layer, (BitSet)target.animatedSprites.clone());
                }
@@ -313,7 +313,7 @@ public class RenderChunk {
       RegionRenderCache region = task.region;
       BlockRendererDispatcher dispatcher = Minecraft.getMinecraft().getBlockRendererDispatcher();
       EventRenderBlock event = new EventRenderBlock(null, null);
-      BlockPosM pos = new BlockPosM(x, y, z, 3);
+      MutableBlockPosition pos = new MutableBlockPosition(x, y, z, 3);
       for (int dz = 0; dz < 16; ++dz) {
          if (task.isFinished()) return;
          for (int dy = 0; dy < 16; ++dy) {
@@ -335,7 +335,7 @@ public class RenderChunk {
                   this.preRenderBlocks(target, x, y, z);
                }
                if (target.renderEnv != null) target.renderEnv.reset(state, null);
-               RenderEnv env = target.getRenderEnv(state, pos);
+               BlockRenderContext env = target.getRenderEnv(state, pos);
                env.setRegionRenderCacheBuilder(buffers);
                dispatcher.renderBlock(state, pos, region, target);
                if (env.isOverlaysRendered()) env.setOverlaysRendered(false);

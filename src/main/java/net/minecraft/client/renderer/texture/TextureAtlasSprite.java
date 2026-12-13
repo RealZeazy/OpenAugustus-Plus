@@ -7,16 +7,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.shader.ShaderTextures;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.data.AnimationFrame;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
+import net.minecraft.client.resources.util.CounterInt;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.ShadersTex;
-import net.optifine.util.CounterInt;
 
 public class TextureAtlasSprite {
    private final String iconName;
@@ -251,7 +251,7 @@ public class TextureAtlasSprite {
       // Shader channels carry data, not cutout colors. Keep the shader's four-channel filter.
       for (Object frame : sprite.framesTextureData) {
          if (frame != null) {
-            ShadersTex.genMipmapsSimple(levels, sprite.width, (int[][])frame);
+            ShaderTextures.genMipmapsSimple(levels, sprite.width, (int[][])frame);
          }
       }
       return sprite;

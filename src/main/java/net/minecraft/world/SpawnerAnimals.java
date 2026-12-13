@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import net.minecraft.block.Block;
+import net.minecraft.client.renderer.block.MutableBlockPosition;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntitySpawnPlacementRegistry;
 import net.minecraft.entity.EnumCreatureType;
@@ -18,7 +19,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.WeightedRandom;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
-import net.optifine.BlockPosM;
 
 public final class SpawnerAnimals {
    private static final int MOB_COUNT_DIV = (int)Math.pow(17.0, 2.0);
@@ -50,7 +50,7 @@ public final class SpawnerAnimals {
       }
    }
 
-   private static BlockPosM getRandomChunkPosition(World world, int n, int n2, BlockPosM blockPosM) {
+   private static MutableBlockPosition getRandomChunkPosition(World world, int n, int n2, MutableBlockPosition blockPosM) {
       Chunk chunkFromChunkCoords = world.getChunkFromChunkCoords(n, n2);
       int n3 = n * 16 + world.rand.nextInt(16);
       int n4 = n2 * 16 + world.rand.nextInt(16);
@@ -106,7 +106,7 @@ public final class SpawnerAnimals {
 
          int n4 = 0;
          BlockPos spawnPoint = world.getSpawnPoint();
-         BlockPosM blockPosM = new BlockPosM(0, 0, 0);
+         MutableBlockPosition blockPosM = new MutableBlockPosition(0, 0, 0);
          new BlockPos.MutableBlockPos();
 
          for (EnumCreatureType enumCreatureType : EnumCreatureType.values()) {
@@ -114,7 +114,7 @@ public final class SpawnerAnimals {
                if (world.countEntities(enumCreatureType.getCreatureClass()) <= (enumCreatureType.getMaxNumberOfCreature() * this.countChunkPos / MOB_COUNT_DIV)) {
                   outerLoop:
                   for (ChunkCoordIntPair chunkCoordIntPair2 : (Iterable<ChunkCoordIntPair>)(this.eligibleChunksForSpawning)) {
-                     BlockPosM randomChunkPosition = getRandomChunkPosition(world, chunkCoordIntPair2.chunkXPos, chunkCoordIntPair2.chunkZPos, blockPosM);
+                     MutableBlockPosition randomChunkPosition = getRandomChunkPosition(world, chunkCoordIntPair2.chunkXPos, chunkCoordIntPair2.chunkZPos, blockPosM);
                      int x = randomChunkPosition.getX();
                      int y = randomChunkPosition.getY();
                      int z = randomChunkPosition.getZ();

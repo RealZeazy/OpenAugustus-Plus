@@ -3,8 +3,8 @@ package net.minecraft.client;
 import java.awt.Desktop;
 import java.net.URI;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.video.GuiMessage;
 import net.minecraft.client.renderer.RenderLog;
-import net.optifine.gui.GuiMessage;
 
 public final class ClientRuntime {
    private ClientRuntime() {

@@ -1,15 +1,15 @@
 package net.augustus.utils.pathfinding;
 
-import net.augustus.Augustus;
-import net.augustus.events.listeners.RenderListener;
-import net.augustus.render.RenderUtil;
-import net.augustus.utils.math.MathStatisticsUtil;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.PriorityQueue;
+import net.augustus.Augustus;
+import net.augustus.events.listeners.RenderListener;
+import net.augustus.render.RenderUtil;
 import net.augustus.utils.interfaces.MC;
+import net.augustus.utils.math.MathStatisticsUtil;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLadder;
 import net.minecraft.block.BlockLiquid;
@@ -17,6 +17,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.init.Blocks;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -28,7 +29,6 @@ import net.minecraft.util.Vec3;
 import net.minecraft.util.Vec3i;
 import net.minecraft.world.border.WorldBorder;
 import net.minecraft.world.chunk.Chunk;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class AStarPathFinder implements MC, RenderListener {
@@ -224,8 +224,8 @@ public class AStarPathFinder implements MC, RenderListener {
       GL11.glEnable(2848);
       GlStateManager.disableTexture2D();
       GlStateManager.disableAlpha();
-      if (Shaders.shaderPackLoaded) {
-         Shaders.disableTexture2D();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.disableTexture2D();
       }
 
       GlStateManager.disableCull();

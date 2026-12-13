@@ -7,11 +7,14 @@ import net.augustus.modules.render.helper.XRayRenderMode;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.BlockRenderContext;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BetterSnow;
 import net.minecraft.client.renderer.block.model.BlockModelCustomizer;
 import net.minecraft.client.renderer.block.model.ListQuadsOverlay;
 import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.renderer.shader.ShaderVertexWriter;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.model.IBakedModel;
@@ -25,9 +28,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.Vec3i;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.render.RenderEnv;
-import net.optifine.shaders.SVertexBuilder;
-import net.optifine.shaders.Shaders;
 
 public class BlockModelRenderer {
    private static float aoLightValueOpaque = 0.2F;
@@ -36,7 +36,7 @@ public class BlockModelRenderer {
       EnumWorldBlockLayer.CUTOUT, EnumWorldBlockLayer.CUTOUT_MIPPED, EnumWorldBlockLayer.TRANSLUCENT
    };
 
-   private void renderQuadsSmooth(IBlockAccess world, IBlockState state, BlockPos pos, WorldRenderer worldRenderer, List list, RenderEnv renderEnv) {
+   private void renderQuadsSmooth(IBlockAccess world, IBlockState state, BlockPos pos, WorldRenderer worldRenderer, List list, BlockRenderContext renderEnv) {
       Block block = state.getBlock();
       float[] quadBounds = renderEnv.getQuadBounds();
       BitSet boundsFlags = renderEnv.getBoundsFlags();
@@ -232,7 +232,7 @@ public class BlockModelRenderer {
       return this.renderModelSmooth(world, bakedModel, world.getBlockState(pos), pos, worldRenderer, flag);
    }
 
-   private void renderQuadsFlat(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, int n, boolean flag, WorldRenderer worldRenderer, List list, RenderEnv renderEnv) {
+   private void renderQuadsFlat(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing facing, int n, boolean flag, WorldRenderer worldRenderer, List list, BlockRenderContext renderEnv) {
       Block block = state.getBlock();
       BitSet boundsFlags = renderEnv.getBoundsFlags();
       double x = (double)pos.getX();
@@ -322,19 +322,19 @@ public class BlockModelRenderer {
          boolean flag2 = Minecraft.isAmbientOcclusionEnabled() && state.getBlock().getLightValue() == 0 && bakedModel.isAmbientOcclusion();
 
          try {
-            if (Shaders.shaderPackLoaded) {
-               SVertexBuilder.pushEntity(state, pos, world, worldRenderer);
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderVertexWriter.pushEntity(state, pos, world, worldRenderer);
             }
 
-            RenderEnv renderEnv = worldRenderer.getRenderEnv(state, pos);
+            BlockRenderContext renderEnv = worldRenderer.getRenderEnv(state, pos);
             bakedModel = BlockModelCustomizer.getRenderModel(bakedModel, state, renderEnv);
             boolean flag3 = flag2 ? this.renderModelSmooth(world, bakedModel, state, pos, worldRenderer, flag) : this.renderModelFlat(world, bakedModel, state, pos, worldRenderer, flag);
             if (flag3) {
                this.renderOverlayModels(world, bakedModel, state, pos, worldRenderer, flag, 0L, renderEnv, flag2);
             }
 
-            if (Shaders.shaderPackLoaded) {
-               SVertexBuilder.popEntity(worldRenderer);
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderVertexWriter.popEntity(worldRenderer);
             }
 
             return flag3;
@@ -378,7 +378,7 @@ public class BlockModelRenderer {
          flag3 = blockRenderMode == XRayRenderMode.FORCE_VISIBLE;
       }
 
-      RenderEnv renderEnv = worldRenderer.getRenderEnv(state, pos);
+      BlockRenderContext renderEnv = worldRenderer.getRenderEnv(state, pos);
       EnumWorldBlockLayer blockLayer = worldRenderer.getBlockLayer();
 
       for (EnumFacing facing : EnumFacing.VALUES) {
@@ -420,7 +420,7 @@ public class BlockModelRenderer {
          flag3 = blockRenderMode == XRayRenderMode.FORCE_VISIBLE;
       }
 
-      RenderEnv renderEnv = worldRenderer.getRenderEnv(state, pos);
+      BlockRenderContext renderEnv = worldRenderer.getRenderEnv(state, pos);
       EnumWorldBlockLayer blockLayer = worldRenderer.getBlockLayer();
 
       for (EnumFacing facing : EnumFacing.VALUES) {
@@ -453,7 +453,7 @@ public class BlockModelRenderer {
    }
 
    private void renderOverlayModels(
-      IBlockAccess world, IBakedModel bakedModel, IBlockState state, BlockPos pos, WorldRenderer worldRenderer, boolean flag, long l, RenderEnv renderEnv, boolean flag2
+      IBlockAccess world, IBakedModel bakedModel, IBlockState state, BlockPos pos, WorldRenderer worldRenderer, boolean flag, long l, BlockRenderContext renderEnv, boolean flag2
    ) {
       if (renderEnv.isOverlaysRendered()) {
          for (EnumWorldBlockLayer enumWorldBlockLayer : OVERLAY_LAYERS) {
@@ -517,7 +517,7 @@ public class BlockModelRenderer {
 
    public static void updateAoLightValue() {
       aoLightValueOpaque = 1.0F - VideoSettings.getAmbientOcclusionLevel() * 0.8F;
-      separateAoLightValue = Shaders.shaderPackLoaded && Shaders.isSeparateAo();
+      separateAoLightValue = ShaderPipeline.shaderPackLoaded && ShaderPipeline.isSeparateAo();
    }
 
    public static class EnumFacingSwitchMap {

@@ -1,14 +1,14 @@
 package net.minecraft.client.renderer.texture;
 
-import net.minecraft.client.resources.PackValues;
-import net.minecraft.client.renderer.RenderLog;
-import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.Properties;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderLog;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.rules.ConnectedParser;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.config.ConnectedParser;
 
 public class RandomEntityProperties {
    public String name = null;

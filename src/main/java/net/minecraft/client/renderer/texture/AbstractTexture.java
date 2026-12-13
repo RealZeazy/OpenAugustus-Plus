@@ -1,8 +1,8 @@
 package net.minecraft.client.renderer.texture;
 
 import net.minecraft.client.renderer.GlStateManager;
-import net.optifine.shaders.MultiTexID;
-import net.optifine.shaders.ShadersTex;
+import net.minecraft.client.renderer.shader.MultiTexID;
+import net.minecraft.client.renderer.shader.ShaderTextures;
 import org.lwjgl.opengl.GL11;
 
 public abstract class AbstractTexture implements ITextureObject {
@@ -49,7 +49,7 @@ public abstract class AbstractTexture implements ITextureObject {
 
    @Override
    public MultiTexID getMultiTexID() {
-      return ShadersTex.getMultiTexID(this);
+      return ShaderTextures.getMultiTexID(this);
    }
 
    @Override
@@ -58,7 +58,7 @@ public abstract class AbstractTexture implements ITextureObject {
    }
 
    public void deleteGlTexture() {
-      ShadersTex.deleteTextures(this, this.glTextureId);
+      ShaderTextures.deleteTextures(this, this.glTextureId);
       if (this.glTextureId != -1) {
          TextureUtil.deleteTexture(this.glTextureId);
          this.glTextureId = -1;

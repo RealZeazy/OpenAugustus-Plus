@@ -1,29 +1,29 @@
 package net.minecraft.client.renderer.texture;
 
-import net.minecraft.client.resources.PackValues;
-import net.minecraft.client.renderer.RenderLog;
-import net.minecraft.client.Minecraft;
 import java.util.Properties;
-import net.optifine.config.VillagerProfession;
-import net.optifine.config.Matches;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.renderer.RenderLog;
+import net.minecraft.client.renderer.Weather;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.rules.ConnectedParser;
+import net.minecraft.client.resources.rules.Matches;
+import net.minecraft.client.resources.rules.NbtTagValue;
+import net.minecraft.client.resources.rules.RangeInt;
+import net.minecraft.client.resources.rules.RangeListInt;
+import net.minecraft.client.resources.rules.VillagerProfession;
+import net.minecraft.client.resources.util.ArrayUtils;
+import net.minecraft.client.resources.util.MathUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.BlockPos;
-import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.config.ConnectedParser;
-import net.optifine.config.NbtTagValue;
-import net.optifine.config.RangeInt;
-import net.optifine.config.RangeListInt;
-import net.optifine.config.Weather;
-import net.optifine.util.ArrayUtils;
-import net.optifine.util.MathUtils;
 
 public class RandomEntityRule {
    private String pathProps = null;

@@ -19,6 +19,9 @@ import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.util.IntegratedServerUtils;
+import net.minecraft.client.resources.util.PropertiesOrdered;
+import net.minecraft.client.resources.util.StrUtils;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.DataWatcher;
 import net.minecraft.entity.Entity;
@@ -27,9 +30,6 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.optifine.util.IntegratedServerUtils;
-import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.StrUtils;
 
 public class RandomEntities {
    private static volatile Map<String, RandomEntityProperties> mapProperties = java.util.Collections.emptyMap();

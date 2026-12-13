@@ -21,7 +21,7 @@ OpenAugustus Plus is an improved version of OpenAugustus b4.23.3 with its own fi
 
 ## About
 
-OpenAugustus is a source reconstruction of the Augustus b4.23.3 client for Minecraft 1.8.9, with OptiFine, Baritone, ViaVersion and WDL built in. OpenAugustus Plus builds on it with interface work, bug fixes and cleanup. Every change is listed in the [commit history](https://github.com/hexwhites/OpenAugustus-Plus/commits/main).
+OpenAugustus is a source reconstruction of the Augustus b4.23.3 client for Minecraft 1.8.9. OpenAugustus Plus handles rendering, video settings, resource packs and shaders directly in the client using LWJGL 3. Existing OptiFine settings and pack formats are supported without installing a separate mod. Every change is listed in the [commit history](https://github.com/hexwhites/OpenAugustus-Plus/commits/main).
 
 ## Building
 
@@ -58,7 +58,7 @@ java -jar build\libs\OpenAugustus-Plus.jar
 
 | Path | Contents |
 | --- | --- |
-| `src/main/java` | Client source, plus Minecraft 1.8.9, OptiFine, Baritone, ViaVersion, WDL and other bundled code |
+| `src/main/java` | Client source, plus Minecraft 1.8.9, its client renderer, Baritone, ViaVersion, WDL and other bundled code |
 | `src/main/resources` | Assets, shaders, natives and third-party licenses |
 | `libs/` | Third-party libraries bundled with the original client |
 | `docs/` | README images |

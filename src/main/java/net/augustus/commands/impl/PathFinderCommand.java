@@ -1,5 +1,7 @@
 package net.augustus.commands.impl;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import net.augustus.Augustus;
 import net.augustus.commands.Command;
 import net.augustus.events.EventManager;
@@ -12,16 +14,13 @@ import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.pathfinding.AStarPathFinder;
 import net.augustus.utils.pathfinding.PathBlockPos;
 import net.augustus.utils.pathfinding.PathNode;
-import java.util.ArrayList;
-import java.util.Collections;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class PathFinderCommand extends Command implements RenderListener, UpdateListener, PacketListener {
@@ -54,8 +53,8 @@ public class PathFinderCommand extends Command implements RenderListener, Update
          GL11.glEnable(2848);
          GlStateManager.disableDepth();
          GlStateManager.disableTexture2D();
-         if (Shaders.shaderPackLoaded) {
-            Shaders.disableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.disableTexture2D();
          }
 
          GlStateManager.disableCull();
@@ -80,8 +79,8 @@ public class PathFinderCommand extends Command implements RenderListener, Update
          GlStateManager.depthMask(true);
          GlStateManager.enableCull();
          GlStateManager.enableTexture2D();
-         if (Shaders.shaderPackLoaded) {
-            Shaders.enableTexture2D();
+         if (ShaderPipeline.shaderPackLoaded) {
+            ShaderPipeline.enableTexture2D();
          }
 
          GlStateManager.enableDepth();

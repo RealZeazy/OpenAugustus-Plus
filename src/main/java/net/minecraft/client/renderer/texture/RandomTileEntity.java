@@ -1,10 +1,10 @@
 package net.minecraft.client.renderer.texture;
 
 import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.util.TileEntityUtils;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.util.TileEntityUtils;
 
 public class RandomTileEntity implements IRandomEntity {
    private TileEntity tileEntity;

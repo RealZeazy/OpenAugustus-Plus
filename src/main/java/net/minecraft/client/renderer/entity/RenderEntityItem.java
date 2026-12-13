@@ -1,24 +1,22 @@
 package net.minecraft.client.renderer.entity;
 
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import java.util.Random;
-import net.augustus.modules.render.ItemESP;
-import net.augustus.modules.render.M2DItems;
 import net.augustus.ClientManagers;
+import net.augustus.modules.render.ItemESP;
 import net.augustus.render.RenderUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class RenderEntityItem extends Render {
@@ -85,8 +83,8 @@ public class RenderEntityItem extends Render {
             this.itemRenderer.renderItem(entityItem3, itemModel, true, false, false);
             if (ClientManagers.moduleManager.itemESP.isToggled() && ClientManagers.moduleManager.itemESP.mode.getSelectedValue().equals("Box") && entityItem.getEntityItem() != null) {
                if (ItemESP.isItemWhitelisted(entityItem.getEntityItem().getItem())) {
-                  if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
-                     Shaders.useProgram(Shaders.ProgramNone);
+                  if (ShaderPipeline.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
+                     ShaderPipeline.useProgram(ShaderPipeline.ProgramNone);
                   }
 
                   GlStateManager.pushMatrix();
@@ -105,8 +103,8 @@ public class RenderEntityItem extends Render {
                   RenderUtil.setGlColorRgba(1, 1, 1, 1);
                   GL11.glPopMatrix();
                   GlStateManager.popMatrix();
-                  if (Shaders.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
-                     Shaders.useProgram(Shaders.activeProgram);
+                  if (ShaderPipeline.shaderPackLoaded && EntityRenderer.shaderProgramSwitchEnabled) {
+                     ShaderPipeline.useProgram(ShaderPipeline.activeProgram);
                   }
                }
             }
@@ -126,8 +124,8 @@ public class RenderEntityItem extends Render {
 
       if (!itemModel.isGui3d() && ClientManagers.moduleManager.itemESP.isToggled() && ClientManagers.moduleManager.itemESP.mode.getSelectedValue().equals("Box") && entityItem.getEntityItem() != null) {
          if (ItemESP.isItemWhitelisted(entityItem.getEntityItem().getItem())) {
-            if (Shaders.shaderPackLoaded) {
-               Shaders.useProgram(Shaders.ProgramNone);
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderPipeline.useProgram(ShaderPipeline.ProgramNone);
             }
 
             float f10 = 0.046875F * itemModel.getItemCameraTransforms().ground.scale.z * (float)(-n);
@@ -148,8 +146,8 @@ public class RenderEntityItem extends Render {
             RenderUtil.setGlColorRgba(1, 1, 1, 1);
             GL11.glPopMatrix();
             GlStateManager.popMatrix();
-            if (Shaders.shaderPackLoaded) {
-               Shaders.useProgram(Shaders.activeProgram);
+            if (ShaderPipeline.shaderPackLoaded) {
+               ShaderPipeline.useProgram(ShaderPipeline.activeProgram);
             }
          }
       }
