@@ -258,15 +258,35 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    private void onWorldChange(EventLoadWorld event) {
-      if (this.mc.isCallingFromMinecraftThread() && Display.isCreated()) {
+      if (!this.mc.isCallingFromMinecraftThread() || !Display.isCreated()) {
+         return;
+      }
+
+      Display.requireCurrent();
+      try {
+         this.releaseWorldGeometry(event);
+      } finally {
+         this.releaseWorldFonts();
+      }
+   }
+
+   private void releaseWorldGeometry(EventLoadWorld event) {
+      try {
          this.bipedStream.release();
+      } finally {
          // Minecraft only calls setWorldAndLoadRenderers when entering a non-null world.
          if (event.getWorld() == null && this.mc.renderGlobal != null && this.mc.renderGlobal.viewFrustum != null) {
             this.mc.renderGlobal.setWorldAndLoadRenderers(null);
          }
+      }
+   }
+
+   private void releaseWorldFonts() {
+      try {
          if (this.mc.fontRendererObj != null) {
             this.mc.fontRendererObj.releaseTextCache();
          }
+      } finally {
          if (this.mc.standardGalacticFontRenderer != null && this.mc.standardGalacticFontRenderer != this.mc.fontRendererObj) {
             this.mc.standardGalacticFontRenderer.releaseTextCache();
          }
