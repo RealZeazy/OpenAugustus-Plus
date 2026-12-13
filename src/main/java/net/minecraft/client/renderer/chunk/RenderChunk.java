@@ -124,6 +124,7 @@ public class RenderChunk {
    }
 
    private boolean isChunkEmpty(BlockPos pos, BlockStateInterface cached) {
+      if (this.world.getWorldType() == net.minecraft.world.WorldType.DEBUG_WORLD && (pos.getY() == 48 || pos.getY() == 64)) return false;
       if (cached != null) {
          for (int dx = -16; dx <= 16; dx += 16) {
             for (int dz = -16; dz <= 16; dz += 16) {
@@ -297,7 +298,7 @@ public class RenderChunk {
                RenderBlockListener.onRenderBlock(pos, state, event);
                if (block.isOpaqueCube()) graph.setOpaqueCube(pos);
                if (block.hasTileEntity()) {
-                  TileEntity tile = region.getTileEntity(new BlockPos(pos));
+                  TileEntity tile = region.getTileEntity(pos);
                   if (tile != null) {
                      TileEntitySpecialRenderer renderer = TileEntityRendererDispatcher.instance.getSpecialRenderer(tile);
                      if (renderer != null) {
@@ -313,6 +314,7 @@ public class RenderChunk {
                   target.setBlockLayer(layer);
                   this.preRenderBlocks(target, x, y, z);
                }
+               if (target.renderEnv != null) target.renderEnv.reset(state, null);
                RenderEnv env = target.getRenderEnv(state, pos);
                env.setRegionRenderCacheBuilder(buffers);
                dispatcher.renderBlock(state, pos, region, target);
