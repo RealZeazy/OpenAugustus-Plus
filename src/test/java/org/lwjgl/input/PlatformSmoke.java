@@ -10,6 +10,7 @@ import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.shader.ShaderSamplerSmoke;
 import net.minecraft.client.settings.GameSettings;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.Sys;
@@ -157,7 +158,9 @@ public final class PlatformSmoke {
       int vertex = 0, fragment = 0;
       try {
          vertex = compile(GL20.GL_VERTEX_SHADER, "#version 120\nvoid main(){gl_Position=gl_Vertex;}");
-         fragment = compile(GL20.GL_FRAGMENT_SHADER, "#version 120\nuniform vec4 tint; void main(){gl_FragColor=tint;}");
+         fragment = compile(GL20.GL_FRAGMENT_SHADER, "#version 120\nuniform vec4 tint;\n"
+            + "uniform int shadow, gaux1, noisetex, depthtex1, depthtex2, colortex7;\n"
+            + "void main(){ if(shadow+gaux1+noisetex+depthtex1+depthtex2+colortex7<0) discard; gl_FragColor=tint; }");
          GL20.glAttachShader(program, vertex);
          GL20.glAttachShader(program, fragment);
          GL20.glLinkProgram(program);
@@ -165,6 +168,7 @@ public final class PlatformSmoke {
             throw new AssertionError(GL20.glGetProgramInfoLog(program));
          }
          GL20.glUseProgram(program);
+         ShaderSamplerSmoke.check(program);
          FloatBuffer tint = BufferUtils.createFloatBuffer(4);
          tint.put(0).put(1).put(0).put(1).flip();
          OpenGlHelper.glUniform4(GL20.glGetUniformLocation(program, "tint"), tint);

@@ -2502,7 +2502,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
 
          if (Keyboard.isKeyDown(61) && Keyboard.isKeyDown(19)) {
-            ShaderPipeline.uninit();
             ShaderPipeline.loadShaderPack();
          }
       }

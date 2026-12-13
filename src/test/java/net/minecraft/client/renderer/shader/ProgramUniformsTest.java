@@ -5,7 +5,32 @@ import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
 import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
 import org.junit.Test;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
 public final class ProgramUniformsTest {
+   @Test
+   public void samplersFollowTheProgramAndItsLinkLifetime() {
+      ProgramUniforms layout = new ProgramUniforms();
+      layout.setProgram(7);
+      assertTrue(layout.updateSamplers(ProgramStage.GBUFFERS, false, false));
+      assertFalse(layout.updateSamplers(ProgramStage.GBUFFERS, false, false));
+      layout.setProgram(91);
+      assertTrue(layout.updateSamplers(ProgramStage.GBUFFERS, false, false));
+      layout.setProgram(7);
+      assertFalse(layout.updateSamplers(ProgramStage.GBUFFERS, false, false));
+      assertTrue(layout.updateSamplers(ProgramStage.GBUFFERS, false, true));
+      assertTrue(layout.updateSamplers(ProgramStage.GBUFFERS, true, true));
+      assertTrue(layout.updateSamplers(ProgramStage.SHADOW, true, true));
+      layout.release(7);
+      assertFalse(layout.updateSamplers(ProgramStage.SHADOW, true, true));
+      layout.setProgram(7);
+      assertTrue(layout.updateSamplers(ProgramStage.SHADOW, true, true));
+      layout.reset();
+      layout.setProgram(91);
+      assertTrue(layout.updateSamplers(ProgramStage.GBUFFERS, false, false));
+   }
+
    @Test
    public void keepsValuesSeparateForSparseProgramNamesAndClearsOnRelink() {
       ProgramUniforms layout = new ProgramUniforms();

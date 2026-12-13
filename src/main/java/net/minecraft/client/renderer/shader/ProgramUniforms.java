@@ -45,6 +45,23 @@ public final class ProgramUniforms {
       this.active = bindings;
    }
 
+   void release(int program) {
+      Bindings removed = this.programs.remove(program);
+      if (removed == this.active) this.active = null;
+   }
+
+   boolean updateSamplers(ProgramStage stage, boolean waterShadow, boolean auxiliary) {
+      Bindings bindings = current();
+      if (bindings.id == 0 || (bindings.samplerStage == stage
+         && bindings.waterShadow == waterShadow && bindings.auxiliary == auxiliary)) {
+         return false;
+      }
+      bindings.samplerStage = stage;
+      bindings.waterShadow = waterShadow;
+      bindings.auxiliary = auxiliary;
+      return true;
+   }
+
    public void reset() {
       this.programs.clear();
       this.active = null;
@@ -64,6 +81,9 @@ public final class ProgramUniforms {
       final int[] locations;
       final int[] values;
       final boolean[] written;
+      ProgramStage samplerStage;
+      boolean waterShadow;
+      boolean auxiliary;
 
       Bindings(int id, int count, int components) {
          this.id = id;

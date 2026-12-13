@@ -207,42 +207,10 @@ public class ShaderPipeline {
    public static int atlasSizeX = 0;
    public static int atlasSizeY = 0;
    private static final ProgramUniforms shaderUniforms = new ProgramUniforms();
+   private static final ShaderSamplers samplers = new ShaderSamplers(shaderUniforms);
    public static Uniform uniform_entityColor = shaderUniforms.declare("entityColor", Type.VEC4);
    public static Uniform uniform_entityId = shaderUniforms.declare("entityId", Type.INT);
    public static Uniform uniform_blockEntityId = shaderUniforms.declare("blockEntityId", Type.INT);
-   public static Uniform uniform_texture = shaderUniforms.declare("texture", Type.INT);
-   public static Uniform uniform_lightmap = shaderUniforms.declare("lightmap", Type.INT);
-   public static Uniform uniform_normals = shaderUniforms.declare("normals", Type.INT);
-   public static Uniform uniform_specular = shaderUniforms.declare("specular", Type.INT);
-   public static Uniform uniform_shadow = shaderUniforms.declare("shadow", Type.INT);
-   public static Uniform uniform_watershadow = shaderUniforms.declare("watershadow", Type.INT);
-   public static Uniform uniform_shadowtex0 = shaderUniforms.declare("shadowtex0", Type.INT);
-   public static Uniform uniform_shadowtex1 = shaderUniforms.declare("shadowtex1", Type.INT);
-   public static Uniform uniform_depthtex0 = shaderUniforms.declare("depthtex0", Type.INT);
-   public static Uniform uniform_depthtex1 = shaderUniforms.declare("depthtex1", Type.INT);
-   public static Uniform uniform_shadowcolor = shaderUniforms.declare("shadowcolor", Type.INT);
-   public static Uniform uniform_shadowcolor0 = shaderUniforms.declare("shadowcolor0", Type.INT);
-   public static Uniform uniform_shadowcolor1 = shaderUniforms.declare("shadowcolor1", Type.INT);
-   public static Uniform uniform_noisetex = shaderUniforms.declare("noisetex", Type.INT);
-   public static Uniform uniform_gcolor = shaderUniforms.declare("gcolor", Type.INT);
-   public static Uniform uniform_gdepth = shaderUniforms.declare("gdepth", Type.INT);
-   public static Uniform uniform_gnormal = shaderUniforms.declare("gnormal", Type.INT);
-   public static Uniform uniform_composite = shaderUniforms.declare("composite", Type.INT);
-   public static Uniform uniform_gaux1 = shaderUniforms.declare("gaux1", Type.INT);
-   public static Uniform uniform_gaux2 = shaderUniforms.declare("gaux2", Type.INT);
-   public static Uniform uniform_gaux3 = shaderUniforms.declare("gaux3", Type.INT);
-   public static Uniform uniform_gaux4 = shaderUniforms.declare("gaux4", Type.INT);
-   public static Uniform uniform_colortex0 = shaderUniforms.declare("colortex0", Type.INT);
-   public static Uniform uniform_colortex1 = shaderUniforms.declare("colortex1", Type.INT);
-   public static Uniform uniform_colortex2 = shaderUniforms.declare("colortex2", Type.INT);
-   public static Uniform uniform_colortex3 = shaderUniforms.declare("colortex3", Type.INT);
-   public static Uniform uniform_colortex4 = shaderUniforms.declare("colortex4", Type.INT);
-   public static Uniform uniform_colortex5 = shaderUniforms.declare("colortex5", Type.INT);
-   public static Uniform uniform_colortex6 = shaderUniforms.declare("colortex6", Type.INT);
-   public static Uniform uniform_colortex7 = shaderUniforms.declare("colortex7", Type.INT);
-   public static Uniform uniform_gdepthtex = shaderUniforms.declare("gdepthtex", Type.INT);
-   public static Uniform uniform_depthtex2 = shaderUniforms.declare("depthtex2", Type.INT);
-   public static Uniform uniform_tex = shaderUniforms.declare("tex", Type.INT);
    public static Uniform uniform_heldItemId = shaderUniforms.declare("heldItemId", Type.INT);
    public static Uniform uniform_heldBlockLightValue = shaderUniforms.declare("heldBlockLightValue", Type.INT);
    public static Uniform uniform_heldItemId2 = shaderUniforms.declare("heldItemId2", Type.INT);
@@ -372,7 +340,7 @@ public class ShaderPipeline {
    public static final Program[] ProgramsAll = programs.getPrograms();
    public static Program activeProgram = ProgramNone;
    public static int activeProgramID = 0;
-   private static ProgramStack programStack = new ProgramStack();
+   private static final ArrayDeque<Program> programStack = new ArrayDeque<>();
    private static boolean hasDeferredPrograms = false;
    public static IntBuffer activeDrawBuffers = null;
    private static int activeCompositeMipmapSetting = 0;
@@ -414,8 +382,8 @@ public class ShaderPipeline {
    public static final String SHADER_PACK_NAME_DEFAULT = null;
    public static final String SHADER_PACKS_DIR_NAME = null;
    public static final String OPTIONS_FILE_NAME = null;
-   public static final File shaderPacksDir = new File(Minecraft.getMinecraft().mcDataDir, "shaderpacks").getAbsoluteFile();
-   public static File configFile = new File(Minecraft.getMinecraft().mcDataDir, "optionsshaders.txt");
+   public static File shaderPacksDir;
+   private static File configFile;
    private static ShaderOption[] shaderPackOptions = null;
    private static Set shaderPackOptionSliders = null;
    public static ShaderProfile[] shaderPackProfiles = null;
@@ -1689,7 +1657,6 @@ public class ShaderPipeline {
          checkGLError("create");
          if (n2 == 0 && n3 == 0 && n4 == 0) {
             ARBShaderObjects.glDeleteObjectARB(n);
-            boolean flag = false;
             program.resetId();
          } else {
             if (n2 != 0) {
@@ -1761,7 +1728,8 @@ public class ShaderPipeline {
                String str4 = "\"";
                printChatAndLogError("[Shaders] Error: Invalid program " + str4 + program.getName() + str4);
                ARBShaderObjects.glDeleteObjectARB(n);
-               boolean flag2 = false;
+               shaderUniforms.release(n);
+               if (customUniforms != null) customUniforms.reset();
                program.resetId();
             }
          }
@@ -1878,6 +1846,7 @@ public class ShaderPipeline {
    }
 
    public static void popProgram() {
+      if (programStack.isEmpty()) throw new IllegalStateException("Program stack empty");
       useProgram(programStack.pop());
    }
 
@@ -1889,18 +1858,26 @@ public class ShaderPipeline {
    public static void uninit() {
       if (isShaderPackInitialized) {
          checkGLError("Shaders.uninit pre");
+         if (activeProgram != ProgramNone) updateAlphaBlend(activeProgram, ProgramNone);
+         if (activeProgramID != 0) ARBShaderObjects.glUseProgramObjectARB(0);
+         activeProgram = ProgramNone;
+         activeProgramID = 0;
+         activeDrawBuffers = null;
+         activeCompositeMipmapSetting = 0;
+         programStack.clear();
+         shaderUniforms.reset();
+         if (customUniforms != null) customUniforms.reset();
 
-         for (int i = 0; i < ProgramsAll.length; i++) {
-            Program program = ProgramsAll[i];
+         // Fallback passes borrow an id, but only the linking program owns its reference.
+         for (Program program : ProgramsAll) {
             if (program.getRef() != 0) {
                ARBShaderObjects.glDeleteObjectARB(program.getRef());
                checkGLError("del programRef");
             }
 
-            program.setRef(0);
-            program.setId(0);
-            program.setDrawBufSettings((String)null);
-            program.setDrawBuffers((IntBuffer)null);
+            program.resetId();
+            program.setDrawBufSettings(null);
+            program.setDrawBuffers(null);
             program.setCompositeMipmapSetting(0);
          }
 
@@ -1913,35 +1890,35 @@ public class ShaderPipeline {
 
          if (sfb != 0) {
             EXTFramebufferObject.glDeleteFramebuffersEXT(sfb);
-            short s = 23737;
+
             sfb = 0;
             checkGLError("del sfb");
          }
 
          if (dfbDepthTextures != null) {
             GlStateManager.deleteTextures(dfbDepthTextures);
-            short s2 = 7097;
+
             fillIntBufferZero(dfbDepthTextures);
             checkGLError("del dfbDepthTextures");
          }
 
          if (dfbColorTextures != null) {
             GlStateManager.deleteTextures(dfbColorTextures);
-            short s3 = 4905;
+
             fillIntBufferZero(dfbColorTextures);
             checkGLError("del dfbTextures");
          }
 
          if (sfbDepthTextures != null) {
             GlStateManager.deleteTextures(sfbDepthTextures);
-            short s4 = 7509;
+
             fillIntBufferZero(sfbDepthTextures);
             checkGLError("del shadow depth");
          }
 
          if (sfbColorTextures != null) {
             GlStateManager.deleteTextures(sfbColorTextures);
-            short s5 = 972;
+
             fillIntBufferZero(sfbColorTextures);
             checkGLError("del shadow color");
          }
@@ -1956,7 +1933,7 @@ public class ShaderPipeline {
          }
 
          SMCLog.info("Uninit");
-         short s6 = 14644;
+
          shadowPassInterval = 0;
          shouldSkipDefaultShadow = false;
          isShaderPackInitialized = false;
@@ -2558,6 +2535,7 @@ public class ShaderPipeline {
    }
 
    public static void pushProgram() {
+      if (programStack.size() >= 100) throw new IllegalStateException("Program stack overflow");
       programStack.push(activeProgram);
    }
 
@@ -3153,7 +3131,7 @@ public class ShaderPipeline {
          program = ProgramEntitiesGlowing;
       }
 
-      if (activeProgram != program) {
+      if (activeProgram != program || activeProgramID != program.getId()) {
          updateAlphaBlend(activeProgram, program);
          activeProgram = program;
          int id = program.getId();
@@ -3178,83 +3156,7 @@ public class ShaderPipeline {
             }
 
             activeCompositeMipmapSetting = program.getCompositeMipmapSetting();
-            switch (ShaderPipeline.ProgramStageSwitchMap.SWITCH_MAP_PROGRAM_STAGE[program.getProgramStage().ordinal()]) {
-               case 1:
-                  setProgramUniform1i(uniform_texture, 0);
-                  setProgramUniform1i(uniform_lightmap, 1);
-                  setProgramUniform1i(uniform_normals, 2);
-                  setProgramUniform1i(uniform_specular, 3);
-                  setProgramUniform1i(uniform_shadow, waterShadowEnabled ? 5 : 4);
-                  setProgramUniform1i(uniform_watershadow, 4);
-                  setProgramUniform1i(uniform_shadowtex0, 4);
-                  setProgramUniform1i(uniform_shadowtex1, 5);
-                  setProgramUniform1i(uniform_depthtex0, 6);
-                  if (customTexturesGbuffers != null || hasDeferredPrograms) {
-                     setProgramUniform1i(uniform_gaux1, 7);
-                     setProgramUniform1i(uniform_gaux2, 8);
-                     setProgramUniform1i(uniform_gaux3, 9);
-                     setProgramUniform1i(uniform_gaux4, 10);
-                  }
-
-                  setProgramUniform1i(uniform_depthtex1, 11);
-                  setProgramUniform1i(uniform_shadowcolor, 13);
-                  setProgramUniform1i(uniform_shadowcolor0, 13);
-                  setProgramUniform1i(uniform_shadowcolor1, 14);
-                  setProgramUniform1i(uniform_noisetex, 15);
-                  break;
-               case 2:
-               case 3:
-                  setProgramUniform1i(uniform_gcolor, 0);
-                  setProgramUniform1i(uniform_gdepth, 1);
-                  setProgramUniform1i(uniform_gnormal, 2);
-                  setProgramUniform1i(uniform_composite, 3);
-                  setProgramUniform1i(uniform_gaux1, 7);
-                  setProgramUniform1i(uniform_gaux2, 8);
-                  setProgramUniform1i(uniform_gaux3, 9);
-                  setProgramUniform1i(uniform_gaux4, 10);
-                  setProgramUniform1i(uniform_colortex0, 0);
-                  setProgramUniform1i(uniform_colortex1, 1);
-                  setProgramUniform1i(uniform_colortex2, 2);
-                  setProgramUniform1i(uniform_colortex3, 3);
-                  setProgramUniform1i(uniform_colortex4, 7);
-                  setProgramUniform1i(uniform_colortex5, 8);
-                  setProgramUniform1i(uniform_colortex6, 9);
-                  setProgramUniform1i(uniform_colortex7, 10);
-                  setProgramUniform1i(uniform_shadow, waterShadowEnabled ? 5 : 4);
-                  setProgramUniform1i(uniform_watershadow, 4);
-                  setProgramUniform1i(uniform_shadowtex0, 4);
-                  setProgramUniform1i(uniform_shadowtex1, 5);
-                  setProgramUniform1i(uniform_gdepthtex, 6);
-                  setProgramUniform1i(uniform_depthtex0, 6);
-                  setProgramUniform1i(uniform_depthtex1, 11);
-                  setProgramUniform1i(uniform_depthtex2, 12);
-                  setProgramUniform1i(uniform_shadowcolor, 13);
-                  setProgramUniform1i(uniform_shadowcolor0, 13);
-                  setProgramUniform1i(uniform_shadowcolor1, 14);
-                  setProgramUniform1i(uniform_noisetex, 15);
-                  break;
-               case 4:
-                  setProgramUniform1i(uniform_tex, 0);
-                  setProgramUniform1i(uniform_texture, 0);
-                  setProgramUniform1i(uniform_lightmap, 1);
-                  setProgramUniform1i(uniform_normals, 2);
-                  setProgramUniform1i(uniform_specular, 3);
-                  setProgramUniform1i(uniform_shadow, waterShadowEnabled ? 5 : 4);
-                  setProgramUniform1i(uniform_watershadow, 4);
-                  setProgramUniform1i(uniform_shadowtex0, 4);
-                  setProgramUniform1i(uniform_shadowtex1, 5);
-                  if (customTexturesGbuffers != null) {
-                     setProgramUniform1i(uniform_gaux1, 7);
-                     setProgramUniform1i(uniform_gaux2, 8);
-                     setProgramUniform1i(uniform_gaux3, 9);
-                     setProgramUniform1i(uniform_gaux4, 10);
-                  }
-
-                  setProgramUniform1i(uniform_shadowcolor, 13);
-                  setProgramUniform1i(uniform_shadowcolor0, 13);
-                  setProgramUniform1i(uniform_shadowcolor1, 14);
-                  setProgramUniform1i(uniform_noisetex, 15);
-            }
+            samplers.bind(program.getProgramStage(), waterShadowEnabled, customTexturesGbuffers != null, hasDeferredPrograms);
 
             ItemStack stack = mc.thePlayer != null ? mc.thePlayer.getHeldItem() : null;
             Item item = stack != null ? stack.getItem() : null;
@@ -3628,6 +3530,10 @@ public class ShaderPipeline {
    }
 
    public static void setShaderPack(String str) {
+      if (!mc.isCallingFromMinecraftThread()) {
+         mc.addScheduledTask((Runnable)() -> setShaderPack(str));
+         return;
+      }
       currentShaderName = str;
       shadersConfig.setProperty(EnumShaderOption.SHADER_PACK.getPropertyKey(), str);
       loadShaderPack();
@@ -3688,6 +3594,8 @@ public class ShaderPipeline {
    public static void startup(Minecraft mc2) {
       checkShadersModInstalled();
       mc = mc2;
+      shaderPacksDir = new File(mc.mcDataDir, "shaderpacks").getAbsoluteFile();
+      configFile = new File(mc.mcDataDir, "optionsshaders.txt");
       capabilities = GL.getCapabilities();
       glVersionString = GL11.glGetString(7938);
       glVendorString = GL11.glGetString(7936);
@@ -4132,6 +4040,7 @@ public class ShaderPipeline {
          mc.renderGlobal.stopChunkUpdates();
       }
 
+      uninit();
       shaderPackLoaded = false;
       if (shaderPack != null) {
          shaderPack.close();
@@ -4677,29 +4586,8 @@ public class ShaderPipeline {
       public static final int[] SWITCH_MAP_ENUM_SHADER_OPTION;
       public static final int[] SWITCH_MAP_TEXTURE_TYPE;
       public static final int[] SWITCH_MAP_ENUM_WORLD_BLOCK_LAYER;
-      public static final int[] SWITCH_MAP_PROGRAM_STAGE = new int[ProgramStage.values().length];
 
       static {
-         try {
-            SWITCH_MAP_PROGRAM_STAGE[ProgramStage.GBUFFERS.ordinal()] = 1;
-         } catch (NoSuchFieldError e) {
-         }
-
-         try {
-            SWITCH_MAP_PROGRAM_STAGE[ProgramStage.DEFERRED.ordinal()] = 2;
-         } catch (NoSuchFieldError e2) {
-         }
-
-         try {
-            SWITCH_MAP_PROGRAM_STAGE[ProgramStage.COMPOSITE.ordinal()] = 3;
-         } catch (NoSuchFieldError e3) {
-         }
-
-         try {
-            SWITCH_MAP_PROGRAM_STAGE[ProgramStage.SHADOW.ordinal()] = 4;
-         } catch (NoSuchFieldError e4) {
-         }
-
          SWITCH_MAP_ENUM_WORLD_BLOCK_LAYER = new int[EnumWorldBlockLayer.values().length];
 
          try {

@@ -68,7 +68,6 @@ public class GuiSlotShaders extends GuiSlot {
       this.selectedIndex = n;
       this.lastClickedCached = this.lastClicked;
       ShaderPipeline.setShaderPack((String)this.shaderslist.get(n));
-      ShaderPipeline.uninit();
       this.shadersGui.updateButtons();
    }
 
@@ -145,8 +144,6 @@ public class GuiSlotShaders extends GuiSlot {
    public int getListWidth() {
       return this.width - 20;
    }
-
-
 
    public static class DefaultGuiYesNoCallback implements GuiYesNoCallback {
       public final int index;

@@ -215,7 +215,6 @@ public class GuiChat extends GuiScreen {
       String command = this.getClass() == GuiChat.class && message != null ? message.trim() : "";
       if (command.equals("/reloadShaders")) {
          if (ShaderPipeline.shaderPackLoaded) {
-            ShaderPipeline.uninit();
             ShaderPipeline.loadShaderPack();
          }
       } else if (command.equals("/reloadChunks")) {

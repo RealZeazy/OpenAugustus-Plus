@@ -926,7 +926,6 @@ public class GameSettings {
       this.ofAnimatedTextures = true;
       ShaderPipeline.setShaderPack("OFF");
       ShaderPipeline.configAntialiasingLevel = 0;
-      ShaderPipeline.uninit();
       ShaderPipeline.storeConfig();
       this.updateWaterOpacity();
       this.mc.refreshResources();
