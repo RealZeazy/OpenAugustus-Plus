@@ -44,7 +44,7 @@ public class GuiVideoSettings extends GuiScreen {
       drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 15, 16777215);
       this.drawString(
          this.fontRendererObj,
-         ((Module)Augustus.getInstance().getModuleManager().invisMode).isToggled() ? "OptiFine HD M5 Ultra" : "OptiFine HD M5 Ultra (Hard-forked by EnZaXD & DasNeueUpdate)",
+         ((Module)Augustus.getInstance().getModuleManager().invisMode).isToggled() ? "Minecraft 1.8.9" : "OpenAugustus+",
          2,
          this.height - 10,
          8421504

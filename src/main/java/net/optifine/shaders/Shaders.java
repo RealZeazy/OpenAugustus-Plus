@@ -3765,7 +3765,7 @@ public class Shaders {
          return;
       }
 
-      throw new RuntimeException("Shaders Mod detected. Please remove it, OptiFine has built-in support for shaders.");
+      throw new RuntimeException("External Shaders Mod detected. Shader packs are already supported by this client.");
    }
 
    private static void setCameraOffset(Entity entity) {

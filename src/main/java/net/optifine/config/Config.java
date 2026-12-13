@@ -72,11 +72,6 @@ import org.lwjgl.opengl.GLContext;
 import org.lwjgl.opengl.PixelFormat;
 
 public class Config {
-   public static final String OF_NAME = null;
-   public static final String MC_VERSION = null;
-   public static final String OF_EDITION = null;
-   public static final String OF_RELEASE = null;
-   public static final String VERSION = null;
    public static final Float DEF_ALPHA_FUNC_LEVEL = 0.1F;
    public static final boolean logDetail = System.getProperty("log.detail", "false").equals("true");
    private static final Logger LOGGER = LogManager.getLogger();
@@ -93,7 +88,6 @@ public class Config {
    public static boolean zoomSmoothCamera = false;
    public static boolean waterOpacityChanged = false;
    public static float renderPartialTicks;
-   private static String build = null;
    private static boolean notify64BitJava = false;
    private static GameSettings gameSettings = null;
    private static final Minecraft mc = Minecraft.getMinecraft();
@@ -252,24 +246,6 @@ public class Config {
       return set;
    }
 
-   public static String getBuild() {
-      if (build == null) {
-         try {
-            InputStream resourceAsStream = Config.class.getResourceAsStream("/buildof.txt");
-            if (resourceAsStream == null) {
-               return null;
-            }
-
-            build = readLines(resourceAsStream)[0];
-         } catch (Exception e) {
-            warn(e.getClass().getName() + ": " + e.getMessage());
-            build = "";
-         }
-      }
-
-      return build;
-   }
-
    public static Boolean parseBoolean(String str, Boolean bool) {
       try {
          if (str == null) {
@@ -363,10 +339,6 @@ public class Config {
 
          return getDefaultResourcePack().resourceExists(location) ? getDefaultResourcePack() : null;
       }
-   }
-
-   public static String getVersion() {
-      return "OptiFine_1.8.9_HD_U_M5";
    }
 
    public static InputStream getResourceStream(ResourceLocation location) throws IOException {
@@ -508,7 +480,7 @@ public class Config {
    }
 
    public static void warn(String str) {
-      LOGGER.warn("[OptiFine] " + str);
+      LOGGER.warn("[Renderer] " + str);
    }
 
    public static String arrayToString3(int[] ints, String str) {
@@ -1033,7 +1005,7 @@ public class Config {
          sb.append(", ");
       }
 
-      sb.append("OptiFine_1.8.9_HD_U_M5");
+      sb.append("OpenAugustus+");
       String shaderPackName = Shaders.getShaderPackName();
       if (shaderPackName != null) {
          sb.append(", ");
@@ -1129,7 +1101,7 @@ public class Config {
    }
 
    public static void error(String str) {
-      LOGGER.error("[OptiFine] " + str);
+      LOGGER.error("[Renderer] " + str);
    }
 
    public static int getRandom(BlockPos pos, int n) {
@@ -1366,8 +1338,7 @@ public class Config {
 
    private static void checkOpenGlCaps() {
       log("");
-      log(getVersion());
-      log("Build: " + getBuild());
+      log("OpenAugustus+ renderer");
       log("OS: " + System.getProperty("os.name") + " (" + System.getProperty("os.arch") + ") version " + System.getProperty("os.version"));
       log("Java: " + System.getProperty("java.version") + ", " + System.getProperty("java.vendor"));
       log("VM: " + System.getProperty("java.vm.name") + " (" + System.getProperty("java.vm.info") + "), " + System.getProperty("java.vm.vendor"));
@@ -1582,7 +1553,7 @@ public class Config {
 
    public static void detail(String str) {
       if (logDetail) {
-         LOGGER.info("[OptiFine] " + str);
+         LOGGER.info("[Renderer] " + str);
       }
    }
 
@@ -1864,7 +1835,7 @@ public class Config {
    }
 
    public static void dbg(String str) {
-      LOGGER.info("[OptiFine] " + str);
+      LOGGER.info("[Renderer] " + str);
    }
 
    public static boolean isTrue(Boolean bool) {

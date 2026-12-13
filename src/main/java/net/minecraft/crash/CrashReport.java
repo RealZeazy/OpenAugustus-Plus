@@ -10,7 +10,8 @@ import java.lang.management.RuntimeMXBean;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
-import net.optifine.CrashReporter;
+import net.optifine.config.Config;
+import net.optifine.shaders.Shaders;
 import net.minecraft.util.ReportedException;
 import net.minecraft.world.gen.layer.IntCache;
 import org.apache.commons.io.IOUtils;
@@ -50,10 +51,26 @@ public class CrashReport {
       this.populateEnvironment();
    }
 
+   private void addRenderDetails() {
+      CrashReportCategory details = this.theReportCategory;
+      if (Config.getGameSettings() != null) {
+         details.addCrashSection("Render Distance Chunks", Config.getChunkViewDistance());
+         details.addCrashSection("Mipmaps", Config.getMipmapLevels());
+         details.addCrashSection("Anisotropic Filtering", Config.getAnisotropicFilterLevel());
+         details.addCrashSection("Antialiasing", Config.getAntialiasingLevel());
+         details.addCrashSection("Multitexture", Config.isMultiTexture());
+         details.addCrashSection("Shaders", String.valueOf(Shaders.getShaderPackName()));
+      }
+      details.addCrashSection("OpenGlVersion", String.valueOf(Config.openGlVersion));
+      details.addCrashSection("OpenGlRenderer", String.valueOf(Config.openGlRenderer));
+      details.addCrashSection("OpenGlVendor", String.valueOf(Config.openGlVendor));
+      details.addCrashSection("CpuCount", Runtime.getRuntime().availableProcessors());
+   }
+
    public String getCompleteReport() {
       if (!this.reported) {
          this.reported = true;
-         CrashReporter.onCrashReport(this, this.theReportCategory);
+         this.addRenderDetails();
       }
 
       StringBuilder sb = new StringBuilder();
