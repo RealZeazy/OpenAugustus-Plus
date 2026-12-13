@@ -189,6 +189,7 @@ tasks.processResources {
 tasks.jar {
     archiveFileName = "OpenAugustus-Plus.jar"
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    filesMatching("org/lwjgl/**/*.class") { duplicatesStrategy = DuplicatesStrategy.FAIL }
     manifest {
         attributes(
             "Main-Class" to "Start",
@@ -210,7 +211,13 @@ val verifyPlatformJar = tasks.register("verifyPlatformJar") {
     group = "verification"
     description = "Checks that the shipped jar contains only one set of platform bindings and all matching natives."
     val artifact = tasks.jar.flatMap { it.archiveFile }
+    val libraries = configurations.runtimeClasspath.get().filter { it.name.startsWith("lwjgl-") }
+    val expected = lwjglModules.flatMap { module ->
+        val base = "$module-$lwjglVersion"
+        listOf("$base.jar") + platforms.map { "$base-natives-$it.jar" }
+    }.toSet()
     inputs.file(artifact)
+    inputs.files(libraries).withPathSensitivity(PathSensitivity.NAME_ONLY)
     doLast {
         ZipFile(artifact.get().asFile).use { zip ->
             val entries = zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toList()
@@ -220,15 +227,40 @@ val verifyPlatformJar = tasks.register("verifyPlatformJar") {
                 "openal/ALC", "input/Keyboard", "input/Mouse", "opengl/Display", "util/glu/GLU")) {
                 check("org/lwjgl/$type.class" in names) { "Missing LWJGL class: $type" }
             }
-            val stale = names.filter { it in setOf("org/lwjgl/opengl/GLContext.class", "org/lwjgl/opengl/ContextCapabilities.class",
-                "org/lwjgl/opengl/WindowsDisplay.class", "org/lwjgl/WindowsSysImplementation.class", "net/java/games/input/Controller.class") ||
-                ('/' !in it && it.substringAfterLast('.') in setOf("dll", "dylib", "jnilib", "so")) }
+            val obsolete = setOf("org/lwjgl/opengl/GLContext.class", "org/lwjgl/opengl/ContextCapabilities.class",
+                "org/lwjgl/opengl/WindowsDisplay.class", "org/lwjgl/WindowsSysImplementation.class", "net/java/games/input/Controller.class")
+            val binaries = setOf("dll", "dylib", "jnilib", "so")
+            val natives = names.filter { it.substringAfterLast('.') in binaries }
+            val stale = names.intersect(obsolete) + natives.filter { '/' !in it }
             check(stale.isEmpty()) { "Legacy runtime artifacts: $stale" }
+            val extensions = binaries + setOf("class", "sha1")
+            // A classifier can contain multiple binaries (e.g. both macOS GLFW variants).
+            val jars = libraries.files
+            check(jars.size == expected.size && jars.map { it.name }.toSet() == expected) { "Unexpected LWJGL artifacts: $jars" }
+            val supplied = hashSetOf<String>()
+            for (jar in jars) {
+                ZipFile(jar).use { source ->
+                    for (entry in source.entries().asSequence()) {
+                        val name = entry.name
+                        if (entry.isDirectory || name.startsWith("META-INF/versions/") || name.endsWith("module-info.class")) continue
+                        if (name.substringAfterLast('.') !in extensions) continue
+                        check(supplied.add(name) || name.endsWith(".sha1")) { "Conflicting LWJGL entry: $name" }
+                        val packed = checkNotNull(zip.getEntry(name)) { "Missing $name from ${jar.name}" }
+                        val bytes = source.getInputStream(entry).use { it.readBytes() }
+                        check(zip.getInputStream(packed).use { it.readBytes().contentEquals(bytes) }) { "Mismatched $name from ${jar.name}" }
+                    }
+                }
+            }
+            val stray = natives.filter { "/org/lwjgl/" in it && it !in supplied }
+            check(stray.isEmpty()) { "Unrecognized LWJGL natives: $stray" }
+            for (notice in listOf("README", "glfw-license", "lwjgl2-license", "lwjgl3-license", "nanovg-license", "openal-soft-license")) {
+                check("META-INF/licenses/platform/$notice.txt" in names) { "Missing license notice: $notice" }
+            }
             for (target in platforms) {
                 val prefix = target.substringBefore('-') + "/" + target.substringAfter('-', "x64") + "/org/lwjgl/"
                 for (module in lwjglModules) {
                     val path = prefix + if (module == "lwjgl") "" else module.substringAfter('-') + "/"
-                    check(names.any { it.substringBeforeLast('/') + "/" == path && it.substringAfterLast('.') in setOf("dll", "so", "dylib") }) {
+                    check(natives.any { it.substringBeforeLast('/') + "/" == path }) {
                         "Missing $module natives for $target"
                     }
                 }

@@ -2,9 +2,11 @@ package org.lwjgl.input;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.client.audio.OpenALContext;
+import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.Sys;
 import org.lwjgl.glfw.GLFWCharCallback;
@@ -16,6 +18,7 @@ import org.lwjgl.glfw.GLFWWindowFocusCallback;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.PixelFormat;
 import org.lwjgl.util.glu.GLU;
 import org.newdawn.slick.UnicodeFont;
@@ -58,7 +61,9 @@ public final class PlatformSmoke {
             Display.update();
             check(Display.getWidth() != old && Display.getHeight() > 0 && Display.wasResized() && !Display.wasResized(), "Resize");
             check(glfwGetCurrentContext() == window, "Context survived resize");
+            checkRenderThread();
             graphics();
+            shader();
             font();
             input(window);
             glfwSetWindowShouldClose(window, true);
@@ -68,10 +73,76 @@ public final class PlatformSmoke {
             Display.destroy();
          }
          check(!Display.isCreated() && !Keyboard.isCreated() && !Mouse.isCreated(), "Window cleanup");
-         System.out.println("Window pass " + pass + ": draw, resize, callbacks and cleanup OK");
+         System.out.println("Window pass " + pass + ": fixed, shader, NanoVG, glyphs, resize, input and cleanup OK");
       }
       sound();
       System.out.println("Platform smoke OK");
+   }
+
+   private static void checkRenderThread() throws Exception {
+      FutureTask<Boolean> worker = new FutureTask<>(() -> {
+         Display.setTitle("Async display update");
+         Display.setIcon(new ByteBuffer[]{ByteBuffer.allocate(32 * 32 * 4)});
+         Display.setVSyncEnabled(false);
+         try {
+            Display.update();
+            return false;
+         } catch (IllegalStateException expected) {
+            return true;
+         }
+      });
+      new Thread(worker, "Window thread check").start();
+      check(worker.get(5, TimeUnit.SECONDS), "A worker must not draw");
+      Display.update();
+   }
+
+   private static int compile(int type, String source) {
+      int shader = GL20.glCreateShader(type);
+      byte[] bytes = source.getBytes(StandardCharsets.US_ASCII);
+      ByteBuffer buf = BufferUtils.createByteBuffer(1 + bytes.length);
+      buf.put((byte)'!').put(bytes).flip();
+      buf.position(1);
+      OpenGlHelper.glShaderSource(shader, buf);
+      GL20.glCompileShader(shader);
+      if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == GL_FALSE) {
+         String log = GL20.glGetShaderInfoLog(shader);
+         GL20.glDeleteShader(shader);
+         throw new AssertionError(log);
+      }
+      return shader;
+   }
+
+   private static void shader() {
+      int program = GL20.glCreateProgram();
+      int vertex = 0, fragment = 0;
+      try {
+         vertex = compile(GL20.GL_VERTEX_SHADER, "#version 120\nvoid main(){gl_Position=gl_Vertex;}");
+         fragment = compile(GL20.GL_FRAGMENT_SHADER, "#version 120\nuniform vec4 tint; void main(){gl_FragColor=tint;}");
+         GL20.glAttachShader(program, vertex);
+         GL20.glAttachShader(program, fragment);
+         GL20.glLinkProgram(program);
+         if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == GL_FALSE) {
+            throw new AssertionError(GL20.glGetProgramInfoLog(program));
+         }
+         GL20.glUseProgram(program);
+         FloatBuffer tint = BufferUtils.createFloatBuffer(4);
+         tint.put(0).put(1).put(0).put(1).flip();
+         OpenGlHelper.glUniform4(GL20.glGetUniformLocation(program, "tint"), tint);
+         glBegin(GL_TRIANGLES);
+         glVertex2f(-1, -1);
+         glVertex2f(1, -1);
+         glVertex2f(0, 1);
+         glEnd();
+         ByteBuffer rgba = BufferUtils.createByteBuffer(4);
+         glReadPixels(Display.getWidth() / 2, Display.getHeight() / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+         check((rgba.get(1) & 255) > 240 && rgba.get(0) == 0, "Shader uniform readback");
+      } finally {
+         GL20.glUseProgram(0);
+         GL20.glDeleteProgram(program);
+         if (vertex != 0) GL20.glDeleteShader(vertex);
+         if (fragment != 0) GL20.glDeleteShader(fragment);
+      }
+      check(glGetError() == GL_NO_ERROR, "Shader cleanup");
    }
 
    private static void graphics() {

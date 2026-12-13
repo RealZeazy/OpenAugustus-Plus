@@ -724,6 +724,9 @@ public class Minecraft implements IThreadListener {
       this.mcProfiler.startSection("display_update");
       Display.update();
       this.mcProfiler.endSection();
+      if (this.fullscreen != Display.isFullscreen()) {
+         this.gameSettings.fullScreen = this.fullscreen = Display.isFullscreen();
+      }
       if (Display.wasFocusLost()) {
          KeyBinding.unPressAllKeys();
       }
@@ -731,7 +734,7 @@ public class Minecraft implements IThreadListener {
    }
 
    public static long getSystemTime() {
-      return Sys.getTime() / (Sys.getTimerResolution() / 1000L);
+      return java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
    }
 
    public synchronized void setSession(Session session2) {
@@ -3713,46 +3716,33 @@ public class Minecraft implements IThreadListener {
          e.printStackTrace();
       }
 
-      boolean isControlFlowFlag = isControlFlowFlag();
-      boolean flag = false /* VF: Semaphore variable */;
-
       try {
-         flag = true;
          Augustus.getInstance().getDiscordRpcManager().shutdown();
          LOGGER.info("Stopping!");
-
-         try {
-            this.loadWorld((WorldClient)null);
-         } catch (Throwable e) {
-         }
-
-         this.mcSoundHandler.unloadSounds();
-         flag = false;
+         this.loadWorld((WorldClient)null);
+      } catch (Throwable e) {
+         LOGGER.warn("Error during client shutdown", e);
       } finally {
-         if (flag) {
-            exitBlock: {
-               Display.destroy();
-               byte b = (byte)((this.hasCrashed) ? 1 : 0);
-               if (!isControlFlowFlag) {
-                  if (this.hasCrashed) {
-                     break exitBlock;
-                  }
-
-                  b = 0;
-               }
-
-               System.exit(b);
-            }
-         }
+         this.closePlatform();
       }
+      if (!this.hasCrashed) System.exit(0);
+   }
 
-      Display.destroy();
-      if (!isControlFlowFlag) {
-         if (!this.hasCrashed) {
-            System.exit(0);
-         }
+   private void closePlatform() {
+      try {
+         if (this.mcSoundHandler != null) this.mcSoundHandler.unloadSounds();
+      } catch (Throwable e) {
+         LOGGER.warn("Could not shut down the sound system", e);
+      } finally {
+         Display.destroy();
+      }
+   }
 
-         System.gc();
+   private void exitAfterCrash(int status) {
+      try {
+         if (this.isCallingFromMinecraftThread()) this.closePlatform();
+      } finally {
+         System.exit(status);
       }
    }
 
@@ -6802,7 +6792,7 @@ public class Minecraft implements IThreadListener {
       if (isControlFlowDisabled) {
          if (crashReport.getFile() != null) {
             Bootstrap.printToSYSOUT("#@!@# Game crashed! Crash report saved to: #@!@# " + crashReport.getFile());
-            System.exit(-1);
+            this.exitAfterCrash(-1);
             if (isControlFlowDisabled) {
                return;
             }
@@ -6815,7 +6805,7 @@ public class Minecraft implements IThreadListener {
       if (isControlFlowDisabled) {
          if (b != 0) {
             Bootstrap.printToSYSOUT("#@!@# Game crashed! Crash report saved to: #@!@# " + file2.getAbsolutePath());
-            System.exit(-1);
+            this.exitAfterCrash(-1);
             if (isControlFlowDisabled) {
                return;
             }
@@ -6825,7 +6815,7 @@ public class Minecraft implements IThreadListener {
          b = -2;
       }
 
-      System.exit(b);
+      this.exitAfterCrash(b);
    }
 
    private void drawSplashScreen(TextureManager textureManager) throws LWJGLException {
