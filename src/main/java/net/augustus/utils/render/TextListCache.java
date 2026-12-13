@@ -83,7 +83,7 @@ public final class TextListCache {
       }
 
       if (now - this.lastSweep > SWEEP_INTERVAL_NS) {
-         this.sweep(now, MAX_IDLE_NS);
+         this.sweep(now, MAX_IDLE_NS, false);
       }
 
       if ((flags & (FLAG_NAME_TAG | FLAG_BIDI | FLAG_UNICODE)) == FLAG_NAME_TAG && current.OpenGL30 && OpenGlHelper.useVbo()) {
@@ -117,7 +117,7 @@ public final class TextListCache {
       }
 
       if (this.size >= MAX_ENTRIES) {
-         this.sweep(now, FULL_IDLE_NS);
+         this.sweep(now, FULL_IDLE_NS, true);
          if (this.size >= MAX_ENTRIES * 3 / 4) {
             this.clear();
          }
@@ -180,14 +180,14 @@ public final class TextListCache {
       }
    }
 
-   private void sweep(long now, long maxIdle) {
+   private void sweep(long now, long maxIdle, boolean evictSingleUse) {
       this.lastSweep = now;
 
       for (int i = 0; i < BUCKETS; i++) {
          Entry previous = null;
 
          for (Entry entry = this.buckets[i]; entry != null; entry = entry.next) {
-            if (now - entry.lastUsed > maxIdle) {
+            if (now - entry.lastUsed > maxIdle || evictSingleUse && entry.requests == 1) {
                this.release(entry);
 
                if (previous == null) {
