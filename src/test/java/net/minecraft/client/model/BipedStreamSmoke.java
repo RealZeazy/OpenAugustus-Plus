@@ -56,6 +56,9 @@ public final class BipedStreamSmoke {
             int buffer = glGenBuffers();
             glBindVertexArray(array);
             glBindBuffer(GL_ARRAY_BUFFER, buffer);
+            glBufferData(GL_ARRAY_BUFFER, 1024L, GL_STATIC_DRAW);
+            glVertexPointer(3, GL_FLOAT, 20, 0L);
+            glEnableClientState(GL_VERTEX_ARRAY);
             glClientActiveTexture(GL_TEXTURE1);
             ByteBuffer pixel = BufferUtils.createByteBuffer(4);
             for (int frame = 0; frame < 7; ++frame) {
@@ -69,6 +72,20 @@ public final class BipedStreamSmoke {
                   check(glGetInteger(GL_CLIENT_ACTIVE_TEXTURE) == GL_TEXTURE1, "Client texture");
                   glReadPixels(64, 48, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
                   check((pixel.get(1 - frame % 2) & 255) == 255 && pixel.get(frame % 2) == 0, "Current instance color");
+                  if (frame == 3) {
+                     int submitted = 0;
+                     while (BipedStream.submit(batch.prepare(player, true, false))) {
+                        check(++submitted < 256, "Page never filled");
+                     }
+                     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                     glColor3f(0, 0, 1);
+                     BipedBatch.draw(batch.prepare(player, true, false));
+                     glReadPixels(64, 48, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+                     check(glGetError() == GL_NO_ERROR && (pixel.get(2) & 255) == 255, "Overflow draw");
+                     check(glGetInteger(GL_VERTEX_ARRAY_BINDING) == array && glGetInteger(GL_ARRAY_BUFFER_BINDING) == buffer, "Overflow bindings");
+                     check(glGetInteger(GL_VERTEX_ARRAY_BUFFER_BINDING) == buffer && glGetInteger(GL_VERTEX_ARRAY_STRIDE) == 20, "External pointer");
+                     check(glIsEnabled(GL_VERTEX_ARRAY) && !glIsEnabled(GL_NORMAL_ARRAY) && glGetInteger(GL_CLIENT_ACTIVE_TEXTURE) == GL_TEXTURE1, "External arrays");
+                  }
                } finally {
                   stream.end();
                }

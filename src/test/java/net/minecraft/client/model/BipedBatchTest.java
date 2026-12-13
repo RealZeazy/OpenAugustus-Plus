@@ -86,6 +86,42 @@ public class BipedBatchTest {
    }
 
    @Test
+   public void reusedSlotsTrackPoseAndPackingAfterRejectedPasses() {
+      ModelPlayer player = new ModelPlayer(0.0F, true);
+      ModelRenderer arm = player.bipedLeftArm;
+      this.checkSkin(player, false);
+      this.checkSkin(player, false);
+      arm.rotateAngleX = 0.2F;
+      this.checkSkin(player, false);
+      arm.rotateAngleY = -0.1F;
+      this.checkSkin(player, false);
+      arm.rotateAngleZ = 0.3F;
+      this.checkSkin(player, false);
+      arm.rotationPointX += 0.5F;
+      this.checkSkin(player, false);
+      arm.rotationPointY -= 1.0F;
+      this.checkSkin(player, false);
+      arm.rotationPointZ += 2.0F;
+      this.checkSkin(player, false);
+      this.checkSkin(player, true);
+
+      player.bipedHead.isHidden = true;
+      player.bipedBodyWear.scaleZ = 2.0F;
+      assertNull(this.batch.prepare(player, true, false));
+      player.bipedBodyWear.scaleZ = 1.0F;
+      this.checkSkin(player, false);
+      player.bipedHead.isHidden = false;
+      this.checkSkin(player, false);
+      this.checkSkin(new ModelPlayer(0.0F, false), false);
+   }
+
+   private void checkSkin(ModelPlayer player, boolean sneaking) {
+      FloatBuffer actual = this.batch.prepare(player, true, sneaking);
+      assertEquals(new BipedBatch().prepare(player, true, sneaking), actual);
+      actual.position(actual.limit());
+   }
+
+   @Test
    public void rejectsNonstandardPasses() {
       ModelPlayer model = new ModelPlayer(0.0F, false);
       assertFalse(BipedBatch.supports(model, BipedBatch.SCALE));
