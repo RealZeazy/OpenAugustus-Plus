@@ -115,29 +115,27 @@ public class ModelPlayer extends ModelBiped {
          GlStateManager.popMatrix();
       } else {
          super.render(entity, f, f2, f3, f4, f5, f6, flag);
-         if (flag) {
-            GlStateManager.pushMatrix();
+      }
+   }
+
+   @Override
+   void renderParts(Entity entity, float scale, boolean wear) {
+      super.renderParts(entity, scale, wear);
+      if (wear) {
+         GlStateManager.pushMatrix();
+         try {
             if (this.isChild) {
-               float f7 = 2.0F;
-               GlStateManager.scale(1.0F / f7, 1.0F / f7, 1.0F / f7);
-               GlStateManager.translate(0.0F, 24.0F * f6, 0.0F);
-               this.bipedLeftLegwear.render(f6);
-               this.bipedRightLegwear.render(f6);
-               this.bipedLeftArmwear.render(f6);
-               this.bipedRightArmwear.render(f6);
-               this.bipedBodyWear.render(f6);
-            } else {
-               if (entity.isSneaking()) {
-                  GlStateManager.translate(0.0F, 0.2F, 0.0F);
-               }
-
-               this.bipedLeftLegwear.render(f6);
-               this.bipedRightLegwear.render(f6);
-               this.bipedLeftArmwear.render(f6);
-               this.bipedRightArmwear.render(f6);
-               this.bipedBodyWear.render(f6);
+               GlStateManager.scale(0.5F, 0.5F, 0.5F);
+               GlStateManager.translate(0.0F, 24.0F * scale, 0.0F);
+            } else if (entity.isSneaking()) {
+               GlStateManager.translate(0.0F, 0.2F, 0.0F);
             }
-
+            this.bipedLeftLegwear.render(scale);
+            this.bipedRightLegwear.render(scale);
+            this.bipedLeftArmwear.render(scale);
+            this.bipedRightArmwear.render(scale);
+            this.bipedBodyWear.render(scale);
+         } finally {
             GlStateManager.popMatrix();
          }
       }

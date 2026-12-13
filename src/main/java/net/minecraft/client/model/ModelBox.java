@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.WorldRenderer;
 public class ModelBox {
    private PositionTextureVertex[] vertexPositions;
    private TexturedQuad[] quadList;
+   private float[] batchGeometry;
    public final float posX1;
    public final float posY1;
    public final float posZ1;
@@ -16,6 +17,13 @@ public class ModelBox {
    public ModelBox setBoxName(String str) {
       this.boxName = str;
       return this;
+   }
+
+   float[] batchGeometry() {
+      if (this.batchGeometry == null) {
+         this.batchGeometry = BipedBatch.bake(this.quadList);
+      }
+      return this.batchGeometry;
    }
 
    public void render(WorldRenderer worldRenderer, float f) {

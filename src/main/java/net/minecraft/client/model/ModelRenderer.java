@@ -152,6 +152,16 @@ public class ModelRenderer {
       this.cubeList.add(new ModelBox(this, this.textureOffsetX, this.textureOffsetY, f, f2, f3, n, n2, n3, f4));
    }
 
+   float[] batchGeometry() {
+      if (this.textureLocation != null || this.modelUpdater != null || this.childModels != null || !this.spriteList.isEmpty()
+         || this.scaleX != 1.0F || this.scaleY != 1.0F || this.scaleZ != 1.0F
+         || this.offsetX != 0.0F || this.offsetY != 0.0F || this.offsetZ != 0.0F || this.cubeList.size() != 1) {
+         return null;
+      }
+      Object box = this.cubeList.get(0);
+      return box.getClass() == ModelBox.class ? ((ModelBox)box).batchGeometry() : null;
+   }
+
    public void render(float f) {
       if (!this.isHidden && this.showModel) {
          this.checkResetDisplayList();

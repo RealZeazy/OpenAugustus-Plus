@@ -1,5 +1,7 @@
 package net.minecraft.client.model;
 
+import java.nio.FloatBuffer;
+import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.MathHelper;
@@ -16,6 +18,7 @@ public class ModelBiped extends ModelBase {
    public int heldItemRight;
    public boolean isSneak;
    public boolean aimedBow;
+   private BipedBatch batch;
 
    public ModelBiped(float f, float f2, int n, int n2) {
       this.textureWidth = n;
@@ -166,6 +169,20 @@ public class ModelBiped extends ModelBase {
    @Override
    public void render(Entity entity, float f, float f2, float f3, float f4, float f5, float f6, boolean flag) {
       this.setRotationAngles(f, f2, f3, f4, f5, f6, entity);
+      if (entity instanceof AbstractClientPlayer && !entity.isInvisible() && BipedBatch.supports(this, f6)) {
+         if (this.batch == null) {
+            this.batch = new BipedBatch();
+         }
+         FloatBuffer vertices = this.batch.prepare(this, flag, entity.isSneaking());
+         if (vertices != null) {
+            BipedBatch.draw(vertices);
+            return;
+         }
+      }
+      this.renderParts(entity, f6, flag);
+   }
+
+   void renderParts(Entity entity, float f6, boolean flag) {
       GlStateManager.pushMatrix();
       if (this.isChild) {
          float f7 = 2.0F;

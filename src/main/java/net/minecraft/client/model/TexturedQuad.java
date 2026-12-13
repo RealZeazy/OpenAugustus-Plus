@@ -22,17 +22,17 @@ public class TexturedQuad {
       positionTextureVertexs[3] = positionTextureVertexs[3].setTexturePosition((float)n3 / f - f3, (float)n4 / f2 - f4);
    }
 
-   public void draw(WorldRenderer worldRenderer, float f) {
+   Vec3 normal() {
       Vec3 vec = this.vertexPositions[1].vector3D.subtractReverse(this.vertexPositions[0].vector3D);
-      Vec3 vec3 = this.vertexPositions[1].vector3D.subtractReverse(this.vertexPositions[2].vector3D).crossProduct(vec).normalize();
-      float xCoord = (float)vec3.xCoord;
-      float yCoord = (float)vec3.yCoord;
-      float zCoord = (float)vec3.zCoord;
-      if (this.invertNormal) {
-         xCoord = -xCoord;
-         yCoord = -yCoord;
-         zCoord = -zCoord;
-      }
+      Vec3 normal = this.vertexPositions[1].vector3D.subtractReverse(this.vertexPositions[2].vector3D).crossProduct(vec).normalize();
+      return this.invertNormal ? new Vec3(-normal.xCoord, -normal.yCoord, -normal.zCoord) : normal;
+   }
+
+   public void draw(WorldRenderer worldRenderer, float f) {
+      Vec3 normal = this.normal();
+      float xCoord = (float)normal.xCoord;
+      float yCoord = (float)normal.yCoord;
+      float zCoord = (float)normal.zCoord;
 
       boolean flag = !worldRenderer.isDrawing();
       if (flag) {
