@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +14,7 @@ import net.optifine.util.PropertiesOrdered;
 import net.optifine.util.ResUtils;
 
 public class CustomBlockLayers {
-   private static EnumWorldBlockLayer[] renderLayers = null;
+   private static volatile EnumWorldBlockLayer[] renderLayers;
    public static boolean active = false;
 
    private static void readLayers(String str, Properties properties, List list) {
@@ -49,7 +49,8 @@ public class CustomBlockLayers {
    }
 
    public static EnumWorldBlockLayer getRenderLayer(IBlockState state) {
-      if (renderLayers == null) {
+      EnumWorldBlockLayer[] table = renderLayers;
+      if (table == null) {
          return null;
       } else if (state.getBlock().isOpaqueCube()) {
          return null;
@@ -57,7 +58,7 @@ public class CustomBlockLayers {
          return null;
       } else {
          int blockId = ((BlockStateBase)state).getBlockId();
-         return blockId > 0 && blockId < renderLayers.length ? renderLayers[blockId] : null;
+         return blockId > 0 && blockId < table.length ? table[blockId] : null;
       }
    }
 
@@ -66,8 +67,6 @@ public class CustomBlockLayers {
    }
 
    public static void update() {
-      renderLayers = null;
-      active = false;
       ArrayList list = new ArrayList();
       String str = "optifine/block.properties";
       Properties properties = ResUtils.readProperties(str, "CustomBlockLayers");
@@ -82,9 +81,7 @@ public class CustomBlockLayers {
          }
       }
 
-      if (!list.isEmpty()) {
-         renderLayers = (EnumWorldBlockLayer[])list.toArray(new EnumWorldBlockLayer[list.size()]);
-         active = true;
-      }
+      renderLayers = list.isEmpty() ? null : (EnumWorldBlockLayer[])list.toArray(new EnumWorldBlockLayer[list.size()]);
+      active = renderLayers != null;
    }
 }

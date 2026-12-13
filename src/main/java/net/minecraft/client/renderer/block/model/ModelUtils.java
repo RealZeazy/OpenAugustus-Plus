@@ -1,4 +1,4 @@
-package net.optifine.model;
+package net.minecraft.client.renderer.block.model;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,7 +1,5 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.optifine.render.RenderEnv;
@@ -270,35 +268,17 @@ public class ConnectedTexturesCompact {
    }
 
    private static BakedQuad getQuadCompact(TextureAtlasSprite textureAtlasSprite, ConnectedTexturesDir connectedTexturesDir, int n, int n2, int n3, int n4, int n5, BakedQuad bakedQuad, RenderEnv renderEnv) {
-      Map[][] spriteQuadCompactMaps = ConnectedTextures.getSpriteQuadCompactMaps();
-      if (spriteQuadCompactMaps == null) {
+      QuadCache cache = ConnectedTextures.quads;
+      if (cache == null || textureAtlasSprite == null || textureAtlasSprite.getIndexInMap() < 0) {
          return bakedQuad;
-      } else {
-         int indexInMap = textureAtlasSprite.getIndexInMap();
-         if (indexInMap >= 0 && indexInMap < spriteQuadCompactMaps.length) {
-            Map[] maps = spriteQuadCompactMaps[indexInMap];
-            if (maps == null) {
-               maps = new Map[ConnectedTexturesDir.VALUES.length];
-               spriteQuadCompactMaps[indexInMap] = maps;
-            }
-
-            Map map = maps[connectedTexturesDir.ordinal()];
-            if (map == null) {
-               map = new IdentityHashMap(1);
-               maps[connectedTexturesDir.ordinal()] = (Map)map;
-            }
-
-            BakedQuad bakedQuad2 = (BakedQuad)map.get(bakedQuad);
-            if (bakedQuad2 == null) {
-               bakedQuad2 = makeSpriteQuadCompact(bakedQuad, textureAtlasSprite, n5, n, n2, n3, n4);
-               map.put(bakedQuad, bakedQuad2);
-            }
-
-            return bakedQuad2;
-         } else {
-            return bakedQuad;
-         }
       }
+      int variant = 1 + connectedTexturesDir.ordinal() + ConnectedTexturesDir.VALUES.length * (1 + n5);
+      BakedQuad cached = cache.find(bakedQuad, textureAtlasSprite, variant);
+      if (cached != null) {
+         return cached;
+      }
+      BakedQuad part = makeSpriteQuadCompact(bakedQuad, textureAtlasSprite, n5, n, n2, n3, n4);
+      return cache.store(bakedQuad, textureAtlasSprite, variant, part);
    }
 
    private static BakedQuad[] getQuadsCompactH(int n, int n2, TextureAtlasSprite[] textureAtlasSprites, int n3, BakedQuad bakedQuad, RenderEnv renderEnv) {

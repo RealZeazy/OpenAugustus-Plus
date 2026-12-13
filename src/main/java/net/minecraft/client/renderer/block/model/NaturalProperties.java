@@ -1,7 +1,5 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.EnumFacing;
@@ -11,7 +9,7 @@ import net.optifine.config.Config;
 public class NaturalProperties {
    public int rotation = 1;
    public boolean flip = false;
-   private Map[] quadMaps = new Map[8];
+   private final QuadCache quads = new QuadCache(256);
 
    public NaturalProperties(String str) {
       if (str.equals("4")) {
@@ -58,29 +56,14 @@ public class NaturalProperties {
       return true;
    }
 
-   public synchronized BakedQuad getQuad(BakedQuad bakedQuad, int n, boolean flag) {
-      int n2 = n;
-      if (flag) {
-         n2 = n | 4;
+   public BakedQuad getQuad(BakedQuad source, int turns, boolean mirrored) {
+      int variant = mirrored ? turns | 4 : turns;
+      if (variant <= 0 || variant >= 8) {
+         return source;
       }
-
-      if (n2 > 0 && n2 < this.quadMaps.length) {
-         Map map = this.quadMaps[n2];
-         if (map == null) {
-            map = new IdentityHashMap(1);
-            this.quadMaps[n2] = (Map)map;
-         }
-
-         BakedQuad bakedQuad2 = (BakedQuad)map.get(bakedQuad);
-         if (bakedQuad2 == null) {
-            bakedQuad2 = this.makeQuad(bakedQuad, n, flag);
-            map.put(bakedQuad, bakedQuad2);
-         }
-
-         return bakedQuad2;
-      } else {
-         return bakedQuad;
-      }
+      TextureAtlasSprite sprite = source.getSprite();
+      BakedQuad cached = this.quads.find(source, sprite, variant);
+      return cached != null ? cached : this.quads.store(source, sprite, variant, this.makeQuad(source, turns, mirrored));
    }
 
    private int[] fixVertexData(int[] ints, int n, boolean flag) {
@@ -120,6 +103,9 @@ public class NaturalProperties {
       EnumFacing face = bakedQuad.getFace();
       TextureAtlasSprite sprite = bakedQuad.getSprite();
       if (!this.isFullSprite(bakedQuad)) {
+         if (!flag) {
+            return bakedQuad;
+         }
          n = 0;
       }
 

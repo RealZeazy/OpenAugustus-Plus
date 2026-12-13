@@ -1,4 +1,4 @@
-package net.optifine.model;
+package net.minecraft.client.renderer.block.model;
 
 import net.minecraft.util.EnumFacing;
 

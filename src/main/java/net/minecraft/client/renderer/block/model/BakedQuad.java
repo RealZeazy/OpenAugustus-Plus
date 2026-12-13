@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.EnumFacing;
 import net.optifine.config.Config;
-import net.optifine.model.QuadBounds;
 
 public class BakedQuad {
    public final int tintIndex;
@@ -12,8 +11,8 @@ public class BakedQuad {
    public EnumFacing face;
    public TextureAtlasSprite sprite;
    private int[] vertexDataSingle = null;
-   private QuadBounds quadBounds;
-   private boolean quadEmissiveChecked;
+   private volatile QuadBounds quadBounds;
+   private volatile boolean quadEmissiveChecked;
    private BakedQuad quadEmissive;
 
    public int[] getVertexData() {
@@ -22,11 +21,16 @@ public class BakedQuad {
    }
 
    public void fixVertexData() {
+      if (Config.getGameSettings() == null) {
+         return;
+      }
       if (Config.isShaderPackLoaded()) {
          if (this.vertexData.length == 28) {
+            this.vertexDataSingle = null;
             this.vertexData = expandVertexData(this.vertexData);
          }
       } else if (this.vertexData.length == 56) {
+         this.vertexDataSingle = null;
          this.vertexData = compactVertexData(this.vertexData);
       }
    }
@@ -150,7 +154,7 @@ public class BakedQuad {
    }
 
    public int[] getVertexDataSingle() {
-      if (this.vertexDataSingle == null) {
+      if (this.vertexDataSingle == null || this.vertexDataSingle.length != this.vertexData.length) {
          this.vertexDataSingle = makeVertexDataSingle(this.getVertexData(), this.getSprite());
       }
 

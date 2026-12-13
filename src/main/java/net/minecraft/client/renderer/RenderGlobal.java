@@ -106,7 +106,7 @@ import net.optifine.DynamicLights;
 import net.optifine.Lagometer;
 import net.optifine.RandomEntities;
 import net.optifine.config.Config;
-import net.optifine.model.BlockModelUtils;
+import net.minecraft.client.renderer.block.model.BlockModelUtils;
 import net.optifine.render.ChunkVisibility;
 import net.optifine.render.CloudRenderer;
 import net.optifine.render.RenderEnv;

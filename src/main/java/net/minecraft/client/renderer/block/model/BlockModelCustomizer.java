@@ -1,4 +1,4 @@
-package net.optifine.model;
+package net.minecraft.client.renderer.block.model;
 
 import com.google.common.collect.ImmutableList;
 import java.util.List;
@@ -9,10 +9,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.BetterGrass;
-import net.optifine.ConnectedTextures;
-import net.optifine.NaturalTextures;
-import net.optifine.SmartLeaves;
 import net.optifine.config.Config;
 import net.optifine.render.RenderEnv;
 
@@ -30,27 +26,29 @@ public class BlockModelCustomizer {
          }
       }
 
-      List listQuadsCustomizer = renderEnv.getListQuadsCustomizer();
-      listQuadsCustomizer.clear();
-
+      List output = null;
       for (int i = 0; i < list.size(); i++) {
-         BakedQuad bakedQuad = (BakedQuad)list.get(i);
-         BakedQuad[] renderQuads = getRenderQuads(bakedQuad, world, state, pos, facing, l, renderEnv);
-         if (i == 0 && list.size() == 1 && renderQuads.length == 1 && renderQuads[0] == bakedQuad && bakedQuad.getQuadEmissive() == null) {
-            return list;
+         BakedQuad original = (BakedQuad)list.get(i);
+         BakedQuad[] result = getRenderQuads(original, world, state, pos, facing, l, renderEnv);
+         if (output == null && (result.length != 1 || result[0] != original)) {
+            output = renderEnv.getListQuadsCustomizer();
+            output.clear();
+            for (int j = 0; j < i; j++) {
+               output.add(list.get(j));
+            }
          }
-
-         for (int j = 0; j < renderQuads.length; j++) {
-            BakedQuad bakedQuad2 = renderQuads[j];
-            listQuadsCustomizer.add(bakedQuad2);
-            if (bakedQuad2.getQuadEmissive() != null) {
-               renderEnv.getListQuadsOverlay(getOverlayLayer(enumWorldBlockLayer)).addQuad(bakedQuad2.getQuadEmissive(), state);
+         for (BakedQuad quad : result) {
+            if (output != null) {
+               output.add(quad);
+            }
+            BakedQuad emissive = quad.getQuadEmissive();
+            if (emissive != null) {
+               renderEnv.getListQuadsOverlay(getOverlayLayer(enumWorldBlockLayer)).addQuad(emissive, state);
                renderEnv.setOverlaysRendered(true);
             }
          }
       }
-
-      return listQuadsCustomizer;
+      return output == null ? list : output;
    }
 
    public static IBakedModel getRenderModel(IBakedModel bakedModel, IBlockState state, RenderEnv renderEnv) {

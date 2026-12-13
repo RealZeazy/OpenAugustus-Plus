@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
 public enum ConnectedTexturesDir {
    UP,

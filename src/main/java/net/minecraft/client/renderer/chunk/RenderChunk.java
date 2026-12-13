@@ -45,7 +45,7 @@ import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.optifine.BlockPosM;
-import net.optifine.CustomBlockLayers;
+import net.minecraft.client.renderer.block.model.CustomBlockLayers;
 import net.optifine.config.Config;
 import net.optifine.override.ChunkCacheOF;
 import net.optifine.render.AabbFrame;
