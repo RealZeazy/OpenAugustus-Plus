@@ -6,11 +6,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.client.audio.OpenALContext;
+import net.minecraft.client.renderer.GLAllocation;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.Sys;
 import org.lwjgl.glfw.GLFWCharCallback;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
+import org.lwjgl.glfw.GLFWFramebufferSizeCallback;
 import org.lwjgl.glfw.GLFWKeyCallback;
 import org.lwjgl.glfw.GLFWMouseButtonCallback;
 import org.lwjgl.glfw.GLFWScrollCallback;
@@ -61,7 +64,7 @@ public final class PlatformSmoke {
             Display.update();
             check(Display.getWidth() != old && Display.getHeight() > 0 && Display.wasResized() && !Display.wasResized(), "Resize");
             check(glfwGetCurrentContext() == window, "Context survived resize");
-            checkRenderThread();
+            checkRenderThread(window);
             graphics();
             shader();
             font();
@@ -73,26 +76,49 @@ public final class PlatformSmoke {
             Display.destroy();
          }
          check(!Display.isCreated() && !Keyboard.isCreated() && !Mouse.isCreated(), "Window cleanup");
-         System.out.println("Window pass " + pass + ": fixed, shader, NanoVG, glyphs, resize, input and cleanup OK");
+         rejectGL(Display::requireCurrent);
+         System.out.println("Window pass " + pass + ": GL guards, fixed, shader, NanoVG, glyphs, resize, scaled input and cleanup OK");
       }
       sound();
       System.out.println("Platform smoke OK");
    }
 
-   private static void checkRenderThread() throws Exception {
+   private static void rejectGL(Runnable action) {
+      try {
+         action.run();
+         throw new AssertionError("GL operation allowed without a current display");
+      } catch (IllegalStateException expected) {
+         check(expected.getMessage().contains("display context"), "Expected display guard");
+      }
+   }
+
+   private static void checkRenderThread(long window) throws Exception {
+      glfwMakeContextCurrent(0L);
+      try {
+         rejectGL(Display::requireCurrent);
+      } finally {
+         glfwMakeContextCurrent(window);
+      }
       FutureTask<Boolean> worker = new FutureTask<>(() -> {
          Display.setTitle("Async display update");
          Display.setIcon(new ByteBuffer[]{ByteBuffer.allocate(32 * 32 * 4)});
          Display.setVSyncEnabled(false);
-         try {
-            Display.update();
-            return false;
-         } catch (IllegalStateException expected) {
-            return true;
-         }
+         rejectGL(Display::update);
+         rejectGL(GlStateManager::generateTexture);
+         rejectGL(() -> GLAllocation.generateDisplayLists(1));
+         rejectGL(OpenGlHelper::glGenBuffers);
+         return GLAllocation.createDirectIntBuffer(4).isDirect();
       });
       new Thread(worker, "Window thread check").start();
-      check(worker.get(5, TimeUnit.SECONDS), "A worker must not draw");
+      check(worker.get(5, TimeUnit.SECONDS), "CPU buffers on workers");
+      int texture = GlStateManager.generateTexture();
+      check(texture != 0, "Render thread texture");
+      GlStateManager.deleteTexture(texture);
+      GLAllocation.deleteDisplayLists(GLAllocation.generateDisplayLists(1));
+      int buffer = OpenGlHelper.glGenBuffers();
+      check(buffer != 0, "Render thread buffer");
+      OpenGlHelper.glDeleteBuffers(buffer);
+      check(glGetError() == GL_NO_ERROR, "Resource lifecycle");
       Display.update();
    }
 
@@ -207,6 +233,15 @@ public final class PlatformSmoke {
       key.invoke(window, GLFW_KEY_A, 30, GLFW_PRESS, 0);
       text.invoke(window, 'a');
       check(Keyboard.next() && Keyboard.getEventKey() == 30 && Keyboard.getEventCharacter() == 'a', "Key callback");
+      GLFWFramebufferSizeCallback resize = glfwSetFramebufferSizeCallback(window, null);
+      glfwSetFramebufferSizeCallback(window, resize);
+      int w = Display.getWidth(), h = Display.getHeight();
+      resize.invoke(window, Display.getScreenWidth() * 2, Display.getScreenHeight() * 2);
+      move.invoke(window, 2.5, 1.5);
+      check(Mouse.getX() == 5 && Mouse.getY() == Display.getHeight() - 4, "Scaled position");
+      resize.invoke(window, 0, 0);
+      check(Display.getWidth() > 0 && Display.getHeight() > 0, "Minimized framebuffer");
+      resize.invoke(window, w, h);
       move.invoke(window, 0, 0);
       check(Mouse.getX() == 0 && Mouse.getY() == Display.getHeight() - 1, "Y origin");
       while (Mouse.next()) { /* drain initial position */ }
@@ -221,14 +256,21 @@ public final class PlatformSmoke {
       focus.invoke(window, false);
       check(!Keyboard.isKeyDown(30) && !Mouse.isButtonDown(1) && Display.wasFocusLost(), "Focus releases");
       check(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_NORMAL, "Capture released");
-      Mouse.setGrabbed(false);
+      check(Mouse.getDX() == 0 && Mouse.getDY() == 0 && !Display.wasFocusLost(), "No stale motion");
+      focus.invoke(window, true);
+      check(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED, "Capture restored");
       Mouse.setRawInput(false);
+      Mouse.endPoll();
+      if (glfwRawMouseMotionSupported()) check(glfwGetInputMode(window, GLFW_RAW_MOUSE_MOTION) == GLFW_FALSE, "Raw off");
+      Mouse.setGrabbed(false);
    }
 
    private static void sound() throws Exception {
       try {
          OpenALContext.create();
-         check(alcGetCurrentContext() != 0, "Current OpenAL context");
+         long context = alcGetCurrentContext();
+         OpenALContext.create();
+         check(context != 0 && alcGetCurrentContext() == context, "Shared OpenAL context");
          FutureTask<String> worker = new FutureTask<>(() -> {
             int source = alGenSources();
             check(source != 0, "OpenAL source");
@@ -239,6 +281,7 @@ public final class PlatformSmoke {
          new Thread(worker, "OpenAL worker test").start();
          System.out.println("OpenAL " + worker.get(5, TimeUnit.SECONDS));
       } finally {
+         OpenALContext.destroy();
          OpenALContext.destroy();
       }
       SoundSystem player = new SoundSystem(LibraryLWJGLOpenAL.class);

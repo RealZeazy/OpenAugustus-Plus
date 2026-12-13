@@ -18,6 +18,7 @@ public final class Mouse {
    private static volatile boolean rawRequested, grabbed, inside;
    private static boolean capturing, rawSupported, rawEnabled;
    private static double x, y, dx, dy, scroll;
+   private static double eventFractionX, eventFractionY;
    private static int wheel;
 
    private Mouse() {
@@ -39,7 +40,7 @@ public final class Mouse {
       window = NULL;
       owner = null;
       buttons = wheel = 0;
-      x = y = dx = dy = scroll = 0.0;
+      x = y = dx = dy = scroll = eventFractionX = eventFractionY = 0.0;
       grabbed = capturing = rawSupported = rawEnabled = inside = false;
       events.clear();
       pool.clear();
@@ -54,7 +55,7 @@ public final class Mouse {
          x = px.get(0);
          y = py.get(0);
       }
-      dx = dy = 0.0;
+      dx = dy = eventFractionX = eventFractionY = 0.0;
    }
 
    public static void focusChanged(boolean focused) {
@@ -142,7 +143,14 @@ public final class Mouse {
       if (mx == 0.0 && my == 0.0) return;
       dx += mx;
       dy += my;
-      enqueue(-1, false, 0, (int)mx, (int)my);
+      // Event consumers and the camera poll independently. Carry subpixel motion
+      // across callbacks without consuming the camera's accumulated deltas.
+      eventFractionX += mx;
+      eventFractionY += my;
+      int eventX = (int)eventFractionX, eventY = (int)eventFractionY;
+      eventFractionX -= eventX;
+      eventFractionY -= eventY;
+      enqueue(-1, false, 0, eventX, eventY);
    }
 
    static void button(int button, boolean down) {
