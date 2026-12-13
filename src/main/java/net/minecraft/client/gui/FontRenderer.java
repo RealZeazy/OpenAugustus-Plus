@@ -78,6 +78,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    private final TextWidthCache widths = new TextWidthCache(this::measureStringWidth);
    // Set while a string is built when its commands differ from draw to draw (obfuscated text picks random glyphs).
    private boolean listDynamic;
+   private int activePage = -1;
    private Pattern serverIpPattern;
    private Pattern customDomainPattern;
    private Pattern altDomainPattern;
@@ -300,121 +301,121 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       }
    }
 
-   private void renderStringAtPos(String str, WorldRenderer worldRenderer, float f, float f2, float f3, float f4, boolean flag) {
-      boolean flag2 = ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.removeColorCodes.getValue() && Minecraft.getMinecraft().thePlayer != null && !flag;
+   private void renderStringAtPos(String str, WorldRenderer worldRenderer, boolean shadow, boolean keepColorCodes) {
+      boolean strip = !keepColorCodes && ClientManagers.moduleManager.antiStrike.isToggled()
+         && ClientManagers.moduleManager.antiStrike.removeColorCodes.getValue() && Minecraft.getMinecraft().thePlayer != null;
+      float baseRed = this.red;
+      float baseGreen = this.green;
+      float baseBlue = this.blue;
 
-      for (int i = 0; i < str.length(); i++) {
-         char ch = str.charAt(i);
-         if (ch == 167 && i + 1 < str.length()) {
-            int formatCodeIndex = this.getFormatCodeIndex(str, i + 1);
-            if (formatCodeIndex < 16) {
-               this.randomStyle = false;
-               this.boldStyle = false;
-               this.strikethroughStyle = false;
-               this.underlineStyle = false;
-               this.italicStyle = false;
-               if (formatCodeIndex < 0 || formatCodeIndex > 15) {
-                  formatCodeIndex = 15;
-               }
+      try {
+         for (int i = 0; i < str.length(); i++) {
+            char ch = str.charAt(i);
+            if (ch != '§' || i + 1 == str.length()) {
+               this.renderGlyph(ch, worldRenderer, shadow);
+               continue;
+            }
 
-               int n = this.colorCode[formatCodeIndex];
+            int code = this.getFormatCodeIndex(str, ++i);
+            if (code < 16) {
+               this.resetStyles();
+               int index = (code < 0 ? 15 : code) + (shadow ? 16 : 0);
+               this.textColor = this.colorCode[index];
                if (VideoSettings.current().ofCustomColors) {
-                  n = CustomColors.getTextColor(formatCodeIndex, n);
+                  this.textColor = CustomColors.getTextColor(index, this.textColor);
                }
 
-               this.textColor = n;
-               if (!flag2) {
-                  this.red = (float)(n >> 16) / 255.0F;
-                  this.green = (float)(n >> 8 & 0xFF) / 255.0F;
-                  this.blue = (float)(n & 0xFF) / 255.0F;
+               if (!strip) {
+                  this.red = (float)(this.textColor >> 16) / 255.0F;
+                  this.green = (float)(this.textColor >> 8 & 255) / 255.0F;
+                  this.blue = (float)(this.textColor & 255) / 255.0F;
                }
-            } else if (formatCodeIndex == 16) {
-               this.randomStyle = !flag2;
-            } else if (formatCodeIndex == 17) {
-               this.boldStyle = !flag2;
-            } else if (formatCodeIndex == 18) {
-               this.strikethroughStyle = !flag2;
-            } else if (formatCodeIndex == 19) {
-               this.underlineStyle = !flag2;
-            } else if (formatCodeIndex == 20) {
-               this.italicStyle = !flag2;
-            } else if (formatCodeIndex == 21) {
-               this.randomStyle = false;
-               this.boldStyle = false;
-               this.strikethroughStyle = false;
-               this.underlineStyle = false;
-               this.italicStyle = false;
-               this.red = f;
-               this.blue = f3;
-               this.green = f2;
-               this.alpha = f4;
+            } else if (code == 16) {
+               this.randomStyle = !strip;
+            } else if (code == 17) {
+               this.boldStyle = !strip;
+            } else if (code == 18) {
+               this.strikethroughStyle = !strip;
+            } else if (code == 19) {
+               this.underlineStyle = !strip;
+            } else if (code == 20) {
+               this.italicStyle = !strip;
+            } else if (code == 21) {
+               this.resetStyles();
+               this.red = baseRed;
+               this.green = baseGreen;
+               this.blue = baseBlue;
             }
-
-            i++;
-         } else {
-            int n2 = ch < ASCII_CHAR_LOOKUP.length ? ASCII_CHAR_LOOKUP[ch] : -1;
-            if (this.randomStyle && n2 != -1) {
-               this.listDynamic = true;
-               int charWidth2 = this.getCharWidth(ch);
-
-               char ch2;
-               do {
-                  n2 = this.fontRandom
-                     .nextInt(
-                        "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-                           .length()
-                     );
-                  ch2 = "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-                     .charAt(n2);
-               } while (charWidth2 != this.getCharWidth(ch2));
-
-               ch = ch2;
-            }
-
-            float f5 = n2 != -1 && !this.unicodeFlag ? this.offsetBold : 0.5F;
-            float f6 = this.renderChar(ch, this.italicStyle, worldRenderer, n2);
-            if (this.boldStyle) {
-               this.posX += f5;
-               this.renderChar(ch, this.italicStyle, worldRenderer, n2);
-               this.posX -= f5;
-               f6 += f5;
-            }
-
-            if (this.strikethroughStyle) {
-               float posX2 = this.posX;
-               float f7 = this.posY + (float)(this.FONT_HEIGHT / 2);
-               float f8 = this.posX + f6;
-               float f9 = this.posY + (float)(this.FONT_HEIGHT / 2) - 1.0F;
-               GlStateManager.disableTexture2D();
-               this.setColor(this.red, this.green, this.blue, this.alpha);
-               GL11.glBegin(7);
-               GL11.glVertex2d((double)posX2, (double)f7);
-               GL11.glVertex2d((double)f8, (double)f7);
-               GL11.glVertex2d((double)f8, (double)f9);
-               GL11.glVertex2d((double)posX2, (double)f9);
-               GL11.glEnd();
-               GlStateManager.enableTexture2D();
-            }
-
-            if (this.underlineStyle) {
-               float f10 = this.posX - 1.0F;
-               float f11 = this.posY + (float)this.FONT_HEIGHT;
-               float f12 = this.posX + f6;
-               float f13 = this.posY + (float)this.FONT_HEIGHT - 1.0F;
-               GlStateManager.disableTexture2D();
-               this.setColor(this.red, this.green, this.blue, this.alpha);
-               GL11.glBegin(7);
-               GL11.glVertex2d((double)f10, (double)f11);
-               GL11.glVertex2d((double)f12, (double)f11);
-               GL11.glVertex2d((double)f12, (double)f13);
-               GL11.glVertex2d((double)f10, (double)f13);
-               GL11.glEnd();
-               GlStateManager.enableTexture2D();
-            }
-
-            this.posX += f6;
          }
+      } finally {
+         this.finishUnicodeRun();
       }
+   }
+
+   private void renderGlyph(char ch, WorldRenderer worldRenderer, boolean shadow) {
+      int index = ch < ASCII_CHAR_LOOKUP.length ? ASCII_CHAR_LOOKUP[ch] : -1;
+      if (this.randomStyle && index != -1) {
+         this.listDynamic = true;
+         int width = this.getCharWidth(ch);
+         do {
+            index = this.fontRandom.nextInt(ASCII_CHARS.length());
+            ch = ASCII_CHARS.charAt(index);
+         } while (width != this.getCharWidth(ch));
+      }
+
+      float offset = index != -1 && !this.unicodeFlag ? this.offsetBold : 0.5F;
+      boolean shifted = shadow && (ch == 0 || index == -1 || this.unicodeFlag);
+      if (shifted) {
+         this.posX -= offset;
+         this.posY -= offset;
+      }
+
+      float advance = this.renderChar(ch, this.italicStyle, worldRenderer, index);
+      if (shifted) {
+         this.posX += offset;
+         this.posY += offset;
+      }
+
+      if (this.boldStyle) {
+         this.posX += offset;
+         if (shifted) {
+            this.posX -= offset;
+            this.posY -= offset;
+         }
+
+         this.renderChar(ch, this.italicStyle, worldRenderer, index);
+         this.posX -= offset;
+         if (shifted) {
+            this.posX += offset;
+            this.posY += offset;
+         }
+
+         advance += offset;
+      }
+
+      if (this.strikethroughStyle || this.underlineStyle) {
+         this.finishUnicodeRun();
+         GlStateManager.disableTexture2D();
+         this.setColor(this.red, this.green, this.blue, this.alpha);
+         GL11.glBegin(GL11.GL_QUADS);
+         if (this.strikethroughStyle) {
+            line(this.posX, this.posX + advance, this.posY + this.FONT_HEIGHT / 2);
+         }
+         if (this.underlineStyle) {
+            line(this.posX - 1.0F, this.posX + advance, this.posY + this.FONT_HEIGHT);
+         }
+         GL11.glEnd();
+         GlStateManager.enableTexture2D();
+      }
+
+      this.posX += advance;
+   }
+
+   private static void line(float left, float right, float y) {
+      GL11.glVertex2d(left, y);
+      GL11.glVertex2d(right, y);
+      GL11.glVertex2d(right, y - 1.0F);
+      GL11.glVertex2d(left, y - 1.0F);
    }
 
    private void readFontTexture() {
@@ -536,145 +537,6 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       GlStateManager.enableAlpha();
    }
 
-   private void renderStringShadowAtPos(String str, WorldRenderer worldRenderer, float f, float f2, float f3, float f4, boolean flag) {
-      boolean flag2 = ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.removeColorCodes.getValue() && Minecraft.getMinecraft().thePlayer != null && !flag;
-
-      for (int i = 0; i < str.length(); i++) {
-         char ch = str.charAt(i);
-         if (ch == 167 && i + 1 < str.length()) {
-            int formatCodeIndex = this.getFormatCodeIndex(str, i + 1);
-            if (formatCodeIndex < 16) {
-               this.randomStyle = false;
-               this.boldStyle = false;
-               this.strikethroughStyle = false;
-               this.underlineStyle = false;
-               this.italicStyle = false;
-               if (formatCodeIndex < 0 || formatCodeIndex > 15) {
-                  formatCodeIndex = 15;
-               }
-
-               formatCodeIndex += 16;
-               int n = this.colorCode[formatCodeIndex];
-               if (VideoSettings.current().ofCustomColors) {
-                  n = CustomColors.getTextColor(formatCodeIndex, n);
-               }
-
-               this.textColor = n;
-               if (!flag2) {
-                  this.red = (float)(n >> 16) / 255.0F;
-                  this.green = (float)(n >> 8 & 0xFF) / 255.0F;
-                  this.blue = (float)(n & 0xFF) / 255.0F;
-               }
-            } else if (formatCodeIndex == 16) {
-               this.randomStyle = !flag2;
-            } else if (formatCodeIndex == 17) {
-               this.boldStyle = !flag2;
-            } else if (formatCodeIndex == 18) {
-               this.strikethroughStyle = !flag2;
-            } else if (formatCodeIndex == 19) {
-               this.underlineStyle = !flag2;
-            } else if (formatCodeIndex == 20) {
-               this.italicStyle = !flag2;
-            } else if (formatCodeIndex == 21) {
-               this.randomStyle = false;
-               this.boldStyle = false;
-               this.strikethroughStyle = false;
-               this.underlineStyle = false;
-               this.italicStyle = false;
-               this.red = f;
-               this.green = f2;
-               this.blue = f3;
-               this.alpha = f4;
-            }
-
-            i++;
-         } else {
-            int n2 = ch < ASCII_CHAR_LOOKUP.length ? ASCII_CHAR_LOOKUP[ch] : -1;
-            if (this.randomStyle && n2 != -1) {
-               this.listDynamic = true;
-               int charWidth2 = this.getCharWidth(ch);
-
-               char ch2;
-               do {
-                  n2 = this.fontRandom
-                     .nextInt(
-                        "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-                           .length()
-                     );
-                  ch2 = "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-                     .charAt(n2);
-               } while (charWidth2 != this.getCharWidth(ch2));
-
-               ch = ch2;
-            }
-
-            float f5 = n2 != -1 && !this.unicodeFlag ? this.offsetBold : 0.5F;
-            boolean flag3 = ch == 0 || n2 == -1 || this.unicodeFlag;
-            if (flag3) {
-               this.posX -= f5;
-               this.posY -= f5;
-            }
-
-            float f6 = this.renderChar(ch, this.italicStyle, worldRenderer, n2);
-            if (flag3) {
-               this.posX += f5;
-               this.posY += f5;
-            }
-
-            if (this.boldStyle) {
-               this.posX += f5;
-               if (flag3) {
-                  this.posX -= f5;
-                  this.posY -= f5;
-               }
-
-               this.renderChar(ch, this.italicStyle, worldRenderer, n2);
-               this.posX -= f5;
-               if (flag3) {
-                  this.posX += f5;
-                  this.posY += f5;
-               }
-
-               f6 += f5;
-            }
-
-            if (this.strikethroughStyle) {
-               float posX2 = this.posX;
-               float f7 = this.posY + (float)(this.FONT_HEIGHT / 2);
-               float f8 = this.posX + f6;
-               float f9 = this.posY + (float)(this.FONT_HEIGHT / 2) - 1.0F;
-               GlStateManager.disableTexture2D();
-               this.setColor(this.red, this.green, this.blue, this.alpha);
-               GL11.glBegin(7);
-               GL11.glVertex2d((double)posX2, (double)f7);
-               GL11.glVertex2d((double)f8, (double)f7);
-               GL11.glVertex2d((double)f8, (double)f9);
-               GL11.glVertex2d((double)posX2, (double)f9);
-               GL11.glEnd();
-               GlStateManager.enableTexture2D();
-            }
-
-            if (this.underlineStyle) {
-               float f10 = this.posX - 1.0F;
-               float f11 = this.posY + (float)this.FONT_HEIGHT;
-               float f12 = this.posX + f6;
-               float f13 = this.posY + (float)this.FONT_HEIGHT - 1.0F;
-               GlStateManager.disableTexture2D();
-               this.setColor(this.red, this.green, this.blue, this.alpha);
-               GL11.glBegin(7);
-               GL11.glVertex2d((double)f10, (double)f11);
-               GL11.glVertex2d((double)f12, (double)f11);
-               GL11.glVertex2d((double)f12, (double)f13);
-               GL11.glVertex2d((double)f10, (double)f13);
-               GL11.glEnd();
-               GlStateManager.enableTexture2D();
-            }
-
-            this.posX += f6;
-         }
-      }
-   }
-
    public int drawString(String str, int n, int n2, int n3) {
       return this.drawStringInternal(str, (float)n, (float)n2, n3, false, true, true, false, 1.0F);
    }
@@ -736,34 +598,17 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          COLOR_CODE_LOOKUP[Character.toLowerCase(ch)] = n++;
       }
 
-      char ch2 = 0;
-
-      for (int i = 0;
-         i
-            < "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-               .length();
-         i++
-      ) {
-         char ch3 = "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-            .charAt(i);
-         if (ch3 > ch2) {
-            ch2 = ch3;
-         }
+      int max = 0;
+      for (int i = 0; i < ASCII_CHARS.length(); i++) {
+         max = Math.max(max, ASCII_CHARS.charAt(i));
       }
 
-      ASCII_CHAR_LOOKUP = new int[ch2 + 1];
+      ASCII_CHAR_LOOKUP = new int[max + 1];
       Arrays.fill(ASCII_CHAR_LOOKUP, -1);
-
-      for (int j = 0;
-         j
-            < "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-               .length();
-         j++
-      ) {
-         char ch4 = "ÀÁÂÈÊËÍÓÔÕÚßãõğİıŒœŞşŴŵžȇ\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αβΓπΣσμτΦΘΩδ∞∅∈∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u0000"
-            .charAt(j);
-         if (ASCII_CHAR_LOOKUP[ch4] == -1) {
-            ASCII_CHAR_LOOKUP[ch4] = j;
+      for (int i = 0; i < ASCII_CHARS.length(); i++) {
+         char ch = ASCII_CHARS.charAt(i);
+         if (ASCII_CHAR_LOOKUP[ch] == -1) {
+            ASCII_CHAR_LOOKUP[ch] = i;
          }
       }
 
@@ -833,6 +678,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    }
 
    private float renderDefaultChar(int n, boolean flag, WorldRenderer worldRenderer) {
+      this.finishUnicodeRun();
       int n2 = n % 16 * 8;
       int n3 = n / 16 * 8;
       int n4 = flag ? 1 : 0;
@@ -895,39 +741,59 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          this.alpha = (float)(n >> 24 & 0xFF) / 255.0F;
          this.posX = f;
          this.posY = f2;
-         this.renderStringAtPos(str, worldRenderer, this.red, this.green, this.blue, this.alpha, flag);
+         this.renderStringAtPos(str, worldRenderer, false, flag);
          return (int)this.posX;
       }
    }
 
-   private float renderUnicodeChar(char ch, boolean flag) {
-      if (this.glyphWidth[ch] == 0) {
-         return 0.0F;
-      } else {
-         this.loadGlyphTexture(ch / 256);
-         int n2 = this.glyphWidth[ch] >>> 4;
-         int n3 = this.glyphWidth[ch] & 15;
-         n2 &= 15;
-         float f = (float)n2;
-         float f2 = (float)(n3 + 1);
-         float f3 = (float)(ch % 16 * 16) + f;
-         float f4 = (float)((ch & 255) / 16 * 16);
-         float f5 = f2 - f - 0.02F;
-         float f6 = flag ? 1.0F : 0.0F;
-         this.setColor(this.red, this.green, this.blue, this.alpha);
-         GL11.glBegin(5);
-         GL11.glTexCoord2f(f3 / 256.0F, f4 / 256.0F);
-         GL11.glVertex3f(this.posX + f6, this.posY, 0.0F);
-         GL11.glTexCoord2f(f3 / 256.0F, (f4 + 15.98F) / 256.0F);
-         GL11.glVertex3f(this.posX - f6, this.posY + 7.99F, 0.0F);
-         GL11.glTexCoord2f((f3 + f5) / 256.0F, f4 / 256.0F);
-         GL11.glVertex3f(this.posX + f5 / 2.0F + f6, this.posY, 0.0F);
-         GL11.glTexCoord2f((f3 + f5) / 256.0F, (f4 + 15.98F) / 256.0F);
-         GL11.glVertex3f(this.posX + f5 / 2.0F - f6, this.posY + 7.99F, 0.0F);
+   private void finishUnicodeRun() {
+      if (this.activePage != -1) {
          GL11.glEnd();
+         this.activePage = -1;
          this.bindTexture(this.locationFontTexture);
-         return (f2 - f) / 2.0F + 1.0F;
       }
+   }
+
+   private float renderUnicodeChar(char ch, boolean italic) {
+      int glyph = this.glyphWidth[ch] & 255;
+      if (glyph == 0) {
+         return 0.0F;
+      }
+
+      int page = ch >>> 8;
+      boolean triangles = VideoSettings.isQuadsToTriangles();
+      if (this.activePage != page) {
+         this.finishUnicodeRun();
+         this.loadGlyphTexture(page);
+         GL11.glBegin(triangles ? GL11.GL_TRIANGLES : GL11.GL_QUADS);
+         this.activePage = page;
+      }
+
+      int left = glyph >>> 4;
+      float width = (glyph & 15) + 1 - left;
+      float u = (ch & 15) * 16 + left;
+      float v = ch & 240;
+      float span = width - 0.02F;
+      float slant = italic ? 1.0F : 0.0F;
+      float right = this.posX + span / 2.0F;
+      float bottom = this.posY + 7.99F;
+      this.setColor(this.red, this.green, this.blue, this.alpha);
+
+      // Keep the strip's top-right to bottom-left diagonal and final texture coordinate.
+      unicodeVertex(right + slant, this.posY, u + span, v);
+      unicodeVertex(this.posX + slant, this.posY, u, v);
+      unicodeVertex(this.posX - slant, bottom, u, v + 15.98F);
+      if (triangles) {
+         unicodeVertex(right + slant, this.posY, u + span, v);
+         unicodeVertex(this.posX - slant, bottom, u, v + 15.98F);
+      }
+      unicodeVertex(right - slant, bottom, u + span, v + 15.98F);
+      return width / 2.0F + 1.0F;
+   }
+
+   private static void unicodeVertex(float x, float y, float u, float v) {
+      GL11.glTexCoord2f(u / 256.0F, v / 256.0F);
+      GL11.glVertex3f(x, y, 0.0F);
    }
 
    public int drawStringFiltered(String str, float f, float f2, int n, boolean flag, boolean flag2, boolean flag3) {
@@ -1154,7 +1020,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          this.setColor(this.red, this.green, this.blue, this.alpha);
          this.posX = f;
          this.posY = f2;
-         this.renderStringShadowAtPos(str, worldRenderer, this.red, this.green, this.blue, this.alpha, flag);
+         this.renderStringAtPos(str, worldRenderer, true, flag);
          return (int)this.posX;
       }
    }
