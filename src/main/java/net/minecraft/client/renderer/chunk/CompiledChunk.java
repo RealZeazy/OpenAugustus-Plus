@@ -80,6 +80,10 @@ public class CompiledChunk {
       return this.setVisibility != null && this.setVisibility.isVisible(facing, facing2);
    }
 
+   public long getVisibilityMask() {
+      return this.setVisibility == null ? -1L : this.setVisibility.mask();
+   }
+
    public int getVisibleExits(int entrances) {
       return this.setVisibility == null || entrances == 0 ? 63 : this.setVisibility.exits(entrances);
    }
