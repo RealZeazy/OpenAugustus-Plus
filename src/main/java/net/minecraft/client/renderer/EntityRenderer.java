@@ -264,6 +264,12 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          if (event.getWorld() == null && this.mc.renderGlobal != null && this.mc.renderGlobal.viewFrustum != null) {
             this.mc.renderGlobal.setWorldAndLoadRenderers(null);
          }
+         if (this.mc.fontRendererObj != null) {
+            this.mc.fontRendererObj.releaseTextCache();
+         }
+         if (this.mc.standardGalacticFontRenderer != null && this.mc.standardGalacticFontRenderer != this.mc.fontRendererObj) {
+            this.mc.standardGalacticFontRenderer.releaseTextCache();
+         }
       }
    }
 
