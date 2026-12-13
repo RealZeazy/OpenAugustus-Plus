@@ -1,17 +1,19 @@
 package net.augustus.utils.render;
 
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GLCapabilities;
 
 public final class NameTagBackground {
-   private static final Int2IntOpenHashMap LISTS = new Int2IntOpenHashMap();
+   private static final int MAX_LISTS = 256;
+   private static final Int2IntLinkedOpenHashMap LISTS = new Int2IntLinkedOpenHashMap();
    private static GLCapabilities context;
 
    private NameTagBackground() {
@@ -30,7 +32,7 @@ public final class NameTagBackground {
       }
 
       int key = halfWidth << 8 | yOffset & 0xFF;
-      int list = LISTS.get(key);
+      int list = LISTS.getAndMoveToLast(key);
       if (list == 0) {
          list = GL11.glGenLists(1);
          if (list == 0) {
@@ -41,9 +43,18 @@ public final class NameTagBackground {
          try {
             GL11.glNewList(list, GL11.GL_COMPILE);
             try {
-               tessellate(halfWidth, yOffset);
+               // Save the caller's current colour at replay time, not when compiling the list.
+               GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+               try {
+                  tessellate(halfWidth, yOffset);
+               } finally {
+                  GL11.glPopAttrib();
+               }
             } finally {
                GL11.glEndList();
+            }
+            if (LISTS.size() == MAX_LISTS) {
+               GL11.glDeleteLists(LISTS.removeFirstInt(), 1);
             }
             LISTS.put(key, list);
          } catch (RuntimeException | Error failure) {
@@ -52,11 +63,18 @@ public final class NameTagBackground {
          }
       }
 
-      // A list sets the current colour for every vertex; the vertex-array draw it replaces leaves it alone.
-      GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
       GL11.glCallList(list);
-      GL11.glPopAttrib();
       GlStateManager.resetColor();
+   }
+
+   public static void clear() {
+      if (!LISTS.isEmpty() && Display.isCreated() && context == GL.getCapabilities()) {
+         while (!LISTS.isEmpty()) {
+            GL11.glDeleteLists(LISTS.removeFirstInt(), 1);
+         }
+      }
+      LISTS.clear();
+      context = null;
    }
 
    private static void tessellate(int halfWidth, int yOffset) {

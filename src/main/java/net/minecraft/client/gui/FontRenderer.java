@@ -20,6 +20,7 @@ import net.augustus.discord.profile.Profile;
 import net.augustus.font.IFontRenderer;
 import net.augustus.modules.misc.IRC;
 import net.augustus.utils.interfaces.MC;
+import net.augustus.utils.render.NameTagBackground;
 import net.augustus.utils.render.TextListCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlBlendState;
@@ -625,8 +626,12 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    }
 
    public void releaseTextCache() {
-      this.listCache.clear();
-      this.widths.clear();
+      try {
+         this.listCache.clear();
+      } finally {
+         this.widths.clear();
+         NameTagBackground.clear();
+      }
    }
 
    @Override
