@@ -61,6 +61,15 @@ public final class Display {
       if (Thread.currentThread() != owner) throw new IllegalStateException("Not the GLFW render thread");
    }
 
+   /** Fail in Java before a native resource call can dereference an unbound GL dispatch table. */
+   public static void requireCurrent() {
+      long handle = window;
+      if (handle == NULL || owner != Thread.currentThread() || glfwGetCurrentContext() != handle) {
+         throw new IllegalStateException("No current display context on the render thread");
+      }
+      GL.getCapabilities();
+   }
+
    private static long primary() {
       long monitor = glfwGetPrimaryMonitor();
       if (monitor == NULL) throw new OpenGLException("No monitor available");
@@ -355,7 +364,7 @@ public final class Display {
    }
 
    public static void update() {
-      checkThread();
+      requireCurrent();
       if (title != appliedTitle) applyTitle();
       if (icons != appliedIcons) applyIcons();
       if (appliedVsync != vsync) applyVsync();
@@ -387,7 +396,7 @@ public final class Display {
    }
 
    public static void setDebugCallback(GLDebugMessageARBCallbackI handler) {
-      checkThread();
+      requireCurrent();
       GLDebugMessageARBCallback callback = GLDebugMessageARBCallback.create(handler);
       ARBDebugOutput.glDebugMessageCallbackARB(callback, NULL);
       if (debug != null) debug.free();

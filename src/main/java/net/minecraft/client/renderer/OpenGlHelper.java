@@ -18,6 +18,7 @@ import org.lwjgl.opengl.ARBVertexShader;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.EXTBlendFuncSeparate;
 import org.lwjgl.opengl.EXTFramebufferObject;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
@@ -158,10 +159,12 @@ public class OpenGlHelper {
    }
 
    public static int glCreateProgram() {
+      Display.requireCurrent();
       return arbShaders ? ARBShaderObjects.glCreateProgramObjectARB() : GL20.glCreateProgram();
    }
 
    public static void glDeleteProgram(int n) {
+      Display.requireCurrent();
       if (arbShaders) {
          ARBShaderObjects.glDeleteObjectARB(n);
       } else {
@@ -170,6 +173,7 @@ public class OpenGlHelper {
    }
 
    public static int glCreateShader(int n) {
+      Display.requireCurrent();
       return arbShaders ? ARBShaderObjects.glCreateShaderObjectARB(n) : GL20.glCreateShader(n);
    }
 
@@ -186,6 +190,7 @@ public class OpenGlHelper {
    }
 
    public static void glDeleteShader(int n) {
+      Display.requireCurrent();
       if (arbShaders) {
          ARBShaderObjects.glDeleteObjectARB(n);
       } else {
@@ -263,6 +268,7 @@ public class OpenGlHelper {
       if (!framebufferSupported) {
          return -1;
       } else {
+         Display.requireCurrent();
          switch (framebufferType) {
             case 0:
                return GL30.glGenFramebuffers();
@@ -311,6 +317,7 @@ public class OpenGlHelper {
 
    public static void glDeleteRenderbuffers(int n) {
       if (framebufferSupported) {
+         Display.requireCurrent();
          switch (framebufferType) {
             case 0:
                GL30.glDeleteRenderbuffers(n);
@@ -344,6 +351,7 @@ public class OpenGlHelper {
    }
 
    public static int glGenBuffers() {
+      Display.requireCurrent();
       return arbVbo ? ARBVertexBufferObject.glGenBuffersARB() : GL15.glGenBuffers();
    }
 
@@ -408,6 +416,7 @@ public class OpenGlHelper {
    }
 
    public static void glDeleteBuffers(int n) {
+      Display.requireCurrent();
       if (arbVbo) {
          ARBVertexBufferObject.glDeleteBuffersARB(n);
       } else {
@@ -417,6 +426,7 @@ public class OpenGlHelper {
 
    public static void glDeleteFramebuffers(int n) {
       if (framebufferSupported) {
+         Display.requireCurrent();
          switch (framebufferType) {
             case 0:
                GL30.glDeleteFramebuffers(n);
@@ -507,6 +517,7 @@ public class OpenGlHelper {
    }
 
    public static void initializeTextures() {
+      Display.requireCurrent();
       Config.initDisplay();
       GLCapabilities capabilities = GL.getCapabilities();
       arbMultitexture = capabilities.GL_ARB_multitexture && !capabilities.OpenGL13;
@@ -713,6 +724,7 @@ public class OpenGlHelper {
       if (!framebufferSupported) {
          return -1;
       } else {
+         Display.requireCurrent();
          switch (framebufferType) {
             case 0:
                return GL30.glGenRenderbuffers();

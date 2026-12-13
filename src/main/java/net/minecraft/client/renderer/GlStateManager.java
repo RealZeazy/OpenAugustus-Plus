@@ -10,6 +10,7 @@ import net.optifine.config.Config;
 import net.optifine.render.GlBlendState;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.LockCounter;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
@@ -487,6 +488,7 @@ public class GlStateManager {
    }
 
    public static int generateTexture() {
+      Display.requireCurrent();
       return GL11.glGenTextures();
    }
 
@@ -639,6 +641,7 @@ public class GlStateManager {
 
    public static void deleteTexture(int n) {
       if (n != 0) {
+         Display.requireCurrent();
          GL11.glDeleteTextures(n);
 
          for (GlStateManager.TextureState textureState2 : textureState) {

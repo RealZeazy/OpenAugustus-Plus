@@ -4,15 +4,18 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.glu.GLU;
 
 public class GLAllocation {
    public static synchronized void deleteDisplayLists(int n) {
+      Display.requireCurrent();
       GL11.glDeleteLists(n, 1);
    }
 
    public static synchronized int generateDisplayLists(int n) {
+      Display.requireCurrent();
       int n2 = GL11.glGenLists(n);
       if (n2 == 0) {
          int n3 = GL11.glGetError();
@@ -32,6 +35,7 @@ public class GLAllocation {
    }
 
    public static synchronized void deleteDisplayLists(int n, int n2) {
+      Display.requireCurrent();
       GL11.glDeleteLists(n, n2);
    }
 
