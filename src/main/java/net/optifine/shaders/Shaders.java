@@ -4142,10 +4142,15 @@ public class Shaders {
    }
 
    public static void loadShaderPack() {
+      if (!mc.isCallingFromMinecraftThread()) {
+         mc.addScheduledTask((Runnable)Shaders::loadShaderPack);
+         return;
+      }
+
       boolean flag = shaderPackLoaded;
       boolean isOldLighting = isOldLighting();
       if (mc.renderGlobal != null) {
-         mc.renderGlobal.pauseChunkUpdates();
+         mc.renderGlobal.stopChunkUpdates();
       }
 
       shaderPackLoaded = false;
@@ -4215,9 +4220,6 @@ public class Shaders {
          CustomBlockLayers.update();
       }
 
-      if (mc.renderGlobal != null) {
-         mc.renderGlobal.resumeChunkUpdates();
-      }
 
       if ((flag3 || flag4) && mc.getResourceManager() != null) {
          mc.scheduleResourcesRefresh();

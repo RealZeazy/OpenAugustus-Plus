@@ -757,6 +757,14 @@ public class Minecraft implements IThreadListener {
    }
 
    public void refreshResources() {
+      if (!this.isCallingFromMinecraftThread()) {
+         this.scheduleResourcesRefresh();
+         return;
+      }
+      if (this.renderGlobal != null) {
+         this.renderGlobal.stopChunkUpdates();
+      }
+
       RuntimeException e = null;
       ArrayList list = Lists.newArrayList(this.defaultResourcePacks);
       boolean isControlFlowDisabled = isControlFlowDisabled();
