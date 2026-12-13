@@ -3,7 +3,10 @@ package net.minecraft.client.renderer.chunk;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumWorldBlockLayer;
 
 public final class SectionQueueTest {
    private static class Section extends RenderChunk {
@@ -38,6 +41,7 @@ public final class SectionQueueTest {
    }
 
    public static void main(String[] args) throws Exception {
+      transparency();
       ChunkRenderDispatcher queue = new ChunkRenderDispatcher(1);
       Section section = new Section(-16);
       Section far = new Section(512);
@@ -108,7 +112,36 @@ public final class SectionQueueTest {
       Thread.currentThread().interrupt();
       queue.stopChunkUpdates();
       check(Thread.interrupted() && queue.hasNoChunkUpdates() && section.isNeedsUpdate());
-      System.out.println("SectionQueueTest OK: priority, 80 reuses, cancel, pause, failure, drain, owner");
+      System.out.println("SectionQueueTest OK: delayed sort, priority, 80 reuses, cancel, pause, failure, drain, owner");
+   }
+
+   private static void transparency() {
+      Section section = new Section(-29999616);
+      WorldRenderer vertices = new WorldRenderer(64);
+      CompiledChunk mesh = new CompiledChunk();
+      mesh.setLayerUsed(EnumWorldBlockLayer.TRANSLUCENT);
+      mesh.setState(new WorldRenderer.State(vertices, new int[56], DefaultVertexFormats.BLOCK, null));
+      double x = -29999615.25;
+      ChunkCompileTaskGenerator build = section.makeCompileTaskChunk();
+      build.prioritize(x, 18, -29, 1);
+      build.setCompiledChunk(mesh);
+      section.publish(build);
+      check(!section.needsTransparencySort(x + 1, 18, -29));
+      check(section.needsTransparencySort(x + 1.01, 18, -29));
+      ChunkCompileTaskGenerator cancelled = section.makeCompileTaskTransparency();
+      cancelled.prioritize(x + 2, 18, -29, 2);
+      check(!section.needsTransparencySort(x + 2, 18, -29));
+      cancelled.finish();
+      check(section.needsTransparencySort(x + 2, 18, -29));
+      ChunkCompileTaskGenerator delayed = section.makeCompileTaskTransparency();
+      delayed.prioritize(x + 2, 18, -29, 3);
+      check(!section.needsTransparencySort(x + 4, 18, -29));
+      section.publish(delayed);
+      check(section.needsTransparencySort(x + 4, 18, -29));
+      check(!section.needsTransparencySort(x + 2, 18, -29));
+      section.setNeedsUpdate(true);
+      check(!section.needsTransparencySort(x + 4, 18, -29));
+      check(section.makeCompileTaskTransparency() == null);
    }
 
    private static void check(boolean condition) {

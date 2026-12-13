@@ -67,6 +67,9 @@ public class RenderChunk {
    private volatile ChunkCompileTaskGenerator compileTask;
    private int frameIndex = -1;
    private volatile boolean needsUpdate = true;
+   private float sortedX = Float.POSITIVE_INFINITY;
+   private float sortedY;
+   private float sortedZ;
    private final BlockPos[] positionOffsets16 = new BlockPos[EnumFacing.VALUES.length];
    private boolean playerUpdate = false;
    private Chunk chunk;
@@ -224,6 +227,20 @@ public class RenderChunk {
          this.setCompiledChunk(task.getCompiledChunk());
          if (task.region != null) ++renderChunksUpdated;
       }
+      // Only an uploaded order counts. The camera can move again while the worker sorts.
+      if (this.compiledChunk.getState() != null) {
+         this.sortedX = (float)(task.eyeX - task.origin.getX());
+         this.sortedY = (float)(task.eyeY - task.origin.getY());
+         this.sortedZ = (float)(task.eyeZ - task.origin.getZ());
+      }
+   }
+
+   public boolean needsTransparencySort(double x, double y, double z) {
+      if (this.needsUpdate || this.compileTask != null || this.compiledChunk.getState() == null) return false;
+      double dx = x - this.position.getX() - this.sortedX;
+      double dy = y - this.position.getY() - this.sortedY;
+      double dz = z - this.position.getZ() - this.sortedZ;
+      return dx * dx + dy * dy + dz * dz > 1.0;
    }
 
    public RenderChunk getRenderChunkNeighbour(EnumFacing facing) {
@@ -353,6 +370,7 @@ public class RenderChunk {
             if (buffer != null && !old.isLayerEmpty(layer) && mesh.isLayerEmpty(layer)) buffer.discard();
          }
       }
+      this.sortedX = Float.POSITIVE_INFINITY;
       this.compiledChunk = mesh;
    }
 

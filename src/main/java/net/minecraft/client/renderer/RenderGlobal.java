@@ -9,6 +9,7 @@ import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.Iterator;
@@ -168,13 +169,12 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private final Vector3d debugTerrainFrustumPosition = new Vector3d();
    private boolean vboEnabled = false;
    public IRenderChunkFactory renderChunkFactory;
-   private double prevRenderSortX;
-   private double prevRenderSortY;
-   private double prevRenderSortZ;
+   private long[] translucentOrder = new long[256];
+   private boolean preferRebuild;
    public boolean displayListEntitiesDirty = true;
    private CloudRenderer cloudRenderer;
    public Entity renderedEntity;
-   public Set chunksToResortTransparency = new LinkedHashSet();
+   public Set<RenderChunk> chunksToResortTransparency = new ObjectLinkedOpenHashSet<>(16);
    public Set chunksToUpdateForced = new LinkedHashSet();
    private int traversalFrame;
    private final Deque<ContainerLocalRenderInformation> visibilityDeque = new ArrayDeque<>();
@@ -1242,9 +1242,13 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          if (System.nanoTime() >= budget) break;
       }
 
-      Iterator transparent = this.chunksToResortTransparency.iterator();
-      if (transparent.hasNext() && this.renderDispatcher.updateTransparencyLater((RenderChunk)transparent.next())) {
-         transparent.remove();
+      // Give rebuilds the next free builder if a sort took the last one.
+      if (!this.chunksToResortTransparency.isEmpty() && (!this.preferRebuild || this.chunksToUpdate.isEmpty())) {
+         Iterator<RenderChunk> transparent = this.chunksToResortTransparency.iterator();
+         if (this.renderDispatcher.updateTransparencyLater(transparent.next())) {
+            transparent.remove();
+            this.preferRebuild = true;
+         }
       }
 
       int limit = Math.max(1, Config.getUpdatesPerFrame());
@@ -1258,6 +1262,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
                this.displayListEntitiesDirty = true;
             } else {
                if (!this.renderDispatcher.updateChunkLater(section)) break;
+               this.preferRebuild = false;
                --remaining;
             }
          }
@@ -1632,6 +1637,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.chunksToUpdate.clear();
       this.chunksToUpdateForced.clear();
       this.chunksToResortTransparency.clear();
+      this.preferRebuild = false;
       if (this.renderDispatcher != null) this.renderDispatcher.stopChunkUpdates();
       this.displayListEntitiesDirty = true;
    }
@@ -1793,59 +1799,74 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
    }
 
-   public int renderBlockLayer(EnumWorldBlockLayer enumWorldBlockLayer, double d, int n, Entity entity) {
+   public int renderBlockLayer(EnumWorldBlockLayer layer, double partialTicks, int pass, Entity entity) {
       RenderHelper.disableStandardItemLighting();
-      if (enumWorldBlockLayer == EnumWorldBlockLayer.TRANSLUCENT && !Shaders.isShadowPass) {
-         this.mc.mcProfiler.startSection("translucent_sort");
-         double d2 = entity.posX - this.prevRenderSortX;
-         double d3 = entity.posY - this.prevRenderSortY;
-         double d4 = entity.posZ - this.prevRenderSortZ;
-         if (d2 * d2 + d3 * d3 + d4 * d4 > 1.0) {
-            this.prevRenderSortX = entity.posX;
-            this.prevRenderSortY = entity.posY;
-            this.prevRenderSortZ = entity.posZ;
-            int n2 = 0;
-            this.chunksToResortTransparency.clear();
-
-            for (RenderGlobal.ContainerLocalRenderInformation information : (Iterable<RenderGlobal.ContainerLocalRenderInformation>)(this.renderInfos)) {
-               if (information.renderChunk.compiledChunk.getState() != null && n2++ < 15) {
-                  this.chunksToResortTransparency.add(information.renderChunk);
-                  if (n2 >= 15) break;
-               }
-            }
-         }
-
-         this.mc.mcProfiler.endSection();
-      }
-
-      this.mc.mcProfiler.startSection("filterempty");
-      int n3 = 0;
-      boolean flag = enumWorldBlockLayer == EnumWorldBlockLayer.TRANSLUCENT;
-      int n4 = flag ? this.renderInfos.size() - 1 : 0;
-      int n5 = flag ? -1 : this.renderInfos.size();
-      int n6 = flag ? -1 : 1;
-
-      for (int i = n4; i != n5; i += n6) {
-         RenderChunk renderChunk = ((RenderGlobal.ContainerLocalRenderInformation)this.renderInfos.get(i)).renderChunk;
-         if (renderChunk != null && renderChunk.getCompiledChunk() != null && !renderChunk.getCompiledChunk().isLayerEmpty(enumWorldBlockLayer)) {
-            n3++;
-            this.renderContainer.addRenderChunk(renderChunk, enumWorldBlockLayer);
-         }
-      }
-
-      if (n3 == 0) {
-         this.mc.mcProfiler.endSection();
-         return n3;
+      boolean translucent = layer == EnumWorldBlockLayer.TRANSLUCENT;
+      boolean sort = translucent && !Shaders.isShadowPass;
+      this.mc.mcProfiler.startSection(sort ? "translucent_sort" : "filterempty");
+      int count = 0;
+      if (sort) {
+         count = this.collectTranslucent(this.renderInfos, entity, partialTicks);
       } else {
-         if (Config.isFogOff() && this.mc.entityRenderer.fogStandard) {
-            GlStateManager.disableFog();
+         int size = this.renderInfos.size();
+         for (int i = 0; i < size; ++i) {
+            int index = translucent ? size - i - 1 : i;
+            RenderChunk section = ((ContainerLocalRenderInformation)this.renderInfos.get(index)).renderChunk;
+            if (section == null || section.compiledChunk.isLayerEmpty(layer)) continue;
+            this.renderContainer.addRenderChunk(section, layer);
+            ++count;
          }
-
-         this.mc.mcProfiler.endStartSection("render_" + enumWorldBlockLayer);
-         this.renderBlockLayer(enumWorldBlockLayer);
-         this.mc.mcProfiler.endSection();
-         return n3;
       }
+
+      if (count != 0) {
+         if (Config.isFogOff() && this.mc.entityRenderer.fogStandard) GlStateManager.disableFog();
+         this.mc.mcProfiler.endStartSection("render_" + layer);
+         this.renderBlockLayer(layer);
+      }
+      this.mc.mcProfiler.endSection();
+      return count;
+   }
+
+   private int collectTranslucent(List<ContainerLocalRenderInformation> visible, Entity entity, double partialTicks) {
+      if (this.translucentOrder.length < visible.size()) {
+         this.translucentOrder = new long[Integer.highestOneBit(visible.size() - 1) << 1];
+      }
+      double height = entity.getEyeHeight();
+      double x = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * partialTicks;
+      double y = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * partialTicks + height;
+      double z = entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * partialTicks;
+      long[] order = this.translucentOrder;
+      int count = orderTranslucent(visible, order, x, y, z);
+      for (int i = count - 1; i >= 0; --i) {
+         this.renderContainer.addRenderChunk(visible.get((int)order[i]).renderChunk, EnumWorldBlockLayer.TRANSLUCENT);
+      }
+
+      // The dispatcher captures tick coordinates, not the interpolated draw position.
+      this.chunksToResortTransparency.clear();
+      for (int i = 0; i < count && this.chunksToResortTransparency.size() < 16; ++i) {
+         RenderChunk section = visible.get((int)order[i]).renderChunk;
+         if (section.needsTransparencySort(entity.posX, entity.posY + height, entity.posZ)) {
+            this.chunksToResortTransparency.add(section);
+         }
+      }
+      return count;
+   }
+
+   static int orderTranslucent(List<ContainerLocalRenderInformation> visible, long[] order, double x, double y, double z) {
+      int count = 0;
+      boolean sorted = true;
+      for (int i = 0; i < visible.size(); ++i) {
+         RenderChunk section = visible.get(i).renderChunk;
+         if (section == null || section.compiledChunk.isLayerEmpty(EnumWorldBlockLayer.TRANSLUCENT)) continue;
+         BlockPos pos = section.getPosition();
+         float distance = (float)distanceSq(x, y, z, pos.getX() + 8, pos.getY() + 8, pos.getZ() + 8);
+         // Use the visibility index for ties. Reverse traversal retains the old order on equal distances.
+         long key = (long)Float.floatToIntBits(distance) << 32 | i;
+         if (count > 0 && order[count - 1] > key) sorted = false;
+         order[count++] = key;
+      }
+      if (!sorted) Arrays.sort(order, 0, count);
+      return count;
    }
 
    private void updateDestroyBlockIcons() {
