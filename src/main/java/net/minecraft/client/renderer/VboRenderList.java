@@ -1,6 +1,8 @@
 package net.minecraft.client.renderer;
 
 import baritone.Baritone;
+import java.util.ArrayList;
+import java.util.List;
 import net.augustus.modules.Module;
 import net.augustus.Augustus;
 import net.minecraft.client.Minecraft;
@@ -8,7 +10,7 @@ import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.optifine.config.Config;
-import net.optifine.render.VboRegion;
+import net.minecraft.client.renderer.vertex.VboRegion;
 import net.optifine.shaders.ShadersRender;
 import org.lwjgl.opengl.GL11;
 
@@ -17,59 +19,62 @@ public class VboRenderList extends ChunkRenderContainer {
    private double viewEntityY2;
    private double viewEntityZ2;
 
-   private void drawRegion(int n, int n2, VboRegion vboRegion) {
+   private final List<VboRegion> solidRegions = new ArrayList<>();
+
+   private void drawRegion(VboRegion region, RenderChunk animated) {
       GlStateManager.pushMatrix();
-      this.preRenderRegion(n, 0, n2);
-      vboRegion.finishDraw(this);
-      GlStateManager.popMatrix();
+      try {
+         this.preRenderRegion(region.x, 0, region.z);
+         if (animated != null) Augustus.getInstance().getModuleManager().chunkAnimator.applyChunkAnimation(animated);
+         region.finishDraw(this);
+      } finally {
+         GlStateManager.popMatrix();
+      }
    }
 
    @Override
-   public void renderChunkLayer(EnumWorldBlockLayer enumWorldBlockLayer) {
-      if (this.initialized) {
-         if (!Config.isRenderRegions()) {
-            for (RenderChunk renderChunk : (Iterable<RenderChunk>)(this.renderChunks)) {
-               VertexBuffer vertexBufferByLayer = renderChunk.getVertexBufferByLayer(enumWorldBlockLayer.ordinal());
+   public void renderChunkLayer(EnumWorldBlockLayer layer) {
+      if (!this.initialized || this.renderChunks.isEmpty()) return;
+      boolean animate = Augustus.getInstance().getModuleManager().chunkAnimator.isToggled();
+      boolean cached = ((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()
+         && (Boolean)Baritone.settings().renderCachedChunks.value && !Minecraft.getMinecraft().isSingleplayer();
+      boolean group = !animate && !cached && layer == EnumWorldBlockLayer.SOLID && !Config.isShaderPackLoaded();
+      VboRegion previous = null;
+      try {
+         for (int i = 0; i < this.renderChunks.size(); ++i) {
+            RenderChunk section = (RenderChunk)this.renderChunks.get(i);
+            VertexBuffer buffer = section.getVertexBufferByLayer(layer.ordinal());
+            VboRegion region = buffer.getVboRegion();
+            if (previous != null && previous != region) {
+               this.drawRegion(previous, null);
+               previous = null;
+            }
+            if (region == null) {
                GlStateManager.pushMatrix();
-               this.preRenderChunk(renderChunk);
-               renderChunk.multModelviewMatrix();
-               vertexBufferByLayer.bindBuffer();
-               this.setupArrayPointers();
-               vertexBufferByLayer.drawArrays(7);
-               if (((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()
-                  && (Boolean)Baritone.settings().renderCachedChunks.value
-                  && !Minecraft.getMinecraft().isSingleplayer()) {
-                  GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+               try {
+                  this.preRenderChunk(section);
+                  section.multModelviewMatrix();
+                  buffer.bindBuffer();
+                  this.setupArrayPointers();
+                  buffer.drawArrays(GL11.GL_QUADS);
+               } finally {
+                  GlStateManager.popMatrix();
                }
-
-               GlStateManager.popMatrix();
+            } else if (group) {
+               if (region.drawCount() == 0) this.solidRegions.add(region);
+               buffer.drawArrays(GL11.GL_QUADS);
+            } else {
+               // Transparent, cutout and shader passes must preserve the submitted order.
+               buffer.drawArrays(GL11.GL_QUADS);
+               if (animate || cached) this.drawRegion(region, animate ? section : null);
+               else previous = region;
             }
-         } else {
-            int n = -2147483648;
-            int n2 = -2147483648;
-            VboRegion vboRegion = null;
-
-            for (RenderChunk renderChunk2 : (Iterable<RenderChunk>)(this.renderChunks)) {
-               VertexBuffer vertexBufferByLayer2 = renderChunk2.getVertexBufferByLayer(enumWorldBlockLayer.ordinal());
-               VboRegion vboRegion2 = vertexBufferByLayer2.getVboRegion();
-               if (vboRegion2 != vboRegion || n != renderChunk2.regionX || n2 != renderChunk2.regionZ) {
-                  if (vboRegion != null) {
-                     this.drawRegion(n, n2, vboRegion);
-                  }
-
-                  n = renderChunk2.regionX;
-                  n2 = renderChunk2.regionZ;
-                  vboRegion = vboRegion2;
-               }
-
-               vertexBufferByLayer2.drawArrays(7);
-            }
-
-            if (vboRegion != null) {
-               this.drawRegion(n, n2, vboRegion);
-            }
+            if (cached) GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
          }
-
+         if (previous != null) this.drawRegion(previous, null);
+         for (int i = 0; i < this.solidRegions.size(); ++i) this.drawRegion(this.solidRegions.get(i), null);
+      } finally {
+         this.solidRegions.clear();
          OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, 0);
          GlStateManager.resetColor();
          this.renderChunks.clear();

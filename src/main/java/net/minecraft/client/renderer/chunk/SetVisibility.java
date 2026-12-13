@@ -36,48 +36,42 @@ public class SetVisibility {
       return sb.toString();
    }
 
-   public boolean isVisible(EnumFacing facing, EnumFacing facing2) {
-      return this.getBit(facing.ordinal() + facing2.ordinal() * COUNT_FACES);
+   public boolean isVisible(EnumFacing a, EnumFacing b) {
+      return (this.bits & bit(a, b)) != 0L;
    }
 
-   private boolean getBit(int n) {
-      return (this.bits & (long)(1 << n)) != 0L;
+   private static long bit(EnumFacing a, EnumFacing b) {
+      return 1L << (a.ordinal() * COUNT_FACES + b.ordinal());
    }
 
-   public void setVisible(EnumFacing facing, EnumFacing facing2, boolean flag) {
-      this.setBit(facing.ordinal() + facing2.ordinal() * COUNT_FACES, flag);
-      this.setBit(facing2.ordinal() + facing.ordinal() * COUNT_FACES, flag);
+   public void setVisible(EnumFacing a, EnumFacing b, boolean visible) {
+      long pair = bit(a, b) | bit(b, a);
+      this.bits = visible ? this.bits | pair : this.bits & ~pair;
    }
 
-   private void setBit(int n, boolean flag) {
-      if (flag) {
-         this.setBit(n);
-      } else {
-         this.clearBit(n);
+   public void setAllVisible(boolean visible) {
+      this.bits = visible ? -1L : 0L;
+   }
+
+   public void setManyVisible(Set<EnumFacing> faces) {
+      int mask = 0;
+      for (EnumFacing face : faces) {
+         mask |= 1 << face.ordinal();
+      }
+      this.connect(mask);
+   }
+
+   void connect(int faces) {
+      for (int rows = faces; rows != 0; rows &= rows - 1) {
+         this.bits |= (long)faces << (Integer.numberOfTrailingZeros(rows) * COUNT_FACES);
       }
    }
 
-   private void setBit(int n) {
-      this.bits |= (long)(1 << n);
-   }
-
-   public void setAllVisible(boolean flag) {
-      if (flag) {
-         this.bits = -1L;
-      } else {
-         this.bits = 0L;
+   int exits(int entrances) {
+      int exits = 0;
+      for (int rows = entrances; rows != 0; rows &= rows - 1) {
+         exits |= (int)(this.bits >>> (Integer.numberOfTrailingZeros(rows) * COUNT_FACES));
       }
-   }
-
-   private void clearBit(int n) {
-      this.bits &= (long)(~(1 << n));
-   }
-
-   public void setManyVisible(Set set) {
-      for (EnumFacing facing : (Iterable<EnumFacing>)(set)) {
-         for (EnumFacing facing2 : (Iterable<EnumFacing>)(set)) {
-            this.setVisible(facing, facing2, true);
-         }
-      }
+      return exits & 63;
    }
 }

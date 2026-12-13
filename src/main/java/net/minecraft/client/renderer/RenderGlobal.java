@@ -9,11 +9,8 @@ import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Deque;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -47,7 +44,6 @@ import net.minecraft.client.renderer.chunk.IRenderChunkFactory;
 import net.minecraft.client.renderer.chunk.ListChunkFactory;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.chunk.VboChunkFactory;
-import net.minecraft.client.renderer.chunk.VisGraph;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -107,14 +103,12 @@ import net.optifine.Lagometer;
 import net.optifine.RandomEntities;
 import net.optifine.config.Config;
 import net.optifine.model.BlockModelUtils;
-import net.optifine.render.ChunkVisibility;
 import net.optifine.render.CloudRenderer;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;
 import net.optifine.shaders.ShadowUtils;
 import net.optifine.shaders.gui.GuiShaderOptions;
-import net.optifine.util.RenderChunkUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
@@ -133,7 +127,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private final TextureManager renderEngine;
    public final RenderManager renderManager;
    private WorldClient theWorld;
-   private ObjectLinkedOpenHashSet chunksToUpdate = new ObjectLinkedOpenHashSet();
+   private final ObjectLinkedOpenHashSet<RenderChunk> chunksToUpdate = new ObjectLinkedOpenHashSet<>();
    private List renderInfos = Lists.newArrayListWithCapacity(69696);
    private final ObjectLinkedOpenHashSet setTileEntities = new ObjectLinkedOpenHashSet();
    public ViewFrustum viewFrustum;
@@ -182,7 +176,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public Entity renderedEntity;
    public Set chunksToResortTransparency = new LinkedHashSet();
    public Set chunksToUpdateForced = new LinkedHashSet();
-   private Deque visibilityDeque = new ArrayDeque();
+   private final Deque<ContainerLocalRenderInformation> visibilityDeque = new ArrayDeque<>();
    private List renderInfosEntities = new ArrayList(1024);
    private List renderInfosTileEntities = new ArrayList(1024);
    private List renderInfosNormal = new ArrayList(1024);
@@ -193,7 +187,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private List renderInfosTileEntitiesShadow = new ArrayList(1024);
    private int renderDistance = 0;
    private int renderDistanceSq = 0;
-   private static final Set SET_ALL_FACINGS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(EnumFacing.VALUES)));
    private int countTileEntitiesRendered;
    private IChunkProvider worldChunkProvider = null;
    private LongHashMap worldChunkProviderMap = null;
@@ -708,6 +701,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
 
       this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
+      this.renderContainer.finishLayer();
       if (Config.isShaderPackLoaded()) {
          ShadersRender.postRenderChunkLayer(enumWorldBlockLayer);
       }
@@ -1005,25 +999,12 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public boolean hasNoChunkUpdates() {
-      return this.chunksToUpdate.isEmpty() && this.renderDispatcher.hasNoChunkUpdates();
+      return this.chunksToUpdate.isEmpty() && this.chunksToUpdateForced.isEmpty()
+         && this.chunksToResortTransparency.isEmpty() && this.renderDispatcher.hasNoChunkUpdates();
    }
 
    public WorldClient getTheWorld() {
       return this.theWorld;
-   }
-
-   private Set getVisibleFacings(BlockPos pos) {
-      VisGraph visGraph = new VisGraph();
-      BlockPos pos2 = new BlockPos(pos.getX() >> 4 << 4, pos.getY() >> 4 << 4, pos.getZ() >> 4 << 4);
-      Chunk chunkFromBlockCoords = this.theWorld.getChunkFromBlockCoords(pos2);
-
-      for (BlockPos.MutableBlockPos pos3 : (Iterable<BlockPos.MutableBlockPos>)(BlockPos.getAllInBoxMutable(pos2, pos2.add(15, 15, 15)))) {
-         if (chunkFromBlockCoords.getBlock(pos3).isOpaqueCube()) {
-            visGraph.setOpaqueCube(pos3);
-         }
-      }
-
-      return visGraph.getVisibleFacings(pos);
    }
 
    public static void drawOutlinedBoundingBox(AxisAlignedBB box, int n, int n2, int n3, int n4) {
@@ -1245,64 +1226,37 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
    }
 
-   public void updateChunks(long l) {
-      l = (long)((double)l + 1.0E8);
-      this.displayListEntitiesDirty = this.displayListEntitiesDirty | this.renderDispatcher.runChunkUploads(l);
-      if (this.chunksToUpdateForced.size() > 0) {
-         Iterator it = this.chunksToUpdateForced.iterator();
-
-         while (it.hasNext()) {
-            RenderChunk renderChunk = (RenderChunk)it.next();
-            if (!this.renderDispatcher.updateChunkLater(renderChunk)) {
-               break;
-            }
-
-            renderChunk.setNeedsUpdate(false);
-            it.remove();
-            this.chunksToUpdate.remove(renderChunk);
-            this.chunksToResortTransparency.remove(renderChunk);
-         }
+   public void updateChunks(long deadline) {
+      long budget = Math.min(deadline, System.nanoTime() + 2000000L);
+      this.displayListEntitiesDirty |= this.renderDispatcher.runChunkUploads(budget);
+      Iterator urgent = this.chunksToUpdateForced.iterator();
+      while (urgent.hasNext()) {
+         RenderChunk section = (RenderChunk)urgent.next();
+         if (section.isNeedsUpdate() && !this.renderDispatcher.updateChunkLater(section)) break;
+         urgent.remove();
+         this.chunksToResortTransparency.remove(section);
       }
 
-      if (this.chunksToResortTransparency.size() > 0) {
-         Iterator it2 = this.chunksToResortTransparency.iterator();
-         if (it2.hasNext()) {
-            RenderChunk renderChunk2 = (RenderChunk)it2.next();
-            if (this.renderDispatcher.updateTransparencyLater(renderChunk2)) {
-               it2.remove();
-            }
-         }
+      Iterator transparent = this.chunksToResortTransparency.iterator();
+      if (transparent.hasNext() && this.renderDispatcher.updateTransparencyLater((RenderChunk)transparent.next())) {
+         transparent.remove();
       }
 
-      double d = 0.0;
-      int updatesPerFrame = Config.getUpdatesPerFrame();
-      if (!this.chunksToUpdate.isEmpty()) {
-         ObjectListIterator it3 = this.chunksToUpdate.iterator();
-
-         while (it3.hasNext()) {
-            RenderChunk renderChunk3 = (RenderChunk)it3.next();
-            boolean isEmpty = renderChunk3.isEmpty();
-            boolean flag;
-            if (isEmpty) {
-               flag = this.renderDispatcher.updateChunkNow(renderChunk3);
+      int remaining = Math.max(1, Config.getUpdatesPerFrame());
+      ObjectListIterator<RenderChunk> rebuilds = this.chunksToUpdate.iterator();
+      while (rebuilds.hasNext()) {
+         RenderChunk section = rebuilds.next();
+         if (section.isNeedsUpdate()) {
+            if (section.isEmpty()) {
+               if (!this.renderDispatcher.updateChunkNow(section)) break;
+               this.displayListEntitiesDirty = true;
             } else {
-               flag = this.renderDispatcher.updateChunkLater(renderChunk3);
-            }
-
-            if (!flag) {
-               break;
-            }
-
-            renderChunk3.setNeedsUpdate(false);
-            it3.remove();
-            if (!isEmpty) {
-               double d2 = 2.0 * RenderChunkUtils.getRelativeBufferSize2(renderChunk3);
-               d += d2;
-               if (d > (double)updatesPerFrame) {
-                  break;
-               }
+               if (!this.renderDispatcher.updateChunkLater(section)) break;
+               --remaining;
             }
          }
+         rebuilds.remove();
+         if (remaining == 0 || System.nanoTime() >= budget) break;
       }
    }
 
@@ -1670,7 +1624,10 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
    public void stopChunkUpdates() {
       this.chunksToUpdate.clear();
-      this.renderDispatcher.stopChunkUpdates();
+      this.chunksToUpdateForced.clear();
+      this.chunksToResortTransparency.clear();
+      if (this.renderDispatcher != null) this.renderDispatcher.stopChunkUpdates();
+      this.displayListEntitiesDirty = true;
    }
 
    public static void drawOutlinedBoundingBox(double d, double d2, double d3, double d4, double d5, double d6, int n, int n2, int n3, int n4) {
@@ -1715,8 +1672,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       } else {
          if (flag) {
             BlockPos position = renderChunkNeighbour.getPosition();
-            int n4 = n - position.getX();
-            int n5 = n2 - position.getZ();
+            int n4 = Math.max(0, Math.max(position.getX() - n, n - position.getX() - 16));
+            int n5 = Math.max(0, Math.max(position.getZ() - n2, n2 - position.getZ() - 16));
             if ((n4 * n4 + n5 * n5) > this.renderDistanceSq) {
                return null;
             }
@@ -1754,11 +1711,27 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    private void markBlocksForUpdate(int n, int n2, int n3, int n4, int n5, int n6) {
-      this.viewFrustum.markBlocksForUpdate(n, n2, n3, n4, n5, n6);
+      if (this.viewFrustum != null) {
+         this.viewFrustum.markBlocksForUpdate(n, n2, n3, n4, n5, n6);
+         this.displayListEntitiesDirty = true;
+      }
+   }
+
+   private void clearTerrainLists() {
+      this.visibilityDeque.clear();
+      this.renderInfosNormal.clear();
+      this.renderInfosEntitiesNormal.clear();
+      this.renderInfosTileEntitiesNormal.clear();
+      this.renderInfosShadow.clear();
+      this.renderInfosEntitiesShadow.clear();
+      this.renderInfosTileEntitiesShadow.clear();
+      this.clearRenderInfos();
    }
 
    public void loadRenderers() {
       if (this.theWorld != null) {
+         this.stopChunkUpdates();
+         this.clearTerrainLists();
          this.displayListEntitiesDirty = true;
          Blocks.leaves.setGraphicsLevel(Config.isTreesFancy());
          Blocks.leaves2.setGraphicsLevel(Config.isTreesFancy());
@@ -1788,8 +1761,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             this.viewFrustum.deleteGlResources();
          }
 
-         this.stopChunkUpdates();
-         ObjectLinkedOpenHashSet setTileEntities2 = this.setTileEntities;
          synchronized (this.setTileEntities) {
             this.setTileEntities.clear();
          }
@@ -1831,8 +1802,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
             this.chunksToResortTransparency.clear();
 
             for (RenderGlobal.ContainerLocalRenderInformation information : (Iterable<RenderGlobal.ContainerLocalRenderInformation>)(this.renderInfos)) {
-               if (information.renderChunk.compiledChunk.isLayerStarted(enumWorldBlockLayer) && n2++ < 15) {
+               if (information.renderChunk.compiledChunk.getState() != null && n2++ < 15) {
                   this.chunksToResortTransparency.add(information.renderChunk);
+                  if (n2 >= 15) break;
                }
             }
          }
@@ -2492,6 +2464,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    public void pauseChunkUpdates() {
       if (this.renderDispatcher != null) {
          this.renderDispatcher.pauseChunkUpdates();
+         this.displayListEntitiesDirty = true;
       }
    }
 
@@ -2516,6 +2489,85 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
    public int getCountEntitiesRendered() {
       return this.countEntitiesRendered;
+   }
+
+   static int outward(int x, int y, int z, int eyeX, int eyeY, int eyeZ) {
+      int exits = 63;
+      if (x > eyeX) exits &= ~(1 << EnumFacing.WEST.ordinal());
+      if (x + 16 <= eyeX) exits &= ~(1 << EnumFacing.EAST.ordinal());
+      if (y > eyeY) exits &= ~(1 << EnumFacing.DOWN.ordinal());
+      if (y + 16 <= eyeY) exits &= ~(1 << EnumFacing.UP.ordinal());
+      if (z > eyeZ) exits &= ~(1 << EnumFacing.NORTH.ordinal());
+      if (z + 16 <= eyeZ) exits &= ~(1 << EnumFacing.SOUTH.ordinal());
+      return exits;
+   }
+
+   private void collectTerrain(RenderChunk eye, RenderChunk player, int x, int y, int z, int maxY, ICamera camera, int frame, boolean occlusion) {
+      this.visibilityDeque.clear();
+      if (eye != null && eye.getPosition().getY() <= maxY) {
+         this.visitSection(eye, null, camera, frame, occlusion, true);
+      } else {
+         if (player != null && player.getPosition().getY() > maxY) {
+            this.renderInfosEntities.add(player.getRenderInfo());
+         }
+         int layer = y < 0 ? 0 : Math.min(this.viewFrustum.countChunksY - 1, Math.max(0, maxY >> 4));
+         int width = this.viewFrustum.countChunksX;
+         for (int row = 0; row < this.viewFrustum.countChunksZ; ++row) {
+            int start = (row * this.viewFrustum.countChunksY + layer) * width;
+            for (int col = 0; col < width; ++col) {
+               this.visitSection(this.viewFrustum.renderChunks[start + col], null, camera, frame, occlusion, false);
+            }
+         }
+      }
+
+      boolean fog = Config.isFogOn();
+      while (!this.visibilityDeque.isEmpty()) {
+         ContainerLocalRenderInformation info = this.visibilityDeque.removeFirst();
+         int exits = info.pendingExits;
+         info.pendingExits = 0;
+         BlockPos origin = info.renderChunk.getPosition();
+         if (occlusion) {
+            exits &= outward(origin.getX(), origin.getY(), origin.getZ(), x, y, z);
+         }
+         for (; exits != 0; exits &= exits - 1) {
+            EnumFacing direction = EnumFacing.VALUES[Integer.numberOfTrailingZeros(exits)];
+            RenderChunk next = this.getRenderChunkOffset(x, z, info.renderChunk, direction, fog, maxY);
+            if (next != null) {
+               this.visitSection(next, direction, camera, frame, occlusion, false);
+            }
+         }
+      }
+   }
+
+   private void visitSection(RenderChunk section, EnumFacing direction, ICamera camera, int frame, boolean occlusion, boolean eye) {
+      ContainerLocalRenderInformation info = section.getRenderInfo();
+      CompiledChunk mesh = section.compiledChunk;
+      if (section.setFrameIndex(frame)) {
+         info.pendingExits = 0;
+         if (!eye && !section.isBoundingBoxInFrustum(camera, frame)) {
+            info.seenExits = 63;
+            return;
+         }
+         info.seenExits = 0;
+         info.initialize(direction, direction == null ? 0 : 1 << direction.ordinal());
+         if (!mesh.isEmpty() || section.isNeedsUpdate()) {
+            this.renderInfos.add(info);
+         }
+         if (section.getChunk().hasEntities) {
+            this.renderInfosEntities.add(info);
+         }
+         if (!mesh.getTileEntities().isEmpty()) {
+            this.renderInfosTileEntities.add(info);
+         }
+      } else if (info.seenExits == 63) {
+         return;
+      }
+
+      // A second entrance can expose new exits even after the section has been drawn into the list.
+      int exits = !occlusion || direction == null || section.isNeedsUpdate() ? 63 : mesh.getVisibleExits(1 << direction.getOpposite().ordinal());
+      if (info.offerExits(exits)) {
+         this.visibilityDeque.addLast(info);
+      }
    }
 
    public void setupTerrain(Entity entity, double d, ICamera camera, int n, boolean flag) {
@@ -2559,7 +2611,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       int n4 = MathHelper.floor_double(d7);
       RenderChunk renderChunk = this.viewFrustum.getRenderChunk(n2, n3, n4);
       this.displayListEntitiesDirty = this.displayListEntitiesDirty
-         || !this.chunksToUpdate.isEmpty()
          || entity.posX != this.lastViewEntityX
          || entity.posY != this.lastViewEntityY
          || entity.posZ != this.lastViewEntityZ
@@ -2579,16 +2630,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          this.displayListEntitiesDirty = true;
       }
 
-      int n5 = 256;
-      if (!ChunkVisibility.getCounter()) {
-         this.displayListEntitiesDirty = true;
-      }
-
-      if (!flag2 && this.displayListEntitiesDirty && Config.isIntegratedServerRunning()) {
-         n5 = ChunkVisibility.getMaxChunkY(this.theWorld, entity, this.renderDistanceChunks);
-      }
-
-      RenderChunk renderChunk2 = this.viewFrustum.getRenderChunk(new BlockPos(entity.posX, entity.posY, entity.posZ));
+      int n5 = (this.viewFrustum.countChunksY - 1) << 4;
+      RenderChunk renderChunk2 = this.viewFrustum.getRenderChunk(MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.posY), MathHelper.floor_double(entity.posZ));
       if (Shaders.isShadowPass) {
          this.renderInfos = this.renderInfosShadow;
          this.renderInfosEntities = this.renderInfosEntitiesShadow;
@@ -2628,84 +2671,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       if (!flag2 && this.displayListEntitiesDirty && !Shaders.isShadowPass) {
          this.displayListEntitiesDirty = false;
          this.clearRenderInfos();
-         this.visibilityDeque.clear();
-         Deque visibilityDeque2 = this.visibilityDeque;
-         boolean renderChunksMany = this.mc.renderChunksMany;
-         if (renderChunk != null && renderChunk.getPosition().getY() <= n5) {
-            boolean flag3 = false;
-            RenderGlobal.ContainerLocalRenderInformation information = new RenderGlobal.ContainerLocalRenderInformation(renderChunk, (EnumFacing)null, 0);
-            Set set = SET_ALL_FACINGS;
-            if (set.size() == 1) {
-               Vector3f viewVector = this.getViewVector(entity, d);
-               set.remove(EnumFacing.getFacingFromVector(viewVector.x, viewVector.y, viewVector.z).getOpposite());
-            }
-
-            if (set.isEmpty()) {
-               flag3 = true;
-            }
-
-            if (flag3 && !flag) {
-               this.renderInfos.add(information);
-            } else {
-               if (flag && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube()) {
-                  renderChunksMany = false;
-               }
-
-               renderChunk.setFrameIndex(n);
-               visibilityDeque2.add(information);
-            }
-         } else {
-            int n6 = n3 > 0 ? Math.min(n5, 248) : 8;
-            if (renderChunk2 != null) {
-               this.renderInfosEntities.add(renderChunk2.getRenderInfo());
-            }
-
-            for (int i = -this.renderDistanceChunks; i <= this.renderDistanceChunks; i++) {
-               for (int j = -this.renderDistanceChunks; j <= this.renderDistanceChunks; j++) {
-                  RenderChunk renderChunk4 = this.viewFrustum.getRenderChunk((i << 4) + 8, n6, (j << 4) + 8);
-                  if (renderChunk4 != null && renderChunk4.isBoundingBoxInFrustum((ICamera)camera, n)) {
-                     renderChunk4.setFrameIndex(n);
-                     RenderGlobal.ContainerLocalRenderInformation renderInfo2 = renderChunk4.getRenderInfo();
-                     RenderGlobal.ContainerLocalRenderInformation.callInitialize(renderInfo2, null, 0);
-                     visibilityDeque2.add(renderInfo2);
-                  }
-               }
-            }
-         }
-
          this.mc.mcProfiler.startSection("iteration");
-         boolean isFogOn = Config.isFogOn();
-
-         while (!visibilityDeque2.isEmpty()) {
-            RenderGlobal.ContainerLocalRenderInformation information2 = (RenderGlobal.ContainerLocalRenderInformation)visibilityDeque2.poll();
-            RenderChunk renderChunk5 = information2.renderChunk;
-            EnumFacing facing = information2.facing;
-            CompiledChunk compiledChunk = renderChunk5.compiledChunk;
-            if (!compiledChunk.isEmpty() || renderChunk5.isNeedsUpdate()) {
-               this.renderInfos.add(information2);
-            }
-
-            if (renderChunk5.getChunk().hasEntities) {
-               this.renderInfosEntities.add(information2);
-            }
-
-            if (!compiledChunk.getTileEntities().isEmpty()) {
-               this.renderInfosTileEntities.add(information2);
-            }
-
-            for (EnumFacing facing2 : renderChunksMany ? ChunkVisibility.getFacingsNotOpposite(information2.counter) : EnumFacing.VALUES) {
-               if (!renderChunksMany || facing == null || compiledChunk.isVisible(facing.getOpposite(), facing2)) {
-                  RenderChunk renderChunkOffset = this.getRenderChunkOffset(n2, n4, renderChunk5, facing2, isFogOn, n5);
-                  if (renderChunkOffset != null && renderChunkOffset.setFrameIndex(n) && renderChunkOffset.isBoundingBoxInFrustum((ICamera)camera, n)) {
-                     int n7 = information2.counter | 1 << facing2.ordinal();
-                     RenderGlobal.ContainerLocalRenderInformation renderInfo3 = renderChunkOffset.getRenderInfo();
-                     RenderGlobal.ContainerLocalRenderInformation.callInitialize(renderInfo3, facing2, n7);
-                     visibilityDeque2.add(renderInfo3);
-                  }
-               }
-            }
-         }
-
+         boolean occlusion = this.mc.renderChunksMany && !(flag && renderChunk != null && this.theWorld.getBlockState2(n2, n3, n4).getBlock().isOpaqueCube());
+         this.collectTerrain(renderChunk, renderChunk2, n2, n3, n4, n5, camera, n, occlusion);
          this.mc.mcProfiler.endSection();
       }
 
@@ -2720,39 +2688,35 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          Shaders.endSection();
       } else {
          this.mc.mcProfiler.endStartSection("rebuildNear");
-         this.renderDispatcher.clearChunkUpdates();
-         ObjectLinkedOpenHashSet chunksToUpdate2 = this.chunksToUpdate;
-         this.chunksToUpdate = new ObjectLinkedOpenHashSet();
          Lagometer.timerChunkUpdate.start();
-
-         for (RenderGlobal.ContainerLocalRenderInformation information3 : (Iterable<RenderGlobal.ContainerLocalRenderInformation>)(this.renderInfos)) {
-            RenderChunk renderChunk6 = information3.renderChunk;
-            if (renderChunk6.isNeedsUpdate() || chunksToUpdate2.contains(renderChunk6)) {
-               this.displayListEntitiesDirty = true;
-               BlockPos position = renderChunk6.getPosition();
-               if (!(distanceSq(
-                     (double)n2, (double)n3, (double)n4, (double)(position.getX() + 8), (double)(position.getY() + 8), (double)(position.getZ() + 8)
-                  )
-                  < 768.0)) {
-                  this.chunksToUpdate.add(renderChunk6);
-               } else if (!renderChunk6.isPlayerUpdate()) {
-                  this.chunksToUpdateForced.add(renderChunk6);
-               } else {
-                  this.mc.mcProfiler.startSection("build near");
-                  this.renderDispatcher.updateChunkNow(renderChunk6);
-                  renderChunk6.setNeedsUpdate(false);
-                  this.mc.mcProfiler.endSection();
-               }
-            }
-         }
-
+         this.chunksToUpdate.clear();
+         this.chunksToUpdateForced.clear();
+         this.queueDirty(this.renderInfos, n2, n3, n4, false);
+         if (Config.isShaderPackLoaded()) this.queueDirty(this.renderInfosShadow, n2, n3, n4, true);
          Lagometer.timerChunkUpdate.end();
-         this.chunksToUpdate.addAll(chunksToUpdate2);
          this.mc.mcProfiler.endSection();
       }
    }
 
+   private void queueDirty(List<ContainerLocalRenderInformation> visible, int x, int y, int z, boolean shadow) {
+      for (int i = 0; i < visible.size(); ++i) {
+         RenderChunk section = visible.get(i).renderChunk;
+         if (!section.isNeedsUpdate()) continue;
+         BlockPos origin = section.getPosition();
+         if (distanceSq(x, y, z, origin.getX() + 8, origin.getY() + 8, origin.getZ() + 8) < 768.0) {
+            if (!shadow && section.isPlayerUpdate() && this.renderDispatcher.updateChunkNow(section)) {
+               this.displayListEntitiesDirty = true;
+            } else {
+               this.chunksToUpdateForced.add(section);
+            }
+         } else {
+            this.chunksToUpdate.add(section);
+         }
+      }
+   }
+
    public void setWorldAndLoadRenderers(WorldClient world) {
+      this.stopChunkUpdates();
       if (this.theWorld != null) {
          this.theWorld.removeWorldAccess(this);
       }
@@ -2769,7 +2733,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          DynamicLights.clear();
       }
 
-      ChunkVisibility.reset();
       this.worldChunkProvider = null;
       this.worldChunkProviderMap = null;
       this.renderEnv.reset((IBlockState)null, (BlockPos)null);
@@ -2778,8 +2741,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          world.addWorldAccess(this);
          this.loadRenderers();
       } else {
-         this.chunksToUpdate.clear();
-         this.clearRenderInfos();
+         this.clearTerrainLists();
          if (this.viewFrustum != null) {
             this.viewFrustum.deleteGlResources();
          }
@@ -2837,6 +2799,16 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       public RenderChunk renderChunk;
       public EnumFacing facing;
       public int counter;
+      private int seenExits;
+      private int pendingExits;
+
+      boolean offerExits(int exits) {
+         int fresh = exits & ~this.seenExits;
+         boolean enqueue = fresh != 0 && this.pendingExits == 0;
+         this.seenExits |= fresh;
+         this.pendingExits |= fresh;
+         return enqueue;
+      }
 
       public ContainerLocalRenderInformation(RenderChunk renderChunk2, EnumFacing facing2, int n) {
          this.renderChunk = renderChunk2;

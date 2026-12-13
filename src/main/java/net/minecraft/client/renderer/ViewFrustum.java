@@ -12,7 +12,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.optifine.config.Config;
-import net.optifine.render.VboRegion;
+import net.minecraft.client.renderer.vertex.VboRegion;
 
 public class ViewFrustum {
    public final RenderGlobal renderGlobal;
@@ -21,32 +21,36 @@ public class ViewFrustum {
    public int countChunksX;
    public int countChunksZ;
    public RenderChunk[] renderChunks;
-   private Map mapVboRegions = new HashMap();
+   private final Map<ChunkCoordIntPair, VboRegion[]> mapVboRegions = new HashMap<>();
+   private final boolean regions;
 
-   public void updateChunkPositions(double d, double d2) {
-      int n = MathHelper.floor_double(d) - 8;
-      int n2 = MathHelper.floor_double(d2) - 8;
-      int n3 = this.countChunksX * 16;
-      MutableReference mutableReference = new MutableReference(true);
-
-      for (int i = 0; i < this.countChunksX; i++) {
-         int baseCoordinate = this.getBaseCoordinate(n, n3, i);
-
-         for (int j = 0; j < this.countChunksZ; j++) {
-            Boolean bool = true;
-            mutableReference.setValue(bool);
-            int baseCoordinate2 = this.getBaseCoordinate(n2, n3, j);
-
-            for (int k = 0; k < this.countChunksY; k++) {
-               int n4 = k * 16;
-               RenderChunk renderChunk = this.renderChunks[(j * this.countChunksY + k) * this.countChunksX + i];
-               BlockPos position = renderChunk.getPosition();
-               if (position.getX() != baseCoordinate || position.getY() != n4 || position.getZ() != baseCoordinate2) {
-                  BlockPos pos = new BlockPos(baseCoordinate, n4, baseCoordinate2);
-                  if (!pos.equals(renderChunk.getPosition())) {
-                     renderChunk.setPosition(pos, mutableReference);
-                  }
-               }
+   public void updateChunkPositions(double eyeX, double eyeZ) {
+      int originX = MathHelper.floor_double(eyeX) - 8;
+      int originZ = MathHelper.floor_double(eyeZ) - 8;
+      MutableReference notify = new MutableReference(true);
+      for (int z = 0; z < this.countChunksZ; ++z) {
+         int baseZ = this.getBaseCoordinate(originZ, this.countChunksZ << 4, z);
+         for (int x = 0; x < this.countChunksX; ++x) {
+            int baseX = this.getBaseCoordinate(originX, this.countChunksX << 4, x);
+            int column = z * this.countChunksY * this.countChunksX + x;
+            BlockPos current = this.renderChunks[column].getPosition();
+            if (current.getX() == baseX && current.getZ() == baseZ) continue;
+            notify.setValue(true);
+            VboRegion[] layers = this.regions ? this.regionsFor(baseX, baseZ) : null;
+            for (int y = 0; y < this.countChunksY; ++y) {
+               RenderChunk section = this.renderChunks[column + y * this.countChunksX];
+               section.setPosition(new BlockPos(baseX, y << 4, baseZ), notify);
+               if (layers != null) this.attach(section, layers);
+            }
+         }
+      }
+      if (this.regions) {
+         java.util.Iterator<VboRegion[]> iterator = this.mapVboRegions.values().iterator();
+         while (iterator.hasNext()) {
+            VboRegion[] layers = iterator.next();
+            if (layers[0].isUnused()) {
+               for (VboRegion layer : layers) layer.deleteGlBuffers();
+               iterator.remove();
             }
          }
       }
@@ -54,25 +58,16 @@ public class ViewFrustum {
 
    public ViewFrustum(World world2, int n, RenderGlobal renderGlobal2, IRenderChunkFactory renderChunkFactory) {
       this.renderGlobal = renderGlobal2;
+      this.regions = renderGlobal2 != null && Config.isRenderRegions() && OpenGlHelper.useVbo();
       this.world = world2;
       this.setCountChunksXYZ(n);
       this.createRenderChunks(renderChunkFactory);
    }
 
    public void deleteVboRegions() {
-      for (ChunkCoordIntPair chunkCoordIntPair : (Iterable<ChunkCoordIntPair>)(this.mapVboRegions.keySet())) {
-         VboRegion[] vboRegions = (VboRegion[])this.mapVboRegions.get(chunkCoordIntPair);
-
-         for (int i = 0; i < vboRegions.length; i++) {
-            VboRegion vboRegion = vboRegions[i];
-            if (vboRegion != null) {
-               vboRegion.deleteGlBuffers();
-            }
-
-            vboRegions[i] = null;
-         }
+      for (VboRegion[] layers : this.mapVboRegions.values()) {
+         for (VboRegion region : layers) region.deleteGlBuffers();
       }
-
       this.mapVboRegions.clear();
    }
 
@@ -86,8 +81,8 @@ public class ViewFrustum {
                int n3 = (k * this.countChunksY + j) * this.countChunksX + i;
                BlockPos pos = new BlockPos(i * 16, j * 16, k * 16);
                this.renderChunks[n3] = renderChunkFactory.makeRenderChunk(this.world, this.renderGlobal, pos, n2++);
-               if (Config.isVbo() && Config.isRenderRegions()) {
-                  this.updateVboRegion(this.renderChunks[n3]);
+               if (this.regions) {
+                  this.attach(this.renderChunks[n3], this.regionsFor(pos.getX(), pos.getZ()));
                }
             }
          }
@@ -98,39 +93,22 @@ public class ViewFrustum {
 
          for (int idx = 0; idx < EnumFacing.VALUES.length; idx++) {
             EnumFacing facing = EnumFacing.VALUES[idx];
-            renderChunk.setRenderChunkNeighbour(facing, this.getRenderChunk(renderChunk.getBlockPosOffset16(facing)));
+            BlockPos neighbor = renderChunk.getBlockPosOffset16(facing);
+            renderChunk.setRenderChunkNeighbour(facing, this.slot(neighbor.getX() >> 4, neighbor.getY() >> 4, neighbor.getZ() >> 4));
          }
       }
    }
 
-   public void markBlocksForUpdate(int n, int n2, int n3, int n4, int n5, int n6) {
-      int n7 = MathHelper.bucketInt(n, 16);
-      int n8 = MathHelper.bucketInt(n2, 16);
-      int n9 = MathHelper.bucketInt(n3, 16);
-      int n10 = MathHelper.bucketInt(n4, 16);
-      int n11 = MathHelper.bucketInt(n5, 16);
-      int n12 = MathHelper.bucketInt(n6, 16);
-
-      for (int i = n7; i <= n10; i++) {
-         int n13 = i % this.countChunksX;
-         if (n13 < 0) {
-            n13 += this.countChunksX;
-         }
-
-         for (int j = n8; j <= n11; j++) {
-            int n14 = j % this.countChunksY;
-            if (n14 < 0) {
-               n14 += this.countChunksY;
-            }
-
-            for (int k = n9; k <= n12; k++) {
-               int n15 = k % this.countChunksZ;
-               if (n15 < 0) {
-                  n15 += this.countChunksZ;
+   public void markBlocksForUpdate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+      int bottom = Math.max(0, minY >> 4);
+      int top = Math.min(this.countChunksY - 1, maxY >> 4);
+      for (int z = minZ >> 4; z <= maxZ >> 4; ++z) {
+         for (int x = minX >> 4; x <= maxX >> 4; ++x) {
+            for (int y = bottom; y <= top; ++y) {
+               RenderChunk section = this.getRenderChunk(x << 4, y << 4, z << 4);
+               if (section != null) {
+                  section.setNeedsUpdate(true);
                }
-
-               int n16 = (n15 * this.countChunksY + n14) * this.countChunksX + n13;
-               this.renderChunks[n16].setNeedsUpdate(true);
             }
          }
       }
@@ -146,51 +124,41 @@ public class ViewFrustum {
       return n4 - n5 / n2 * n2;
    }
 
-   public RenderChunk getRenderChunk(int n, int n2, int n3) {
-      n >>= 4;
-      n2 >>= 4;
-      n3 >>= 4;
-      if (n2 >= 0 && n2 < this.countChunksY) {
-         n %= this.countChunksX;
-         if (n < 0) {
-            n += this.countChunksX;
-         }
-
-         n3 %= this.countChunksZ;
-         if (n3 < 0) {
-            n3 += this.countChunksZ;
-         }
-
-         int n4 = (n3 * this.countChunksY + n2) * this.countChunksX + n;
-         return this.renderChunks[n4];
-      } else {
+   // Horizontal neighbors are linked in a ring; world lookups must not alias a recycled slot.
+   private RenderChunk slot(int x, int y, int z) {
+      if (y < 0 || y >= this.countChunksY) {
          return null;
       }
+      int row = Math.floorMod(z, this.countChunksZ) * this.countChunksY + y;
+      return this.renderChunks[row * this.countChunksX + Math.floorMod(x, this.countChunksX)];
    }
 
-   private void updateVboRegion(RenderChunk renderChunk) {
-      BlockPos position = renderChunk.getPosition();
-      int n = position.getX() >> 8 << 8;
-      int n2 = position.getZ() >> 8 << 8;
-      ChunkCoordIntPair chunkCoordIntPair = new ChunkCoordIntPair(n, n2);
-      EnumWorldBlockLayer[] enumworldblocklayers = RenderChunk.ENUM_WORLD_BLOCK_LAYERS;
-      VboRegion[] vboRegions = (VboRegion[])this.mapVboRegions.get(chunkCoordIntPair);
-      if (vboRegions == null) {
-         vboRegions = new VboRegion[enumworldblocklayers.length];
-
-         for (int i = 0; i < enumworldblocklayers.length; i++) {
-            vboRegions[i] = new VboRegion(enumworldblocklayers[i]);
-         }
-
-         this.mapVboRegions.put(chunkCoordIntPair, vboRegions);
+   public RenderChunk getRenderChunk(int x, int y, int z) {
+      RenderChunk section = this.slot(x >> 4, y >> 4, z >> 4);
+      if (section == null) {
+         return null;
       }
+      BlockPos pos = section.getPosition();
+      return pos.getX() == (x & ~15) && pos.getZ() == (z & ~15) ? section : null;
+   }
 
-      for (int j = 0; j < enumworldblocklayers.length; j++) {
-         VboRegion vboRegion = vboRegions[j];
-         if (vboRegion != null) {
-            renderChunk.getVertexBufferByLayer(j).setVboRegion(vboRegion);
+   private VboRegion[] regionsFor(int x, int z) {
+      int regionX = x & ~255;
+      int regionZ = z & ~255;
+      ChunkCoordIntPair key = new ChunkCoordIntPair(regionX, regionZ);
+      VboRegion[] layers = this.mapVboRegions.get(key);
+      if (layers == null) {
+         layers = new VboRegion[RenderChunk.ENUM_WORLD_BLOCK_LAYERS.length];
+         for (EnumWorldBlockLayer layer : RenderChunk.ENUM_WORLD_BLOCK_LAYERS) {
+            layers[layer.ordinal()] = new VboRegion(layer, regionX, regionZ);
          }
+         this.mapVboRegions.put(key, layers);
       }
+      return layers;
+   }
+
+   private void attach(RenderChunk section, VboRegion[] layers) {
+      for (int i = 0; i < layers.length; ++i) section.getVertexBufferByLayer(i).setVboRegion(layers[i]);
    }
 
    public RenderChunk getRenderChunk(BlockPos pos) {

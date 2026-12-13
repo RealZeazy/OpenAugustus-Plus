@@ -30,7 +30,18 @@ public class RenderList extends ChunkRenderContainer {
    @Override
    public void renderChunkLayer(EnumWorldBlockLayer enumWorldBlockLayer) {
       if (this.initialized) {
-         if (!Config.isRenderRegions()) {
+         if (Config.isRenderRegions() && Augustus.getInstance().getModuleManager().chunkAnimator.isToggled()) {
+            for (RenderChunk section : (Iterable<RenderChunk>)this.renderChunks) {
+               GlStateManager.pushMatrix();
+               try {
+                  this.preRenderRegion(section.regionX, 0, section.regionZ);
+                  Augustus.getInstance().getModuleManager().chunkAnimator.applyChunkAnimation(section);
+                  GL11.glCallList(((ListedRenderChunk)section).getDisplayList(enumWorldBlockLayer, section.getCompiledChunk()));
+               } finally {
+                  GlStateManager.popMatrix();
+               }
+            }
+         } else if (!Config.isRenderRegions()) {
             for (RenderChunk renderChunk : (Iterable<RenderChunk>)(this.renderChunks)) {
                ListedRenderChunk listedRenderChunk = (ListedRenderChunk)renderChunk;
                GlStateManager.pushMatrix();

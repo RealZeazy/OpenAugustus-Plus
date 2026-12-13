@@ -1,83 +1,118 @@
 package net.minecraft.client.renderer.chunk;
 
-import com.google.common.collect.Lists;
+import baritone.utils.BlockStateInterface;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
+import net.minecraft.client.renderer.RegionRenderCache;
 import net.minecraft.client.renderer.RegionRenderCacheBuilder;
+import net.minecraft.util.BlockPos;
 
-public class ChunkCompileTaskGenerator {
+public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGenerator> {
    private final RenderChunk renderChunk;
+   private final Type type;
    private final ReentrantLock lock = new ReentrantLock();
-   private final List listFinishRunnables = Lists.newArrayList();
-   private final ChunkCompileTaskGenerator.Type type;
-   private RegionRenderCacheBuilder regionRenderCacheBuilder;
+   private List<Runnable> onCancel;
+   private volatile Status status = Status.PENDING;
+   private RegionRenderCacheBuilder builder;
    private CompiledChunk compiledChunk;
-   private ChunkCompileTaskGenerator.Status status = ChunkCompileTaskGenerator.Status.PENDING;
-   private boolean finished;
+   final BlockPos origin;
+   RegionRenderCache region;
+   BlockStateInterface cachedBlocks;
+   float eyeX;
+   float eyeY;
+   float eyeZ;
+   long priority;
+   long sequence;
+   boolean accepted;
+   boolean published;
+   Throwable failure;
+
+   public ChunkCompileTaskGenerator(RenderChunk section, Type type) {
+      this.renderChunk = section;
+      this.origin = section.getPosition();
+      this.type = type;
+   }
+
+   void prioritize(float x, float y, float z, long sequence) {
+      this.eyeX = x;
+      this.eyeY = y;
+      this.eyeZ = z;
+      this.sequence = sequence;
+      double dx = this.origin.getX() + 8 - (double)x;
+      double dy = this.origin.getY() + 8 - (double)y;
+      double dz = this.origin.getZ() + 8 - (double)z;
+      long distance = (long)(dx * dx + dy * dy + dz * dz);
+      // Age bounds overtaking, even with a continuous stream of closer rebuilds.
+      this.priority = sequence * 256L + Math.min(distance, 65536L) + (this.type == Type.RESORT_TRANSPARENCY ? 768L : 0L);
+   }
+
+   @Override
+   public int compareTo(ChunkCompileTaskGenerator other) {
+      int order = Long.compare(this.priority, other.priority);
+      return order != 0 ? order : Long.compare(this.sequence, other.sequence);
+   }
 
    public void finish() {
+      List<Runnable> callbacks;
       this.lock.lock();
-
       try {
-         if (this.type == ChunkCompileTaskGenerator.Type.REBUILD_CHUNK && this.status != ChunkCompileTaskGenerator.Status.DONE) {
-            this.renderChunk.setNeedsUpdate(true);
-         }
+         if (this.isFinished()) return;
+         this.status = Status.DONE;
+         callbacks = this.onCancel;
+         this.onCancel = null;
+      } finally {
+         this.lock.unlock();
+      }
+      this.renderChunk.cancel(this);
+      if (callbacks != null) {
+         for (Runnable callback : callbacks) callback.run();
+      }
+   }
 
-         this.finished = true;
-         this.status = ChunkCompileTaskGenerator.Status.DONE;
-
-         for (Runnable runnable : (Iterable<Runnable>)(this.listFinishRunnables)) {
-            runnable.run();
+   public void addFinishRunnable(Runnable callback) {
+      this.lock.lock();
+      try {
+         if (!this.isFinished()) {
+            if (this.onCancel == null) this.onCancel = new ArrayList<>(1);
+            this.onCancel.add(callback);
+            return;
          }
+      } finally {
+         this.lock.unlock();
+      }
+      callback.run();
+   }
+
+   boolean advance(Status expected, Status next) {
+      this.lock.lock();
+      try {
+         if (this.status != expected) return false;
+         this.status = next;
+         return true;
       } finally {
          this.lock.unlock();
       }
    }
 
-   public CompiledChunk getCompiledChunk() {
-      return this.compiledChunk;
+   public void setStatus(Status status) {
+      Status current = this.status;
+      if (current != Status.DONE) this.advance(current, status);
+   }
+
+   public Status getStatus() {
+      return this.status;
+   }
+
+   public boolean isFinished() {
+      return this.status == Status.DONE;
    }
 
    public RenderChunk getRenderChunk() {
       return this.renderChunk;
    }
 
-   public void addFinishRunnable(Runnable runnable) {
-      this.lock.lock();
-
-      try {
-         this.listFinishRunnables.add(runnable);
-         if (this.finished) {
-            runnable.run();
-         }
-      } finally {
-         this.lock.unlock();
-      }
-   }
-
-   public void setCompiledChunk(CompiledChunk compiledChunk2) {
-      this.compiledChunk = compiledChunk2;
-   }
-
-   public RegionRenderCacheBuilder getRegionRenderCacheBuilder() {
-      return this.regionRenderCacheBuilder;
-   }
-
-   public void setStatus(ChunkCompileTaskGenerator.Status status2) {
-      this.lock.lock();
-
-      try {
-         this.status = status2;
-      } finally {
-         this.lock.unlock();
-      }
-   }
-
-   public ChunkCompileTaskGenerator.Status getStatus() {
-      return this.status;
-   }
-
-   public ChunkCompileTaskGenerator.Type getType() {
+   public Type getType() {
       return this.type;
    }
 
@@ -85,31 +120,27 @@ public class ChunkCompileTaskGenerator {
       return this.lock;
    }
 
-   public boolean isFinished() {
-      return this.finished;
+   public void setCompiledChunk(CompiledChunk mesh) {
+      this.compiledChunk = mesh;
    }
 
-   public ChunkCompileTaskGenerator(RenderChunk renderChunk2, ChunkCompileTaskGenerator.Type type2) {
-      this.renderChunk = renderChunk2;
-      this.type = type2;
+   public CompiledChunk getCompiledChunk() {
+      return this.compiledChunk;
    }
 
-   public void setRegionRenderCacheBuilder(RegionRenderCacheBuilder regionRenderCacheBuilder2) {
-      this.regionRenderCacheBuilder = regionRenderCacheBuilder2;
+   public RegionRenderCacheBuilder getRegionRenderCacheBuilder() {
+      return this.builder;
    }
 
+   public void setRegionRenderCacheBuilder(RegionRenderCacheBuilder builder) {
+      this.builder = builder;
+   }
 
    public enum Type {
-      REBUILD_CHUNK,
-      RESORT_TRANSPARENCY;
-
+      REBUILD_CHUNK, RESORT_TRANSPARENCY
    }
 
    public enum Status {
-      PENDING,
-      COMPILING,
-      UPLOADING,
-      DONE;
-
+      PENDING, COMPILING, UPLOADING, DONE
    }
 }
