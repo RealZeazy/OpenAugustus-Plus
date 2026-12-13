@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.shader.ShaderSamplerSmoke;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.VideoSettings;
+import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.Sys;
 import org.lwjgl.glfw.GLFWCharCallback;
@@ -24,7 +26,9 @@ import org.lwjgl.glfw.GLFWWindowFocusCallback;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.PixelFormat;
 import org.lwjgl.util.glu.GLU;
 import org.newdawn.slick.UnicodeFont;
@@ -74,6 +78,7 @@ public final class PlatformSmoke {
                "Fresh context shade model");
             check(GlStateManager.getBoundTexture() == 0 && glGetInteger(GL_TEXTURE_BINDING_2D) == 0, "Fresh context texture");
             checkRenderThread(window);
+            framebuffers();
             graphics();
             shader();
             font();
@@ -92,7 +97,7 @@ public final class PlatformSmoke {
          }
          check(!Display.isCreated() && !Keyboard.isCreated() && !Mouse.isCreated(), "Window cleanup");
          rejectGL(Display::requireCurrent);
-         System.out.println("Window pass " + pass + ": GL guards, fixed, shader, NanoVG, glyphs, resize, scaled input and cleanup OK");
+         System.out.println("Window pass " + pass + ": GL guards, framebuffer, fixed, shader, NanoVG, glyphs, resize, scaled input and cleanup OK");
       }
       sound();
       System.out.println("Platform smoke OK");
@@ -187,6 +192,97 @@ public final class PlatformSmoke {
          if (fragment != 0) GL20.glDeleteShader(fragment);
       }
       check(glGetError() == GL_NO_ERROR, "Shader cleanup");
+   }
+
+   private static void framebuffers() {
+      VideoSettings.init(new GameSettings());
+      OpenGlHelper.defaultTexUnit = GL13.GL_TEXTURE0;
+      OpenGlHelper.lightmapTexUnit = GL13.GL_TEXTURE1;
+      OpenGlHelper.framebufferSupported = GL.getCapabilities().OpenGL30;
+      OpenGlHelper.GL_FRAMEBUFFER = GL30.GL_FRAMEBUFFER;
+      OpenGlHelper.GL_RENDERBUFFER = GL30.GL_RENDERBUFFER;
+      OpenGlHelper.GL_COLOR_ATTACHMENT0 = GL30.GL_COLOR_ATTACHMENT0;
+      OpenGlHelper.GL_DEPTH_ATTACHMENT = GL30.GL_DEPTH_ATTACHMENT;
+      OpenGlHelper.GL_FRAMEBUFFER_COMPLETE = GL30.GL_FRAMEBUFFER_COMPLETE;
+
+      present(false);
+      if (OpenGlHelper.framebufferSupported) present(true);
+      GlStateManager.clearDepth(1.0);
+      GlStateManager.disableTexture2D();
+      GlStateManager.disableColorMaterial();
+      GlStateManager.matrixMode(GL_PROJECTION);
+      GlStateManager.loadIdentity();
+      GlStateManager.matrixMode(GL_MODELVIEW);
+      GlStateManager.loadIdentity();
+   }
+
+   private static void present(boolean enabled) {
+      int w = Display.getWidth(), h = Display.getHeight();
+      Framebuffer target = new Framebuffer(w, h, true) {
+         @Override public boolean isFramebufferSupported() {
+            return enabled;
+         }
+
+         @Override public void checkFramebufferComplete() {
+            check(glGetInteger(GL30.GL_FRAMEBUFFER_BINDING) == framebufferObject, "Checked the wrong framebuffer");
+            super.checkFramebufferComplete();
+         }
+      };
+      try {
+         target.setFramebufferColor(0, 1, 0, 0);
+         target.resizeFramebuffer(w / 2, h / 2);
+         int texture = target.framebufferTexture;
+         target.clearOrResize(w / 2, h / 2);
+         check(target.framebufferTexture == texture && !target.needsResize(w / 2, h / 2), "Reused resized target");
+         check(enabled == (target.framebufferObject > 0 && target.depthBuffer > 0), "Framebuffer storage");
+         GlStateManager.clearColor(1, 0, 0, 1);
+         GlStateManager.clearDepth(0.25);
+         GlStateManager.clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+         if (enabled) {
+            target.bindFramebuffer(true);
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(0, 0, w / 2, h / 4);
+            GlStateManager.clearColor(0, 0, 1, 0);
+            GlStateManager.clear(GL_COLOR_BUFFER_BIT);
+            glDisable(GL_SCISSOR_TEST);
+            target.unbindFramebuffer();
+            glEnableClientState(GL_VERTEX_ARRAY);
+            glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+            glEnableClientState(GL_COLOR_ARRAY);
+            OpenGlHelper.setClientActiveTexture(GL13.GL_TEXTURE1);
+            glColor4f(0, 0, 0, 0);
+         }
+         GlStateManager.enableBlend();
+         target.framebufferRender(w, h);
+         ByteBuffer color = BufferUtils.createByteBuffer(4);
+         FloatBuffer depth = BufferUtils.createFloatBuffer(1);
+         for (int i = 0; i < 2; i++) {
+            int y = (i == 0 ? h / 4 : 3 * h / 4);
+            glReadPixels(w / 2, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, color);
+            glReadPixels(w / 2, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, depth);
+            int expected = enabled ? 2 - i : 0;
+            for (int c = 0; c < 4; c++) {
+               check((color.get(c) & 255) == (c == expected || c == 3 ? 255 : 0), "Presented RGB and alpha");
+            }
+            check(Math.abs(depth.get(0) - 0.25f) < 0.0001f, "Preserved backbuffer depth");
+         }
+         check(glIsEnabled(GL_BLEND) != enabled && GlStateManager.isBlendEnabled() != enabled, "Present blend state");
+         if (enabled) {
+            check(glGetInteger(GL13.GL_CLIENT_ACTIVE_TEXTURE) == GL13.GL_TEXTURE0, "Default client texture");
+            check(!glIsEnabled(GL_VERTEX_ARRAY) && !glIsEnabled(GL_TEXTURE_COORD_ARRAY) && !glIsEnabled(GL_COLOR_ARRAY), "Present arrays");
+            GlStateManager.enableBlend();
+            target.framebufferRenderExt(w, h, false);
+            check(GlStateManager.isBlendEnabled() && glIsEnabled(GL_BLEND), "Overlay retained blend");
+         }
+         check(glGetInteger(GL_DEPTH_WRITEMASK) == GL_TRUE && GlStateManager.isDepthMaskEnabled(), "Restored depth writes");
+         glGetBooleanv(GL_COLOR_WRITEMASK, color);
+         for (int i = 0; i < 4; i++) check(color.get(i) != 0, "Restored color mask");
+         check(glGetInteger(GL_TEXTURE_BINDING_2D) == 0 && GlStateManager.getBoundTexture() == 0, "Unbound framebuffer texture");
+      } finally {
+         target.deleteFramebuffer();
+         GlStateManager.disableBlend();
+      }
+      check(glGetError() == GL_NO_ERROR, "Framebuffer cleanup");
    }
 
    private static void graphics() {

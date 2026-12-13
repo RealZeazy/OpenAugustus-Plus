@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import org.lwjgl.opengl.GL11;
@@ -59,7 +60,6 @@ public class Framebuffer {
          }
 
          if (this.framebufferObject > -1) {
-            OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, 0);
             OpenGlHelper.glDeleteFramebuffers(this.framebufferObject);
             this.framebufferObject = -1;
          }
@@ -124,7 +124,15 @@ public class Framebuffer {
             OpenGlHelper.glFramebufferRenderbuffer(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_DEPTH_ATTACHMENT, OpenGlHelper.GL_RENDERBUFFER, this.depthBuffer);
          }
 
-         this.framebufferClear();
+         try {
+            this.checkFramebufferComplete();
+         } catch (RuntimeException e) {
+            this.deleteFramebuffer();
+            throw e;
+         }
+         GlStateManager.viewport(0, 0, n, n2);
+         this.clearBoundFramebuffer();
+         this.unbindFramebuffer();
          this.unbindFramebufferTexture();
       }
    }
@@ -164,24 +172,49 @@ public class Framebuffer {
             GlStateManager.enableColorMaterial();
          }
 
-         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
          this.bindFramebufferTexture();
          float f = (float)n;
          float f2 = (float)n2;
          float f3 = (float)this.framebufferWidth / (float)this.framebufferTextureWidth;
          float f4 = (float)this.framebufferHeight / (float)this.framebufferTextureHeight;
-         Tessellator instance = Tessellator.getInstance();
-         WorldRenderer worldRenderer = instance.getWorldRenderer();
-         worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-         worldRenderer.pos(0.0, (double)f2, 0.0).tex(0.0, 0.0).color(255, 255, 255, 255).endVertex();
-         worldRenderer.pos((double)f, (double)f2, 0.0).tex((double)f3, 0.0).color(255, 255, 255, 255).endVertex();
-         worldRenderer.pos((double)f, 0.0, 0.0).tex((double)f3, (double)f4).color(255, 255, 255, 255).endVertex();
-         worldRenderer.pos(0.0, 0.0, 0.0).tex(0.0, (double)f4).color(255, 255, 255, 255).endVertex();
-         instance.draw();
+         if (flag && !ShaderPipeline.shaderPackLoaded) {
+            drawScreenQuad(f, f2, f3, f4);
+         } else {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            Tessellator instance = Tessellator.getInstance();
+            WorldRenderer worldRenderer = instance.getWorldRenderer();
+            worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            worldRenderer.pos(0.0, (double)f2, 0.0).tex(0.0, 0.0).color(255, 255, 255, 255).endVertex();
+            worldRenderer.pos((double)f, (double)f2, 0.0).tex((double)f3, 0.0).color(255, 255, 255, 255).endVertex();
+            worldRenderer.pos((double)f, 0.0, 0.0).tex((double)f3, (double)f4).color(255, 255, 255, 255).endVertex();
+            worldRenderer.pos(0.0, 0.0, 0.0).tex(0.0, (double)f4).color(255, 255, 255, 255).endVertex();
+            instance.draw();
+         }
          this.unbindFramebufferTexture();
          GlStateManager.depthMask(true);
          GlStateManager.colorMask(true, true, true, true);
       }
+   }
+
+   // Shader packs and blended outlines still use the vertex uploader and its pass hooks.
+   private static void drawScreenQuad(float width, float height, float u, float v) {
+      GL11.glBegin(GL11.GL_QUADS);
+      GL11.glColor4f(1, 1, 1, 1);
+      GL11.glTexCoord2f(0, 0);
+      GL11.glVertex2f(0, height);
+      GL11.glTexCoord2f(u, 0);
+      GL11.glVertex2f(width, height);
+      GL11.glTexCoord2f(u, v);
+      GL11.glVertex2f(width, 0);
+      GL11.glTexCoord2f(0, v);
+      GL11.glVertex2f(0, 0);
+      GL11.glEnd();
+
+      OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
+      GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
+      GL11.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
+      GL11.glDisableClientState(GL11.GL_COLOR_ARRAY);
+      GlStateManager.resetColor();
    }
 
    public void resizeFramebuffer(int n, int n2) {
@@ -191,6 +224,16 @@ public class Framebuffer {
 
    public void framebufferRender(int n, int n2) {
       this.framebufferRenderExt(n, n2, true);
+   }
+
+   public void clearOrResize(int width, int height) {
+      if (this.needsResize(width, height) || this.framebufferObject < 0 || (this.useDepth && this.depthBuffer < 0)) {
+         this.createBindFramebuffer(width, height);
+      } else if (this.isFramebufferSupported()) {
+         GlStateManager.enableDepth();
+         this.framebufferClear();
+         this.unbindFramebufferTexture();
+      }
    }
 
    public void createBindFramebuffer(int n, int n2) {
@@ -204,8 +247,6 @@ public class Framebuffer {
          }
 
          this.createFramebuffer(n, n2);
-         this.checkFramebufferComplete();
-         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, 0);
       }
    }
 

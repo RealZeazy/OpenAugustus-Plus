@@ -5273,8 +5273,6 @@ public class Minecraft implements IThreadListener {
             GlStateManager.pushMatrix();
             this.framebufferMc.framebufferRender(this.displayWidth, this.displayHeight);
             GlStateManager.popMatrix();
-            GlStateManager.pushMatrix();
-            GlStateManager.popMatrix();
             this.mcProfiler.startSection("root");
             if (!flag4) {
                break exitBlock28;
@@ -6868,7 +6866,8 @@ public class Minecraft implements IThreadListener {
 
    private void updateFramebufferSize() {
       boolean isControlFlowDisabled = isControlFlowDisabled();
-      this.framebufferMc.createBindFramebuffer(this.displayWidth, this.displayHeight);
+      // The resize listener usually rebuilds the target before the GUI resize callback.
+      this.framebufferMc.clearOrResize(this.displayWidth, this.displayHeight);
       EntityRenderer entityRenderer2 = this.entityRenderer;
       if (isControlFlowDisabled) {
          if (this.entityRenderer == null) {
