@@ -30,6 +30,29 @@ public final class AtlasTest {
       }
    }
 
+   private static void shaderFrames(TextureAtlasSprite base, BufferedImage sheet) throws IOException {
+      TextureAtlasSprite normal = base.makeShaderSprite("test_n", sheet, null, 2);
+      check(normal.isShadersSprite && normal.spriteSingle == null, "shader target owns no single texture");
+      check(normal.getInitialFrameData()[2][0] == 0xff000003 && normal.getFrameTextureData(2) == null, "inherited sparse order");
+      check(normal.advanceFrame(false) == -1 && normal.advanceFrame(true) == 1, "shader resume");
+
+      AnimationMetadataSection own = new AnimationMetadataSection(
+         Arrays.asList(new AnimationFrame(2, 1), new AnimationFrame(0, 1)), 4, 4, 1, false);
+      TextureAtlasSprite specular = base.makeShaderSprite("test_s", sheet, own, 2);
+      check(specular.getInitialFrameData()[2][0] == 0xff000002 && specular.advanceFrame(true) == 0, "shader sidecar timing");
+
+      BufferedImage single = new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB);
+      single.setRGB(0, 0, 0xff123456);
+      single.setRGB(1, 0, 0x00aaffff);
+      TextureAtlasSprite fixed = base.makeShaderSprite("static_n", single, null, 2);
+      check(!fixed.hasAnimationMetadata() && fixed.getInitialFrameData()[1][0] == 0x402f4d55, "shader data mip filter");
+
+      TextureClock clock = new TextureClock("clock");
+      clock.loadSprite(new BufferedImage[]{sheet}, base.getAnimationMetadata());
+      TextureAtlasSprite dial = clock.makeShaderSprite("clock_n", sheet, null, 2);
+      check(dial.getFrameTextureData(2)[2][0] == 0xff000002, "directional frame missing");
+   }
+
    public static void main(String[] args) throws Exception {
       int[] pixels = new int[32];
       Arrays.fill(pixels, 0xff010203);
@@ -52,6 +75,7 @@ public final class AtlasTest {
       sprite.loadSprite(new BufferedImage[]{sheet, null, null}, meta);
       sprite.generateMipmaps(2);
       check(sprite.getFrameCount() == 4 && sprite.getFrameTextureData(2) == null, "sparse frame slots");
+      shaderFrames(sprite, sheet);
       check(sprite.getInitialFrameData()[2][0] == 0xff000003 && sprite.getFrameTextureData(1)[2][0] == 0xff000001, "first frame and pixels");
       check(sprite.advanceFrame(true) == -1 && sprite.advanceFrame(false) == -1, "hidden uploads");
       check(sprite.advanceFrame(true) == 1, "resume while middle of frame");
@@ -69,6 +93,13 @@ public final class AtlasTest {
       sprite.loadSprite(new BufferedImage[]{sheet.getSubimage(0, 0, 4, 4)}, null);
       check(sprite.getAnimationIndex() == -1 && !sprite.hasAnimationMetadata() && sprite.interpolatedFrameData == null, "stale animation");
       TextureMap atlas = new TextureMap("textures");
+      atlas.setMipmapLevels(2);
+      int[][] flat = atlas.getShaderFrame(sprite, true);
+      check(flat.length == 3 && flat[0].length == 16 && flat[1].length == 4 && flat[2].length == 1, "shader fallback dimensions");
+      check(flat[2][0] == 0xff7f7fff && atlas.getShaderFrame(sprite, false)[2][0] == 0, "neutral shader channels");
+      check(flat[0] == atlas.getShaderFrame(sprite, true)[0], "fallback allocation per tile");
+      atlas.deleteGlTexture();
+      check(flat[0] != atlas.getShaderFrame(sprite, true)[0], "fallback retained after release");
       Field size = TextureMap.class.getDeclaredField("iconGridSize");
       size.setAccessible(true);
       size.setInt(atlas, 4);
