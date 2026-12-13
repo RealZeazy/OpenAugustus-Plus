@@ -58,6 +58,24 @@ public final class QuadOrderTest {
             if (!Arrays.equals(sorted.getRawBuffer(), target.getVertexState().getRawBuffer())) throw new AssertionError("ties");
          }
       }
-      System.out.println("QuadOrderTest OK: growth, stable ties, 28/56-byte vertices and sprite permutation");
+      checkBorder(29999616);
+      checkBorder(-29999616);
+      System.out.println("QuadOrderTest OK: growth, stable ties, 28/56-byte vertices, sprite permutation and border precision");
+   }
+
+   private static void checkBorder(int origin) {
+      WorldRenderer target = new WorldRenderer(64);
+      VertexFormat format = DefaultVertexFormats.BLOCK;
+      int stride = format.getIntegerSize();
+      int[] input = new int[stride * 8];
+      for (int v = 0; v < 8; ++v) {
+         input[v * stride] = Float.floatToIntBits(v < 4 ? 0.75F : 0.25F);
+      }
+      target.setVertexState(new WorldRenderer.State(target, input, format, null));
+      target.setTranslation(-origin, 0, 0);
+      target.sortVertexData(origin + 0.75, 0, 0);
+      if (target.getVertexState().getRawBuffer()[0] != Float.floatToIntBits(0.25F)) throw new AssertionError(origin);
+      target.sortVertexData(origin + 0.25, 0, 0);
+      if (target.getVertexState().getRawBuffer()[0] != Float.floatToIntBits(0.75F)) throw new AssertionError(origin);
    }
 }

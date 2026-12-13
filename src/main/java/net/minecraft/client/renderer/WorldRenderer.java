@@ -236,6 +236,10 @@ public class WorldRenderer {
    private int[] savedQuad;
 
    public void sortVertexData(float eyeX, float eyeY, float eyeZ) {
+      this.sortVertexData((double)eyeX, eyeY, eyeZ);
+   }
+
+   public void sortVertexData(double eyeX, double eyeY, double eyeZ) {
       int count = this.vertexCount / 4;
       if (count < 2) return;
       int stride = this.vertexFormat.getIntegerSize();

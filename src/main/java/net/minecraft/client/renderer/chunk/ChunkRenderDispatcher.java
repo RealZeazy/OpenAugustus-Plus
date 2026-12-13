@@ -107,7 +107,7 @@ public class ChunkRenderDispatcher {
       if (eye == null) return false;
       ChunkCompileTaskGenerator task = sort ? chunk.makeCompileTaskTransparency() : chunk.makeCompileTaskChunk();
       if (task == null) return true;
-      task.prioritize((float)eye.posX, (float)eye.posY + eye.getEyeHeight(), (float)eye.posZ, ++this.sequence);
+      task.prioritize(eye.posX, eye.posY + eye.getEyeHeight(), eye.posZ, ++this.sequence);
       boolean submitted = false;
       try {
          if (!sort) chunk.capture(task);

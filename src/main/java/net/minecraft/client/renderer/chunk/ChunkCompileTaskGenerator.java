@@ -19,9 +19,9 @@ public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGen
    final BlockPos origin;
    RegionRenderCache region;
    IBlockState[] cachedBlocks;
-   float eyeX;
-   float eyeY;
-   float eyeZ;
+   double eyeX;
+   double eyeY;
+   double eyeZ;
    long priority;
    long sequence;
    boolean accepted;
@@ -34,14 +34,14 @@ public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGen
       this.type = type;
    }
 
-   void prioritize(float x, float y, float z, long sequence) {
+   void prioritize(double x, double y, double z, long sequence) {
       this.eyeX = x;
       this.eyeY = y;
       this.eyeZ = z;
       this.sequence = sequence;
-      double dx = this.origin.getX() + 8 - (double)x;
-      double dy = this.origin.getY() + 8 - (double)y;
-      double dz = this.origin.getZ() + 8 - (double)z;
+      double dx = this.origin.getX() + 8 - x;
+      double dy = this.origin.getY() + 8 - y;
+      double dz = this.origin.getZ() + 8 - z;
       long distance = (long)(dx * dx + dy * dy + dz * dz);
       // Age bounds overtaking, even with a continuous stream of closer rebuilds.
       this.priority = sequence * 256L + Math.min(distance, 65536L) + (this.type == Type.RESORT_TRANSPARENCY ? 768L : 0L);
