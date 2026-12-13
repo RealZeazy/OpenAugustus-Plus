@@ -24,8 +24,25 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
    private final Set setResourceDomains = Sets.newLinkedHashSet();
    private final IMetadataSerializer rmMetadataSerializer;
 
+   private volatile PackIndex packIndex = new PackIndex();
+
+   public PackIndex getPackIndex() {
+      return this.packIndex;
+   }
+
+   public IResourcePack getDefiningPack(ResourceLocation location) {
+      FallbackResourceManager manager = (FallbackResourceManager)this.domainResourceManagers.get(location.getResourceDomain());
+      return manager == null ? null : manager.getDefiningPack(location);
+   }
+
    public void reloadResourcePack(IResourcePack resourcePack) {
-      for (String str : (Iterable<String>)(resourcePack.getResourceDomains())) {
+      PackIndex next = new PackIndex(this.packIndex);
+      this.addResourcePack(resourcePack, next);
+      this.packIndex = next;
+   }
+
+   private void addResourcePack(IResourcePack resourcePack, PackIndex next) {
+      for (String str : next.add(resourcePack)) {
          this.setResourceDomains.add(str);
          FallbackResourceManager fallbackResourceManager = (FallbackResourceManager)this.domainResourceManagers.get(str);
          if (fallbackResourceManager == null) {
@@ -81,14 +98,21 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
    @Override
    public void reloadResources(List list) {
-      this.clearResources();
+      PackIndex previous = this.packIndex;
+      PackIndex next = new PackIndex();
       LOGGER.info("Reloading ResourceManager: " + joinerResourcePacks.join(Iterables.transform(list, new SimpleReloadableResourceManager.TransformFunction(this))));
 
-      for (IResourcePack resourcePack : (Iterable<IResourcePack>)(list)) {
-         this.reloadResourcePack(resourcePack);
+      this.clearResources();
+      try {
+         for (IResourcePack resourcePack : (Iterable<IResourcePack>)list) {
+            this.addResourcePack(resourcePack, next);
+         }
+         this.packIndex = next;
+         this.notifyReloadListeners();
+      } finally {
+         previous.closeRemovedArchives(this.packIndex);
+         next.closeRemovedArchives(this.packIndex);
       }
-
-      this.notifyReloadListeners();
    }
 
    public SimpleReloadableResourceManager(IMetadataSerializer metadataSerializer) {

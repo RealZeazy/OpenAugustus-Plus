@@ -31,7 +31,7 @@ import net.minecraft.world.IBlockAccess;
 import net.optifine.config.Config;
 import net.optifine.override.PlayerControllerOF;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.PackIndex;
 
 public class CustomGuis {
    private static Minecraft mc = Config.getMc();
@@ -160,7 +160,7 @@ public class CustomGuis {
    }
 
    private static void update(IResourcePack resourcePack, List list) {
-      String[] strings = ResUtils.collectFiles(resourcePack, "optifine/gui/container/", ".properties", (String[])null);
+      String[] strings = PackIndex.current().find(resourcePack, "optifine/gui/container/", ".properties", (String[])null);
       Arrays.sort(strings);
 
       for (int i = 0; i < strings.length; i++) {
@@ -196,7 +196,7 @@ public class CustomGuis {
       guiProperties = (CustomGuiProperties[][])null;
       if (Config.isCustomGuis()) {
          ArrayList list = new ArrayList();
-         IResourcePack[] resourcePacks = Config.getResourcePacks();
+         IResourcePack[] resourcePacks = PackIndex.current().getPacks();
 
          for (int i = resourcePacks.length - 1; i >= 0; i--) {
             update(resourcePacks[i], list);

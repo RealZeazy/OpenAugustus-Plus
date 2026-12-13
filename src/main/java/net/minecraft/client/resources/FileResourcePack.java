@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -19,7 +20,7 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
    public static final Splitter entryNameSplitter = Splitter.on('/').omitEmptyStrings().limit(3);
    private ZipFile resourcePackZipFile;
 
-   private ZipFile getResourcePackZipFile() throws IOException {
+   private synchronized ZipFile getResourcePackZipFile() throws IOException {
       if (this.resourcePackZipFile == null) {
          this.resourcePackZipFile = new ZipFile(this.resourcePackFile);
       }
@@ -29,6 +30,10 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
 
    @Override
    public Set getResourceDomains() {
+      return getResourceDomains(null);
+   }
+
+   synchronized Set<String> getResourceDomains(Consumer<String> visitor) {
       ZipFile zipFile;
       try {
          zipFile = this.getResourcePackZipFile();
@@ -42,6 +47,9 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
       while (en.hasMoreElements()) {
          String name = ((ZipEntry)en.nextElement()).getName();
          if (name.startsWith("assets/")) {
+            if (visitor != null) {
+               visitor.accept(name);
+            }
             ArrayList list = Lists.newArrayList(entryNameSplitter.split(name));
             if (list.size() > 1) {
                String str = (String)list.get(1);
@@ -58,7 +66,7 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
    }
 
    @Override
-   public boolean hasResourceName(String str) {
+   public synchronized boolean hasResourceName(String str) {
       try {
          return this.getResourcePackZipFile().getEntry(str) != null;
       } catch (IOException e) {
@@ -67,7 +75,7 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
    }
 
    @Override
-   public InputStream getInputStreamByName(String str) throws IOException {
+   public synchronized InputStream getInputStreamByName(String str) throws IOException {
       ZipFile resourcePackZipFile2 = this.getResourcePackZipFile();
       ZipEntry entry = resourcePackZipFile2.getEntry(str);
       if (entry == null) {
@@ -78,7 +86,7 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
    }
 
    @Override
-   public void close() throws IOException {
+   public synchronized void close() throws IOException {
       if (this.resourcePackZipFile != null) {
          this.resourcePackZipFile.close();
          this.resourcePackZipFile = null;

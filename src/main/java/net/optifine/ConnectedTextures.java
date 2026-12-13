@@ -36,7 +36,7 @@ import net.optifine.config.Config;
 import net.optifine.model.BlockModelUtils;
 import net.optifine.render.RenderEnv;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.TileEntityUtils;
 
 public class ConnectedTextures {
@@ -1348,7 +1348,7 @@ public class ConnectedTextures {
       spriteQuadMaps = null;
       spriteQuadCompactMaps = (Map[][])null;
       if (Config.isConnectedTextures()) {
-         IResourcePack[] resourcePacks = Config.getResourcePacks();
+         IResourcePack[] resourcePacks = PackIndex.current().getPacks();
 
          for (int i = resourcePacks.length - 1; i >= 0; i--) {
             updateIcons(textureMap, resourcePacks[i]);
@@ -1515,7 +1515,7 @@ public class ConnectedTextures {
    }
 
    public static void updateIcons(TextureMap textureMap, IResourcePack resourcePack) {
-      String[] strings = ResUtils.collectFiles(resourcePack, "mcpatcher/ctm/", ".properties", getDefaultCtmPaths());
+      String[] strings = PackIndex.current().find(resourcePack, "mcpatcher/ctm/", ".properties", getDefaultCtmPaths());
       Arrays.sort((Object[])strings);
       List list = makePropertyList(tileProperties);
       List list2 = makePropertyList(blockProperties);

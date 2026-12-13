@@ -16,7 +16,7 @@ import net.minecraft.client.settings.GameSettings;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.TextureUtils;
 
 public class TextureAnimations {
@@ -79,7 +79,7 @@ public class TextureAnimations {
    }
 
    private static TextureAnimation[] getTextureAnimations(IResourcePack resourcePack) {
-      String[] strings = ResUtils.collectFiles(resourcePack, "mcpatcher/anim/", ".properties", (String[])null);
+      String[] strings = PackIndex.current().find(resourcePack, "mcpatcher/anim/", ".properties", (String[])null);
       if (strings.length <= 0) {
          return null;
       } else {
@@ -232,7 +232,7 @@ public class TextureAnimations {
    public static void update() {
       textureAnimations = null;
       countAnimationsActive = 0;
-      textureAnimations = getTextureAnimations2(Config.getResourcePacks());
+      textureAnimations = getTextureAnimations2(PackIndex.current().getPacks());
       updateAnimations();
    }
 

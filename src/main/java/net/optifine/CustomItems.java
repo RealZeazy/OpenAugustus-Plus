@@ -38,7 +38,7 @@ import net.optifine.render.Blender;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
 
 public class CustomItems {
@@ -315,7 +315,7 @@ public class CustomItems {
       useGlint = true;
       if (Config.isCustomItems()) {
          readCitProperties("mcpatcher/cit.properties");
-         IResourcePack[] resourcePacks = Config.getResourcePacks();
+         IResourcePack[] resourcePacks = PackIndex.current().getPacks();
 
          for (int i = resourcePacks.length - 1; i >= 0; i--) {
             update(resourcePacks[i]);
@@ -399,7 +399,7 @@ public class CustomItems {
       String str2 = str + "/";
       String[] strings = new String[]{"mcpatcher/cit/potion/" + str2, "mcpatcher/cit/Potion/" + str2};
       String[] strings2 = new String[]{".png"};
-      String[] strings3 = ResUtils.collectFiles(resourcePack, strings, strings2);
+      String[] strings3 = PackIndex.current().find(resourcePack, strings, strings2, null);
 
       for (int i = 0; i < strings3.length; i++) {
          String str3 = strings3[i];
@@ -585,7 +585,7 @@ public class CustomItems {
    }
 
    private static void update(IResourcePack resourcePack) {
-      String[] strings = ResUtils.collectFiles(resourcePack, "mcpatcher/cit/", ".properties", (String[])null);
+      String[] strings = PackIndex.current().find(resourcePack, "mcpatcher/cit/", ".properties", (String[])null);
       Map map = makeAutoImageProperties(resourcePack);
       if (map.size() > 0) {
          Set keys = map.keySet();
