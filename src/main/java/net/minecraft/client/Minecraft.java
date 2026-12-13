@@ -6047,7 +6047,8 @@ public class Minecraft implements IThreadListener {
       exitBlock7: {
          LoadingScreenRenderer loadingScreen2 = this.loadingScreen;
          if (flag) {
-            if (this.loadingScreen == null) {
+            // Progress updates abort once stopped, but final world cleanup must still run.
+            if (this.loadingScreen == null || (world == null && !this.running)) {
                break exitBlock7;
             }
 
