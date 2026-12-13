@@ -206,7 +206,7 @@ tasks.jar {
     })
 }
 
-val verifyPlatformJar by tasks.registering {
+val verifyPlatformJar = tasks.register("verifyPlatformJar") {
     group = "verification"
     description = "Checks that the shipped jar contains only one set of platform bindings and all matching natives."
     val artifact = tasks.jar.flatMap { it.archiveFile }
@@ -265,11 +265,6 @@ tasks.register<JavaExec>("runClient") {
     jvmArgs("-Xmx2G")
     if (System.getProperty("os.name").startsWith("Mac")) jvmArgs("-XstartOnFirstThread")
     doFirst { workingDir.mkdirs() }
-}
-
-tasks.named<JavaCompile>("compileTestJava") {
-    options.encoding = "UTF-8"
-    options.release.set(8)
 }
 
 tasks.test {

@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Map;
 import net.minecraft.client.resources.data.AnimationFrame;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
+import org.junit.Test;
 
 public final class AtlasTest {
    private static void check(boolean ok, String message) {
@@ -16,7 +17,8 @@ public final class AtlasTest {
       }
    }
 
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void preservesAtlasPixels() throws Exception {
       int[] pixels = new int[32];
       Arrays.fill(pixels, 0xff010203);
       int[][] chain = Mipmaps.generate(3, 4, new int[][]{pixels});

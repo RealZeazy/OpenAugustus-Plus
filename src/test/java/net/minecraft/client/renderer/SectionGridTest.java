@@ -3,9 +3,11 @@ package net.minecraft.client.renderer;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
+import org.junit.Test;
 
 public final class SectionGridTest {
-   public static void main(String[] args) {
+   @Test
+   public void wrapsSectionsAtViewEdges() {
       ViewFrustum grid = new ViewFrustum(null, 3, null, RenderChunk::new);
       for (int eye : new int[]{0, -1, -16, 15, -256, 255, 256, -257, 300000, -29999984, 0}) {
          grid.updateChunkPositions(eye - 0.01, -eye);

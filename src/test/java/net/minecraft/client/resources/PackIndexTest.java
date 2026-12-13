@@ -17,6 +17,7 @@ import net.minecraft.client.resources.data.IMetadataSerializer;
 import net.minecraft.client.resources.data.TextureMetadataSection;
 import net.minecraft.client.resources.data.TextureMetadataSectionSerializer;
 import net.minecraft.util.ResourceLocation;
+import org.junit.Test;
 
 public final class PackIndexTest {
    private static final String CTM = "mcpatcher/ctm/sub/z.properties";
@@ -68,7 +69,8 @@ public final class PackIndexTest {
       }
    }
 
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void indexesResourcePacksInLoadOrder() throws Exception {
       Path dir = Files.createTempDirectory("pack-stack");
       try {
          verify(dir);

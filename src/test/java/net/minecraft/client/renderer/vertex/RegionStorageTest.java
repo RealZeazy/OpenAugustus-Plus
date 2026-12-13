@@ -2,9 +2,11 @@ package net.minecraft.client.renderer.vertex;
 
 import java.util.Random;
 import net.minecraft.util.EnumWorldBlockLayer;
+import org.junit.Test;
 
 public final class RegionStorageTest {
-   public static void main(String[] args) {
+   @Test
+   public void reusesReleasedBufferRanges() {
       VboRegion region = new VboRegion(EnumWorldBlockLayer.SOLID, -512, 256);
       VboRange[] slots = new VboRange[128];
       int[] lengths = new int[slots.length];

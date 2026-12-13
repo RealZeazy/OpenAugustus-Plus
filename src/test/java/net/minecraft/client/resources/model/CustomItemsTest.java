@@ -17,6 +17,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import org.junit.Test;
 
 public final class CustomItemsTest {
    private static void put(Path root, String file, String text) throws IOException {
@@ -31,7 +32,8 @@ public final class CustomItemsTest {
       }
    }
 
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void resolvesItemPropertiesByPack() throws Exception {
       Bootstrap.register();
       Path root = Files.createTempDirectory("cit");
       try {

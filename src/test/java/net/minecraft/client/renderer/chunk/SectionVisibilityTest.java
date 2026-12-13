@@ -2,11 +2,13 @@ package net.minecraft.client.renderer.chunk;
 
 import java.util.Random;
 import net.minecraft.util.EnumFacing;
+import org.junit.Test;
 
 public final class SectionVisibilityTest {
    private static final int[] STEP = {-256, 256, -16, 16, -1, 1};
 
-   public static void main(String[] args) {
+   @Test
+   public void preservesVisibleFaces() {
       for (EnumFacing a : EnumFacing.VALUES) {
          for (EnumFacing b : EnumFacing.VALUES) {
             SetVisibility bits = new SetVisibility();

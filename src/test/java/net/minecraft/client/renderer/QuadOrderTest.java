@@ -6,9 +6,11 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
+import org.junit.Test;
 
 public final class QuadOrderTest {
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void keepsTranslucentQuadsInOrder() throws Exception {
       // The public constructor consults display settings. Single sprites do not need a game instance.
       java.lang.reflect.Constructor<TextureAtlasSprite> sprite = TextureAtlasSprite.class.getDeclaredConstructor(String.class, boolean.class);
       sprite.setAccessible(true);

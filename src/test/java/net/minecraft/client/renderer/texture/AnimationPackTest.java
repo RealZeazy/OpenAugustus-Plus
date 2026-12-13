@@ -13,6 +13,7 @@ import javax.imageio.ImageIO;
 import net.minecraft.client.resources.FolderResourcePack;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
 import net.minecraft.client.resources.data.IMetadataSerializer;
+import org.junit.Test;
 
 public final class AnimationPackTest {
    private static void check(boolean ok, String message) {
@@ -21,7 +22,8 @@ public final class AnimationPackTest {
       }
    }
 
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void loadsAnimationFramesAndDurations() throws Exception {
       int[] ids = {1, Integer.MAX_VALUE, 50, 128, 0x55555555};
       try {
          for (int id : ids) {

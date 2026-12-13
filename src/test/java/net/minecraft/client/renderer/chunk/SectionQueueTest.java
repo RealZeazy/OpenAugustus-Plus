@@ -4,6 +4,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.util.BlockPos;
+import org.junit.Test;
 
 public final class SectionQueueTest {
    private static class Section extends RenderChunk {
@@ -37,7 +38,8 @@ public final class SectionQueueTest {
       }
    }
 
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void cancelsAndRetriesRebuilds() throws Exception {
       ChunkRenderDispatcher queue = new ChunkRenderDispatcher(1);
       Section section = new Section(-16);
       Section far = new Section(512);

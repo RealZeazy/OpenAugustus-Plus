@@ -21,6 +21,7 @@ import net.minecraft.client.resources.data.IMetadataSerializer;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import org.junit.Test;
 
 public final class ConnectedTexturesTest {
    private static void check(boolean ok, String text) {
@@ -49,7 +50,8 @@ public final class ConnectedTexturesTest {
       }
    }
 
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void resolvesConnectedTextureRules() throws Exception {
       Bootstrap.register();
       Path dir = Files.createTempDirectory("ctm");
       try {

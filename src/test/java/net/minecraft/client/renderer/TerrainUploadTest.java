@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VboRegion;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.util.EnumWorldBlockLayer;
+import org.junit.Test;
 
 public final class TerrainUploadTest {
    private static final class RecordingRegion extends VboRegion {
@@ -38,7 +39,8 @@ public final class TerrainUploadTest {
       }
    }
 
-   public static void main(String[] args) {
+   @Test
+   public void uploadsTerrainInDrawOrder() {
       VertexBufferUploader batch = new VertexBufferUploader();
       RecordingRegion[] regions = {new RecordingRegion(), new RecordingRegion()};
       VertexBuffer[] sections = new VertexBuffer[40];
