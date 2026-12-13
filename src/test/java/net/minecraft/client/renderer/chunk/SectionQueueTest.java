@@ -45,6 +45,7 @@ public final class SectionQueueTest {
    public void cancelsAndRetriesRebuilds() throws Exception {
       ChunkRenderDispatcher queue = new ChunkRenderDispatcher(1);
       tilePublication(queue);
+      failedReload(queue);
       Section section = new Section(-16);
       Section far = new Section(512);
       ChunkCompileTaskGenerator first = section.makeCompileTaskChunk();
@@ -114,7 +115,37 @@ public final class SectionQueueTest {
       Thread.currentThread().interrupt();
       queue.stopChunkUpdates();
       check(Thread.interrupted() && queue.hasNoChunkUpdates() && section.isNeedsUpdate());
-      System.out.println("SectionQueueTest OK: tile publication, delayed sort, priority, 80 reuses, cancel, pause, failure, drain, owner");
+      System.out.println("SectionQueueTest OK: reload after failure, tile publication, delayed sort, priority, 80 reuses, cancel, pause, failure, drain, owner");
+   }
+
+   private static void failedReload(ChunkRenderDispatcher queue) throws Exception {
+      CountDownLatch resourcesSet = new CountDownLatch(1);
+      IllegalArgumentException cause = new IllegalArgumentException("section build failed");
+      Section broken = new Section(-80) {
+         @Override
+         void rebuildChunk(double x, double y, double z, ChunkCompileTaskGenerator task) {
+            WorldRenderer layer = task.getRegionRenderCacheBuilder().getWorldRendererByLayer(EnumWorldBlockLayer.SOLID);
+            layer.getRenderEnv(null, task.origin);
+            layer.animatedSpritesCached.set(73);
+            resourcesSet.countDown();
+            throw cause;
+         }
+      };
+      ChunkCompileTaskGenerator task = broken.makeCompileTaskChunk();
+      check(queue.enqueue(task) && resourcesSet.await(5, TimeUnit.SECONDS));
+      WorldRenderer layer = task.getRegionRenderCacheBuilder().getWorldRendererByLayer(EnumWorldBlockLayer.SOLID);
+      check(layer.renderEnv != null && layer.animatedSpritesCached.get(73));
+      try {
+         queue.stopChunkUpdates();
+         throw new AssertionError("lost worker failure");
+      } catch (IllegalStateException failure) {
+         check(failure.getCause() == cause);
+      }
+      check(queue.hasNoChunkUpdates() && broken.isNeedsUpdate() && broken.published == 0);
+      check(task.getRegionRenderCacheBuilder() == null);
+      if (layer.renderEnv != null || !layer.animatedSpritesCached.isEmpty()) {
+         throw new AssertionError("stale section resources after failed reload");
+      }
    }
 
    private static void tilePublication(ChunkRenderDispatcher queue) {
