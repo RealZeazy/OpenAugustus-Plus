@@ -4,10 +4,10 @@ import com.google.common.base.Function;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,18 +19,40 @@ import org.apache.logging.log4j.Logger;
 public class SimpleReloadableResourceManager implements IReloadableResourceManager {
    private static final Logger LOGGER = LogManager.getLogger();
    private static final Joiner joinerResourcePacks = Joiner.on(", ");
-   private final Map domainResourceManagers = Maps.newHashMap();
-   private final List reloadListeners = Lists.newArrayList();
-   private final Set setResourceDomains = Sets.newLinkedHashSet();
+   private static final PackStack BEFORE_RELOAD = new PackStack();
+   private final List<IResourceManagerReloadListener> reloadListeners = Lists.newArrayList();
    private final IMetadataSerializer rmMetadataSerializer;
+   private volatile PackStack resources = BEFORE_RELOAD;
 
-   private static final PackIndex BEFORE_RELOAD = new PackIndex();
-   private volatile PackIndex packIndex = BEFORE_RELOAD;
+   private static final class PackStack {
+      final PackIndex index;
+      final Map<String, FallbackResourceManager> domains = new LinkedHashMap<>();
+      final Set<String> names = Collections.unmodifiableSet(this.domains.keySet());
+
+      PackStack() {
+         this.index = new PackIndex();
+      }
+
+      PackStack(PackStack previous, IMetadataSerializer serializer) {
+         this.index = new PackIndex(previous.index);
+         previous.domains.forEach((name, manager) -> {
+            FallbackResourceManager copy = new FallbackResourceManager(serializer);
+            copy.resourcePacks.addAll(manager.resourcePacks);
+            this.domains.put(name, copy);
+         });
+      }
+
+      void add(IResourcePack pack, IMetadataSerializer serializer) {
+         for (String domain : this.index.add(pack)) {
+            this.domains.computeIfAbsent(domain, key -> new FallbackResourceManager(serializer)).addResourcePack(pack);
+         }
+      }
+   }
 
    static SimpleReloadableResourceManager loaded(IResourceManager manager) {
       if (manager instanceof SimpleReloadableResourceManager) {
          SimpleReloadableResourceManager simple = (SimpleReloadableResourceManager)manager;
-         if (simple.packIndex != BEFORE_RELOAD) {
+         if (simple.resources != BEFORE_RELOAD) {
             return simple;
          }
       }
@@ -38,42 +60,34 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
    }
 
    public PackIndex getPackIndex() {
-      return this.packIndex;
+      return this.resources.index;
    }
 
    public IResourcePack getDefiningPack(ResourceLocation location) {
-      FallbackResourceManager manager = (FallbackResourceManager)this.domainResourceManagers.get(location.getResourceDomain());
+      FallbackResourceManager manager = this.resources.domains.get(location.getResourceDomain());
       return manager == null ? null : manager.getDefiningPack(location);
    }
 
    public void reloadResourcePack(IResourcePack resourcePack) {
-      PackIndex next = new PackIndex(this.packIndex);
-      this.addResourcePack(resourcePack, next);
-      this.packIndex = next;
-   }
-
-   private void addResourcePack(IResourcePack resourcePack, PackIndex next) {
-      for (String str : next.add(resourcePack)) {
-         this.setResourceDomains.add(str);
-         FallbackResourceManager fallbackResourceManager = (FallbackResourceManager)this.domainResourceManagers.get(str);
-         if (fallbackResourceManager == null) {
-            fallbackResourceManager = new FallbackResourceManager(this.rmMetadataSerializer);
-            this.domainResourceManagers.put(str, fallbackResourceManager);
-         }
-
-         fallbackResourceManager.addResourcePack(resourcePack);
+      PackStack next = new PackStack(this.resources, this.rmMetadataSerializer);
+      try {
+         next.add(resourcePack, this.rmMetadataSerializer);
+      } catch (RuntimeException | Error e) {
+         next.index.closeRemovedArchives(this.resources.index);
+         throw e;
       }
+      this.resources = next;
    }
 
    private void notifyReloadListeners() {
-      for (IResourceManagerReloadListener listener : (Iterable<IResourceManagerReloadListener>)(this.reloadListeners)) {
+      for (IResourceManagerReloadListener listener : this.reloadListeners) {
          listener.onResourceManagerReload(this);
       }
    }
 
    @Override
    public List getAllResources(ResourceLocation location) throws IOException {
-      IResourceManager resourceManager = (IResourceManager)this.domainResourceManagers.get(location.getResourceDomain());
+      IResourceManager resourceManager = this.resources.domains.get(location.getResourceDomain());
       if (resourceManager != null) {
          return resourceManager.getAllResources(location);
       } else {
@@ -83,7 +97,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
    @Override
    public IResource getResource(ResourceLocation location) throws IOException {
-      IResourceManager resourceManager = (IResourceManager)this.domainResourceManagers.get(location.getResourceDomain());
+      IResourceManager resourceManager = this.resources.domains.get(location.getResourceDomain());
       if (resourceManager != null) {
          return resourceManager.getResource(location);
       } else {
@@ -93,12 +107,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
    @Override
    public Set getResourceDomains() {
-      return this.setResourceDomains;
-   }
-
-   private void clearResources() {
-      this.domainResourceManagers.clear();
-      this.setResourceDomains.clear();
+      return this.resources.names;
    }
 
    @Override
@@ -109,20 +118,22 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
    @Override
    public void reloadResources(List list) {
-      PackIndex previous = this.packIndex;
-      PackIndex next = new PackIndex();
+      PackStack previous = this.resources;
+      PackStack next = new PackStack();
       LOGGER.info("Reloading ResourceManager: " + joinerResourcePacks.join(Iterables.transform(list, new SimpleReloadableResourceManager.TransformFunction(this))));
-
-      this.clearResources();
       try {
-         for (IResourcePack resourcePack : (Iterable<IResourcePack>)list) {
-            this.addResourcePack(resourcePack, next);
+         for (IResourcePack pack : (Iterable<IResourcePack>)list) {
+            next.add(pack, this.rmMetadataSerializer);
          }
-         this.packIndex = next;
+      } catch (RuntimeException | Error e) {
+         next.index.closeRemovedArchives(previous.index);
+         throw e;
+      }
+      this.resources = next;
+      try {
          this.notifyReloadListeners();
       } finally {
-         previous.closeRemovedArchives(this.packIndex);
-         next.closeRemovedArchives(this.packIndex);
+         previous.index.closeRemovedArchives(this.resources.index);
       }
    }
 

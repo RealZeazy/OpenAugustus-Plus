@@ -96,6 +96,9 @@ public final class PackIndex {
       }
 
       List<String> names = new ArrayList<>();
+      if (pack instanceof FileResourcePack) {
+         paths.put(pack, EMPTY);
+      }
       Set<String> domains;
       if (pack.getClass() == FileResourcePack.class) {
          domains = ((FileResourcePack)pack).getResourceDomains(name -> addName(names, name, true));
