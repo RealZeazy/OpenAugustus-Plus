@@ -1,8 +1,5 @@
 package net.optifine.shaders;
 
-import net.minecraft.client.renderer.shader.ProgramUniforms;
-import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
-import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
 import com.google.common.base.Charsets;
 import java.io.BufferedReader;
 import java.io.File;
@@ -31,17 +28,8 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.augustus.modules.Module;
-import net.minecraft.client.renderer.texture.PixelType;
-import net.optifine.shaders.config.RenderScale;
-import net.optifine.shaders.config.ScreenShaderOptions;
 import net.augustus.ClientManagers;
-import net.optifine.shaders.config.MacroState;
-import net.minecraft.client.renderer.texture.TextureType;
-import net.optifine.render.GlAlphaState;
-import net.minecraft.client.renderer.texture.InternalFormat;
-import net.optifine.GlErrors;
-import net.minecraft.client.renderer.texture.PixelFormat;
+import net.augustus.modules.Module;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -53,8 +41,19 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.block.model.CustomBlockLayers;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.shader.BuiltinShaderPack;
+import net.minecraft.client.renderer.shader.IShaderPack;
+import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
+import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
+import net.minecraft.client.renderer.shader.ProgramUniforms;
 import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.InternalFormat;
+import net.minecraft.client.renderer.texture.PixelFormat;
+import net.minecraft.client.renderer.texture.PixelType;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.texture.TextureType;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.data.TextureMetadataSection;
@@ -72,17 +71,20 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import net.minecraft.client.renderer.block.model.CustomBlockLayers;
-import net.minecraft.client.renderer.color.CustomColors;
+import net.optifine.GlErrors;
 import net.optifine.Lang;
 import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.expr.IExpressionBool;
+import net.optifine.render.GlAlphaState;
 import net.optifine.render.GlBlendState;
 import net.optifine.shaders.config.EnumShaderOption;
 import net.optifine.shaders.config.MacroProcessor;
+import net.optifine.shaders.config.MacroState;
 import net.optifine.shaders.config.PropertyDefaultFastFancyOff;
 import net.optifine.shaders.config.PropertyDefaultTrueFalse;
+import net.optifine.shaders.config.RenderScale;
+import net.optifine.shaders.config.ScreenShaderOptions;
 import net.optifine.shaders.config.ShaderLine;
 import net.optifine.shaders.config.ShaderOption;
 import net.optifine.shaders.config.ShaderOptionProfile;
@@ -101,12 +103,12 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBGeometryShader4;
 import org.lwjgl.opengl.ARBShaderObjects;
 import org.lwjgl.opengl.ARBVertexShader;
-import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.util.glu.GLU;
 import org.lwjgl.util.vector.Vector4f;
 
@@ -2504,27 +2506,8 @@ public class Shaders {
       }
    }
 
-   public static IShaderPack getShaderPack(String str) {
-      if (str == null) {
-         return null;
-      } else {
-         str = str.trim();
-         if (str.isEmpty() || str.equals("OFF")) {
-            return null;
-         } else if (str.equals("(internal)")) {
-            return new ShaderPackDefault();
-         } else {
-            try {
-               File file = new File(shaderPacksDir, str);
-               return (IShaderPack)(file.isDirectory()
-                  ? new ShaderPackFolder(str, file)
-                  : (file.isFile() && str.toLowerCase().endsWith(".zip") ? new ShaderPackZip(str, file) : null));
-            } catch (Exception e) {
-               e.printStackTrace();
-               return null;
-            }
-         }
-      }
+   public static IShaderPack getShaderPack(String name) {
+      return IShaderPack.open(shaderPacksDir, name);
    }
 
    private static void clearDirectory(File file) {
@@ -2734,7 +2717,7 @@ public class Shaders {
    }
 
    public static String getShaderPackName() {
-      return shaderPack == null ? null : (shaderPack instanceof ShaderPackNone ? null : shaderPack.getName());
+      return shaderPack == null || shaderPack == BuiltinShaderPack.OFF ? null : shaderPack.getName();
    }
 
    private static Program getProgramById(int n) {
@@ -4193,7 +4176,7 @@ public class Shaders {
          SMCLog.info("Loaded shaderpack: " + getShaderPackName());
       } else {
          SMCLog.info("No shaderpack loaded.");
-         shaderPack = new ShaderPackNone();
+         shaderPack = BuiltinShaderPack.OFF;
       }
 
       if (saveFinalShaders) {

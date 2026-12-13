@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.renderer.shader.IShaderPack;
 import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.shaders.config.MacroProcessor;

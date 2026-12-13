@@ -1,18 +1,18 @@
 package net.optifine.shaders.gui;
 
-import net.minecraft.client.gui.GuiYesNoCallback;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Properties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiSlot;
 import net.minecraft.client.gui.GuiYesNo;
+import net.minecraft.client.gui.GuiYesNoCallback;
+import net.minecraft.client.renderer.shader.IShaderPack;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.resources.ResUtils;
 import net.optifine.Lang;
 import net.optifine.config.Config;
-import net.optifine.shaders.IShaderPack;
 import net.optifine.shaders.Shaders;
-import net.minecraft.client.resources.ResUtils;
 
 public class GuiSlotShaders extends GuiSlot {
    private ArrayList shaderslist;
@@ -97,9 +97,12 @@ public class GuiSlotShaders extends GuiSlot {
    @Override
    public void elementClicked(int n, boolean flag, int n2, int n3) {
       if (n != this.selectedIndex || this.lastClicked != this.lastClickedCached) {
-         if (this.checkCompatible(Shaders.getShaderPack((String)this.shaderslist.get(n)), n)) {
-            this.selectIndex(n);
+         try (IShaderPack pack = Shaders.getShaderPack((String)this.shaderslist.get(n))) {
+            if (!this.checkCompatible(pack, n)) {
+               return;
+            }
          }
+         this.selectIndex(n);
       }
    }
 

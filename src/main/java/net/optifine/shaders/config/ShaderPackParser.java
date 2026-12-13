@@ -1,18 +1,16 @@
 package net.optifine.shaders.config;
 
-import net.minecraft.client.renderer.shader.ProgramUniforms;
-import java.util.Comparator;
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
-import java.io.CharArrayReader;
-import java.io.CharArrayWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -22,32 +20,34 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.optifine.shaders.SMCLog;
-import net.optifine.expr.IExpressionFloatArray;
-import net.optifine.shaders.uniform.ShaderExpressionResolver;
-import net.optifine.render.GlAlphaState;
+import net.minecraft.client.renderer.shader.IShaderPack;
+import net.minecraft.client.renderer.shader.ProgramUniforms;
+import net.minecraft.client.renderer.shader.ShaderPath;
+import net.optifine.config.Config;
 import net.optifine.expr.ExpressionFloatArrayCached;
 import net.optifine.expr.ExpressionFloatCached;
-import net.optifine.config.Config;
 import net.optifine.expr.ExpressionParser;
 import net.optifine.expr.ExpressionType;
 import net.optifine.expr.IExpression;
 import net.optifine.expr.IExpressionBool;
 import net.optifine.expr.IExpressionFloat;
+import net.optifine.expr.IExpressionFloatArray;
 import net.optifine.expr.ParseException;
+import net.optifine.render.GlAlphaState;
 import net.optifine.render.GlBlendState;
-import net.optifine.shaders.IShaderPack;
 import net.optifine.shaders.Program;
+import net.optifine.shaders.SMCLog;
 import net.optifine.shaders.ShaderUtils;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.uniform.CustomUniform;
 import net.optifine.shaders.uniform.CustomUniforms;
+import net.optifine.shaders.uniform.ShaderExpressionResolver;
 import net.optifine.shaders.uniform.UniformType;
 import net.optifine.util.StrUtils;
 
 public class ShaderPackParser {
    private static final Pattern PATTERN_VERSION = Pattern.compile("^\\s*#version\\s+.*$");
-   private static final Pattern PATTERN_INCLUDE = Pattern.compile("^\\s*#include\\s+\"([A-Za-z0-9_/\\.]+)\".*$");
+   private static final Pattern PATTERN_INCLUDE = Pattern.compile("^\\s*#include\\s+\"([A-Za-z0-9_/\\. -]+)\".*$");
    private static final Set setConstNames = makeSetConstNames();
    private static final Map mapAlphaFuncs = makeMapAlphaFuncs();
    private static final Map mapBlendFactors = makeMapBlendFactors();
@@ -420,40 +420,27 @@ public class ShaderPackParser {
       return (ShaderMacro[])list.toArray(new ShaderMacro[list.size()]);
    }
 
-   private static String loadFile(String str, IShaderPack shaderPack, int n, List list, int n2) throws IOException {
-      if (n2 >= 10) {
-         throw new IOException("#include depth exceeded: " + n2 + ", file: " + str);
-      } else {
-         n2++;
-         InputStream resourceAsStream = shaderPack.getResourceAsStream(str);
-         if (resourceAsStream == null) {
-            return null;
-         } else {
-            InputStreamReader inputStreamReader = new InputStreamReader(resourceAsStream, "ASCII");
-            BufferedReader reader = new BufferedReader(inputStreamReader);
-            reader = resolveIncludes(reader, str, shaderPack, n, list, n2);
-            CharArrayWriter charArrayWriter = new CharArrayWriter();
-
-            while (true) {
-               String str2 = reader.readLine();
-               if (str2 == null) {
-                  return charArrayWriter.toString();
-               }
-
-               charArrayWriter.write(str2);
-               charArrayWriter.write("\n");
-            }
-         }
+   private static String loadFile(String file, IShaderPack pack, int index, List<String> files, int depth) throws IOException {
+      if (depth >= 10) {
+         throw new IOException("#include depth exceeded: " + depth + ", file: " + file);
+      }
+      InputStream input = pack.getResourceAsStream(file);
+      if (input == null) {
+         return null;
+      }
+      try (BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.US_ASCII))) {
+         return expand(reader, file, pack, index, files, depth + 1);
       }
    }
 
-   private static String[] getLines(IShaderPack shaderPack, String str) {
+   private static String[] getLines(IShaderPack pack, String file) {
       try {
-         String str2 = loadFile(str, shaderPack, 0, new ArrayList(), 0);
-         if (str2 == null) {
+         String source = loadFile(file, pack, 0, new ArrayList<>(), 0);
+         if (source == null || source.isEmpty()) {
             return new String[0];
-         } else {
-            return Config.readLines(new ByteArrayInputStream(str2.getBytes()));
+         }
+         try (BufferedReader lines = new BufferedReader(new StringReader(source))) {
+            return lines.lines().toArray(String[]::new);
          }
       } catch (IOException e) {
          Config.dbg(e.getClass().getName() + ": " + e.getMessage());
@@ -679,90 +666,72 @@ public class ShaderPackParser {
       }
    }
 
-   public static BufferedReader resolveIncludes(BufferedReader reader, String str, IShaderPack shaderPack, int n, List list, int n2) throws IOException {
-      String str2 = "/";
-      int n3 = str.lastIndexOf("/");
-      if (n3 >= 0) {
-         str2 = str.substring(0, n3);
+   public static BufferedReader resolveIncludes(BufferedReader input, String file, IShaderPack pack, int index, List<String> files, int depth) throws IOException {
+      try (BufferedReader reader = input) {
+         return new BufferedReader(new StringReader(expand(reader, file, pack, index, files, depth)));
       }
+   }
 
-      CharArrayWriter charArrayWriter = new CharArrayWriter();
-      int n4 = -1;
-      LinkedHashSet set = new LinkedHashSet();
-      int n5 = 1;
-
-      while (true) {
-         String str3 = reader.readLine();
-         if (str3 == null) {
-            char[] chars = charArrayWriter.toCharArray();
-            if (n4 >= 0 && set.size() > 0) {
-               StringBuilder sb = new StringBuilder();
-
-               for (ShaderMacro shaderMacro : (Iterable<ShaderMacro>)(set)) {
-                  sb.append("#define ");
-                  sb.append(shaderMacro.getName());
-                  sb.append(" ");
-                  sb.append(shaderMacro.getValue());
-                  sb.append("\n");
-               }
-
-               String str4 = sb.toString();
-               StringBuilder sb2 = new StringBuilder(new String(chars));
-               sb2.insert(n4, str4);
-               chars = sb2.toString().toCharArray();
-            }
-
-            CharArrayReader charArrayReader = new CharArrayReader(chars);
-            return new BufferedReader(charArrayReader);
+   private static String expand(BufferedReader reader, String file, IShaderPack pack, int index, List<String> files, int depth) throws IOException {
+      String directory = file.substring(0, file.lastIndexOf('/') + 1);
+      StringBuilder output = new StringBuilder();
+      LinkedHashSet<ShaderMacro> extensions = null;
+      int insertAt = -1;
+      int number = 0;
+      String line;
+      while ((line = reader.readLine()) != null) {
+         number++;
+         if (insertAt < 0 && PATTERN_VERSION.matcher(line).matches()) {
+            output.append(line).append('\n').append(ShaderMacros.getFixedMacroLines()).append(ShaderMacros.getOptionMacroLines());
+            insertAt = output.length();
+            line = "#line " + (number + 1) + " " + index;
          }
-
-         if (n4 < 0) {
-            if (PATTERN_VERSION.matcher(str3).matches()) {
-               String str6 = ShaderMacros.getFixedMacroLines() + ShaderMacros.getOptionMacroLines();
-               String str7 = str3 + "\n" + str6;
-               str3 = str7 + ("#line " + (n5 + 1) + " " + n);
-               n4 = charArrayWriter.size() + str7.length();
+         Matcher include = PATTERN_INCLUDE.matcher(line);
+         if (include.matches()) {
+            String target = include.group(1);
+            String path = ShaderPath.normalize(target.startsWith("/") ? "/shaders" + target : directory + target);
+            if (path == null || path.isEmpty()) {
+               throw new IOException("Invalid include " + target + " in " + file + ":" + number);
             }
+            String name = "/" + path;
+            int id = files.indexOf(name) + 1;
+            if (id == 0) {
+               files.add(name);
+               id = files.size();
+            }
+            String source = loadFile(name, pack, id, files, depth);
+            if (source == null) {
+               throw new IOException("Included file not found: " + name + " in " + file + ":" + number);
+            }
+            if (!source.startsWith("#version ")) {
+               output.append("#line 1 ").append(id).append('\n');
+            }
+            output.append(source);
+            if (source.isEmpty()) {
+               output.append('\n');
+            }
+            line = source;
+            output.append("#line ").append(number + 1).append(' ').append(index).append('\n');
+         } else {
+            output.append(line).append('\n');
          }
-
-         Matcher matcher2 = PATTERN_INCLUDE.matcher(str3);
-         if (matcher2.matches()) {
-            String str9 = matcher2.group(1);
-            String str10 = str9.startsWith("/") ? "/shaders" + str9 : str2 + "/" + str9;
-            if (!list.contains(str10)) {
-               list.add(str10);
+         if (insertAt >= 0 && line.contains(ShaderMacros.getPrefixMacro())) {
+            if (extensions == null) {
+               extensions = new LinkedHashSet<>();
             }
-
-            int n6 = list.indexOf(str10) + 1;
-            str3 = loadFile(str10, shaderPack, n6, list, n2);
-            if (str3 == null) {
-               throw new IOException("Included file not found: " + str);
-            }
-
-            if (str3.endsWith("\n")) {
-               str3 = str3.substring(0, str3.length() - 1);
-            }
-
-            String str11 = "#line 1 " + n6 + "\n";
-            if (str3.startsWith("#version ")) {
-               str11 = "";
-            }
-
-            str3 = str11 + str3 + "\n#line " + (n5 + 1) + " " + n;
-         }
-
-         if (n4 >= 0 && str3.contains(ShaderMacros.getPrefixMacro())) {
-            ShaderMacro[] matchingMacros = getMatchingMacros(str3, ShaderMacros.getExtensions());
-
-            for (int i = 0; i < matchingMacros.length; i++) {
-               set.add(matchingMacros[i]);
+            for (ShaderMacro macro : getMatchingMacros(line, ShaderMacros.getExtensions())) {
+               extensions.add(macro);
             }
          }
-
-         charArrayWriter.write(str3);
-         charArrayWriter.write("\n");
-         n5++;
       }
+      if (extensions != null && !extensions.isEmpty()) {
+         StringBuilder defines = new StringBuilder();
+         for (ShaderMacro macro : extensions) {
+            defines.append("#define ").append(macro.getName()).append(' ').append(macro.getValue()).append('\n');
+         }
+         output.insert(insertAt, defines);
+      }
+      return output.toString();
    }
 
    public static void parseAlphaStates(Properties properties) {
