@@ -11,6 +11,13 @@ import net.minecraft.util.EnumWorldBlockLayer;
 
 public class CompiledChunk {
    public static final CompiledChunk DUMMY = new CompiledChunk.DefaultCompiledChunk();
+   static final CompiledChunk EMPTY = new CompiledChunk();
+   static {
+      SetVisibility open = new SetVisibility();
+      open.setAllVisible(true);
+      EMPTY.setVisibility(open);
+   }
+
    private int used;
    private int started;
    private List<TileEntity> tileEntities;

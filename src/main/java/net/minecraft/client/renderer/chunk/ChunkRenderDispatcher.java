@@ -299,11 +299,21 @@ public class ChunkRenderDispatcher {
    public void stopChunkUpdates() {
       this.checkOwner();
       this.drain(true);
+      for (RegionRenderCacheBuilder builder : this.builders) builder.clearResources();
+      this.immediate.clearResources();
+      this.vertexUploader.clear();
    }
 
    public void pauseChunkUpdates() {
       this.checkOwner();
-      if (++this.pauses == 1) this.drain(false);
+      if (++this.pauses == 1) {
+         try {
+            this.drain(false);
+         } catch (RuntimeException | Error failure) {
+            --this.pauses;
+            throw failure;
+         }
+      }
    }
 
    public void resumeChunkUpdates() {

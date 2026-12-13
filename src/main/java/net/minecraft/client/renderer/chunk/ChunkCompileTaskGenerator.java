@@ -1,9 +1,9 @@
 package net.minecraft.client.renderer.chunk;
 
-import baritone.utils.BlockStateInterface;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.RegionRenderCache;
 import net.minecraft.client.renderer.RegionRenderCacheBuilder;
 import net.minecraft.util.BlockPos;
@@ -18,7 +18,7 @@ public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGen
    private CompiledChunk compiledChunk;
    final BlockPos origin;
    RegionRenderCache region;
-   BlockStateInterface cachedBlocks;
+   IBlockState[] cachedBlocks;
    float eyeX;
    float eyeY;
    float eyeZ;

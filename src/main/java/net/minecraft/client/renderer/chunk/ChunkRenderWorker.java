@@ -31,23 +31,27 @@ public class ChunkRenderWorker implements Runnable {
       task.advance(Status.COMPILING, Status.UPLOADING);
    }
 
+   private void processNext() throws InterruptedException {
+      ChunkCompileTaskGenerator task = this.dispatcher.getNextChunkUpdate();
+      try {
+         this.processTask(task);
+      } catch (Throwable failure) {
+         task.failure = failure;
+      } finally {
+         this.dispatcher.completed(task);
+      }
+   }
+
+   void clearResources() {
+      if (this.dedicated != null) this.dedicated.clearResources();
+   }
+
    @Override
    public void run() {
-      while (true) {
-         ChunkCompileTaskGenerator task;
-         try {
-            task = this.dispatcher.getNextChunkUpdate();
-         } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return;
-         }
-         try {
-            this.processTask(task);
-         } catch (Throwable failure) {
-            task.failure = failure;
-         } finally {
-            this.dispatcher.completed(task);
-         }
+      try {
+         while (true) this.processNext();
+      } catch (InterruptedException interrupted) {
+         Thread.currentThread().interrupt();
       }
    }
 

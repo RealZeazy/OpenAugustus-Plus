@@ -7,6 +7,10 @@ public class RegionRenderCacheBuilder {
 
    public final net.minecraft.client.renderer.chunk.VisGraph visibility = new net.minecraft.client.renderer.chunk.VisGraph();
 
+   public void clearResources() {
+      for (WorldRenderer layer : this.worldRenderers) layer.clearSectionResources();
+   }
+
    public void release() {
       for (WorldRenderer layer : this.worldRenderers) {
          if (layer.isDrawing()) layer.finishDrawing();
