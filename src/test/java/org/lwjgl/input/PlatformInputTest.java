@@ -25,6 +25,63 @@ public final class PlatformInputTest {
       System.out.println("Platform input OK");
    }
 
+   @org.junit.Test
+   public void repeatText() {
+      Keyboard.detach();
+      try {
+         Keyboard.key(GLFW_KEY_E, 18, GLFW_PRESS);
+         Keyboard.character('e');
+         Keyboard.key(GLFW_KEY_E, 18, GLFW_REPEAT);
+         Keyboard.character('e');
+         Keyboard.character(0x301);
+         Keyboard.key(GLFW_KEY_E, 18, GLFW_RELEASE);
+         Keyboard.character('!');
+         check(Keyboard.next() && Keyboard.getEventKeyState() && Keyboard.getEventCharacter() == 'e', "Initial text");
+         check(Keyboard.next() && Keyboard.getEventKey() == 18 && !Keyboard.getEventKeyState(), "No extra repeated text");
+         check(Keyboard.next() && Keyboard.getEventKey() == 0 && Keyboard.getEventCharacter() == '!', "Standalone text");
+         check(!Keyboard.next(), "No duplicate input");
+         Keyboard.enableRepeatEvents(true);
+         Keyboard.key(GLFW_KEY_E, 18, GLFW_PRESS);
+         Keyboard.key(GLFW_KEY_E, 18, GLFW_REPEAT);
+         Keyboard.character('e');
+         Keyboard.character(0x301);
+         Keyboard.endPoll();
+         Keyboard.character('!');
+         check(Keyboard.next() && !Keyboard.isRepeatEvent(), "First press");
+         check(Keyboard.next() && Keyboard.isRepeatEvent() && Keyboard.getEventCharacter() == 'e', "Repeated key");
+         check(Keyboard.next() && Keyboard.isRepeatEvent() && Keyboard.getEventKey() == 0 && Keyboard.getEventCharacter() == 0x301,
+            "Repeated combining mark");
+         check(Keyboard.next() && !Keyboard.isRepeatEvent() && Keyboard.getEventCharacter() == '!', "Poll boundary");
+      } finally {
+         Keyboard.detach();
+      }
+   }
+
+   @org.junit.Test
+   public void fractionalEvents() {
+      Mouse.detach();
+      try {
+         for (int i = 1; i <= 8; i++) {
+            Mouse.move(-i * 0.25, -i * 0.5);
+            if (i == 5) Mouse.scroll(0.5);
+         }
+         check(Mouse.getDX() == -2 && Mouse.getDY() == 4, "Polled motion");
+         int count = 0, dx = 0, dy = 0;
+         while (Mouse.next()) {
+            if (Mouse.getEventDWheel() != 0) {
+               check(count == 5 && Mouse.getEventDX() == 0 && Mouse.getEventDY() == 0, "Interleaved wheel");
+            } else {
+               count++;
+               dx += Mouse.getEventDX();
+               dy += Mouse.getEventDY();
+            }
+         }
+         check(count == 8 && dx == -2 && dy == 4, "Subpixel motion lost from event stream");
+      } finally {
+         Mouse.detach();
+      }
+   }
+
    private static void testKeyboard() {
       check(Keyboard.getKeyIndex("LSHIFT") == 42 && Keyboard.getKeyIndex("NUMPADENTER") == 156, "Stored key IDs");
       check("RCONTROL".equals(Keyboard.getKeyName(157)) && !Keyboard.isKeyDown(-1) && !Keyboard.isKeyDown(256), "Query bounds");

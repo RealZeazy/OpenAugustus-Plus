@@ -268,12 +268,13 @@ public final class Keyboard {
 
    private static void append(char value, boolean repeat) {
       Event event = pending;
-      if (event == null) {
+      // One key can produce several code points. Keep its repeat flag until the
+      // next key or poll boundary, but only attach the first UTF-16 unit to it.
+      if (event == null || event.character != 0) {
          event = new Event(KEY_NONE, false, repeat);
          events.addLast(event);
       }
       event.character = value;
-      pending = null;
    }
 
    public static void endPoll() {
