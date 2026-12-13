@@ -1,7 +1,8 @@
 package net.minecraft.client.renderer.chunk;
 
 import net.minecraft.client.renderer.WorldRenderer;
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.BitSet;
 import java.util.List;
 import net.minecraft.tileentity.TileEntity;
@@ -10,28 +11,38 @@ import net.minecraft.util.EnumWorldBlockLayer;
 
 public class CompiledChunk {
    public static final CompiledChunk DUMMY = new CompiledChunk.DefaultCompiledChunk();
-   private final boolean[] layersUsed = new boolean[RenderChunk.ENUM_WORLD_BLOCK_LAYERS.length];
-   private final boolean[] layersStarted = new boolean[RenderChunk.ENUM_WORLD_BLOCK_LAYERS.length];
-   private boolean empty = true;
-   private final List tileEntities = Lists.newArrayList();
-   private SetVisibility setVisibility = new SetVisibility();
+   private int used;
+   private int started;
+   private List<TileEntity> tileEntities;
+   private List<TileEntity> globalTiles;
+   private SetVisibility setVisibility;
    private WorldRenderer.State state;
-   private BitSet[] animatedSprites = new BitSet[RenderChunk.ENUM_WORLD_BLOCK_LAYERS.length];
+   private BitSet[] animatedSprites;
 
-   public boolean isLayerEmpty(EnumWorldBlockLayer enumWorldBlockLayer) {
-      return !this.layersUsed[enumWorldBlockLayer.ordinal()];
+   public boolean isLayerEmpty(EnumWorldBlockLayer layer) {
+      return (this.used & 1 << layer.ordinal()) == 0;
    }
 
-   public BitSet getAnimatedSprites(EnumWorldBlockLayer enumWorldBlockLayer) {
-      return this.animatedSprites[enumWorldBlockLayer.ordinal()];
+   public BitSet getAnimatedSprites(EnumWorldBlockLayer layer) {
+      return this.animatedSprites == null ? null : this.animatedSprites[layer.ordinal()];
    }
 
-   public List getTileEntities() {
-      return this.tileEntities;
+   public List<TileEntity> getTileEntities() {
+      return this.tileEntities == null ? Collections.emptyList() : this.tileEntities;
    }
 
    public void addTileEntity(TileEntity tileEntity) {
+      if (this.tileEntities == null) this.tileEntities = new ArrayList<>(4);
       this.tileEntities.add(tileEntity);
+   }
+
+   void addGlobalTile(TileEntity tileEntity) {
+      if (this.globalTiles == null) this.globalTiles = new ArrayList<>(1);
+      this.globalTiles.add(tileEntity);
+   }
+
+   List<TileEntity> globalTiles() {
+      return this.globalTiles == null ? Collections.emptyList() : this.globalTiles;
    }
 
    public WorldRenderer.State getState() {
@@ -39,32 +50,35 @@ public class CompiledChunk {
    }
 
    public boolean isVisible(EnumFacing facing, EnumFacing facing2) {
-      return this.setVisibility.isVisible(facing, facing2);
+      return this.setVisibility != null && this.setVisibility.isVisible(facing, facing2);
    }
 
    public int getVisibleExits(int entrances) {
-      return this == DUMMY || entrances == 0 ? 63 : this.setVisibility.exits(entrances);
+      return this.setVisibility == null || entrances == 0 ? 63 : this.setVisibility.exits(entrances);
    }
 
-   public void setLayerUsed(EnumWorldBlockLayer enumWorldBlockLayer) {
-      this.empty = false;
-      this.layersUsed[enumWorldBlockLayer.ordinal()] = true;
+   public void setLayerUsed(EnumWorldBlockLayer layer) {
+      this.used |= 1 << layer.ordinal();
    }
 
-   public void setVisibility(SetVisibility setVisibility2) {
-      this.setVisibility = setVisibility2;
+   public void setVisibility(SetVisibility visibility) {
+      this.setVisibility = visibility;
    }
 
-   public void setAnimatedSprites(EnumWorldBlockLayer enumWorldBlockLayer, BitSet bitSet) {
-      this.animatedSprites[enumWorldBlockLayer.ordinal()] = bitSet;
+   public void setAnimatedSprites(EnumWorldBlockLayer layer, BitSet sprites) {
+      if (this.animatedSprites == null) {
+         if (sprites == null) return;
+         this.animatedSprites = new BitSet[RenderChunk.ENUM_WORLD_BLOCK_LAYERS.length];
+      }
+      this.animatedSprites[layer.ordinal()] = sprites;
    }
 
-   public boolean isLayerStarted(EnumWorldBlockLayer enumWorldBlockLayer) {
-      return this.layersStarted[enumWorldBlockLayer.ordinal()];
+   public boolean isLayerStarted(EnumWorldBlockLayer layer) {
+      return (this.started & 1 << layer.ordinal()) != 0;
    }
 
-   public void setLayerStarted(EnumWorldBlockLayer enumWorldBlockLayer) {
-      this.layersStarted[enumWorldBlockLayer.ordinal()] = true;
+   public void setLayerStarted(EnumWorldBlockLayer layer) {
+      this.started |= 1 << layer.ordinal();
    }
 
    public void setState(WorldRenderer.State state2) {
@@ -72,7 +86,7 @@ public class CompiledChunk {
    }
 
    public boolean isEmpty() {
-      return this.empty;
+      return this.used == 0;
    }
 
 

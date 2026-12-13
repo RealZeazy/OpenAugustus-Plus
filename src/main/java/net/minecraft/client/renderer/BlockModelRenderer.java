@@ -463,7 +463,8 @@ public class BlockModelRenderer {
                if (regionRenderCacheBuilder != null) {
                   WorldRenderer worldRendererByLayer = regionRenderCacheBuilder.getWorldRendererByLayer(enumWorldBlockLayer);
                   if (!worldRendererByLayer.isDrawing()) {
-                     worldRendererByLayer.begin(7, DefaultVertexFormats.BLOCK);
+                     worldRendererByLayer.setBlockLayer(enumWorldBlockLayer);
+                  worldRendererByLayer.begin(7, DefaultVertexFormats.BLOCK);
                      worldRendererByLayer.setTranslation(worldRenderer.getXOffset(), worldRenderer.getYOffset(), worldRenderer.getZOffset());
                   }
 

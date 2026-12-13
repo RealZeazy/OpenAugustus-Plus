@@ -97,7 +97,8 @@ public class WorldRenderer {
       this.growBuffer(ints.length);
       ((Buffer)this.rawIntBuffer).position(this.getBufferSize());
       this.rawIntBuffer.put(ints);
-      this.vertexCount = this.vertexCount + ints.length / this.vertexFormat.getIntegerSize();
+      this.vertexCount += ints.length / this.vertexFormat.getIntegerSize();
+      this.growBuffer(this.vertexFormat.getIntegerSize());
       if (Config.isShaderPackLoaded()) {
          SVertexBuilder.endAddVertexData(this);
       }
@@ -300,29 +301,26 @@ public class WorldRenderer {
       }
    }
 
-   private void growBuffer(int n) {
-      if (n > this.rawIntBuffer.remaining()) {
-         int n2 = this.byteBuffer.capacity();
-         int n3 = n2 % 2097152;
-         int n4 = n3 + (((this.rawIntBuffer.position() + n) * 4 - n3) / 2097152 + 1) * 2097152;
-         LogManager.getLogger().warn("Needed to grow BufferBuilder buffer: Old size " + n2 + " bytes, new size " + n4 + " bytes.");
-         int n5 = this.rawIntBuffer.position();
-         ByteBuffer buf = GLAllocation.createDirectByteBuffer(n4);
-         ((Buffer)this.byteBuffer).position(0);
-         buf.put(this.byteBuffer);
-         ((Buffer)buf).rewind();
-         this.byteBuffer = buf;
-         this.rawFloatBuffer = this.byteBuffer.asFloatBuffer();
-         this.rawIntBuffer = this.byteBuffer.asIntBuffer();
-         ((Buffer)this.rawIntBuffer).position(n5);
-         this.rawShortBuffer = this.byteBuffer.asShortBuffer();
-         ((Buffer)this.rawShortBuffer).position(n5 << 1);
-         if (this.quadSprites != null) {
-            TextureAtlasSprite[] quadSprites2 = this.quadSprites;
-            this.quadSprites = new TextureAtlasSprite[this.getBufferQuadSize()];
-            System.arraycopy(quadSprites2, 0, this.quadSprites, 0, Math.min(quadSprites2.length, this.quadSprites.length));
-            this.quadSpritesPrev = null;
-         }
+   private void growBuffer(int additionalInts) {
+      int used = this.getBufferSize();
+      if (additionalInts <= this.rawIntBuffer.capacity() - used) return;
+      int oldSize = this.byteBuffer.capacity();
+      int required = Math.multiplyExact(Math.addExact(used, additionalInts), 4);
+      int capacity = Math.max(required, oldSize + Math.min(oldSize, 2097152));
+      ByteBuffer expanded = GLAllocation.createDirectByteBuffer(capacity);
+      ((Buffer)this.byteBuffer).clear();
+      ((Buffer)this.byteBuffer).limit(used * 4);
+      expanded.put(this.byteBuffer);
+      ((Buffer)expanded).clear();
+      this.byteBuffer = expanded;
+      this.rawFloatBuffer = expanded.asFloatBuffer();
+      this.rawIntBuffer = expanded.asIntBuffer();
+      this.rawShortBuffer = expanded.asShortBuffer();
+      ((Buffer)this.rawIntBuffer).position(used);
+      ((Buffer)this.rawShortBuffer).position(used * 2);
+      if (this.quadSprites != null) {
+         this.quadSprites = java.util.Arrays.copyOf(this.quadSprites, this.getBufferQuadSize());
+         this.quadSpritesPrev = null;
       }
    }
 
@@ -527,7 +525,9 @@ public class WorldRenderer {
          this.vertexFormat = vertexFormat2;
          this.vertexFormatElement = vertexFormat2.getElement(this.vertexFormatIndex);
          this.noColor = false;
-         ((Buffer)this.byteBuffer).limit(this.byteBuffer.capacity());
+         ((Buffer)this.byteBuffer).clear();
+         ((Buffer)this.rawIntBuffer).clear();
+         this.growBuffer(this.vertexFormat.getIntegerSize());
          if (Config.isShaderPackLoaded()) {
             SVertexBuilder.updateVertexFormatIndex(this);
          }
@@ -774,6 +774,7 @@ public class WorldRenderer {
 
    public void setVertexState(WorldRenderer.State state) {
       ((Buffer)this.rawIntBuffer).clear();
+      this.vertexCount = 0;
       this.growBuffer(state.getRawBuffer().length);
       this.rawIntBuffer.put(state.getRawBuffer());
       this.vertexCount = state.getVertexCount();
