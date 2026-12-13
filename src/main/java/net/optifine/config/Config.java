@@ -57,7 +57,7 @@ import net.optifine.gui.GuiMessage;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.DisplayModeComparator;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 import net.optifine.util.TimedEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

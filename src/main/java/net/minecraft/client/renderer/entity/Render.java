@@ -6,7 +6,7 @@ import net.augustus.utils.render.NameTagBackground;
 import net.augustus.font.IFontRenderer;
 import net.augustus.events.listeners.ShouldRenderEntityListener;
 import net.augustus.ClientManagers;
-import net.optifine.entity.model.IEntityRenderer;
+import net.minecraft.client.renderer.entity.model.IEntityRenderer;
 import net.augustus.render.RenderUtil;
 import net.augustus.font.FormattedUnicodeFontRenderer;
 import net.augustus.utils.render.BlurShadowManager;

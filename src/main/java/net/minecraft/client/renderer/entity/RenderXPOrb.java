@@ -9,7 +9,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.CustomColors;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.optifine.config.Config;
 
 public class RenderXPOrb extends Render {

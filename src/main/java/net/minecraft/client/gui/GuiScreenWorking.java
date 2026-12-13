@@ -1,8 +1,8 @@
 package net.minecraft.client.gui;
 
 import net.minecraft.util.IProgressUpdate;
-import net.optifine.CustomLoadingScreen;
-import net.optifine.CustomLoadingScreens;
+import net.minecraft.client.resources.CustomLoadingScreen;
+import net.minecraft.client.resources.CustomLoadingScreens;
 
 public class GuiScreenWorking extends GuiScreen implements IProgressUpdate {
    private String title = "";

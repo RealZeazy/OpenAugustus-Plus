@@ -12,7 +12,7 @@ import net.optifine.Lang;
 import net.optifine.config.Config;
 import net.optifine.shaders.IShaderPack;
 import net.optifine.shaders.Shaders;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.ResUtils;
 
 public class GuiSlotShaders extends GuiSlot {
    private ArrayList shaderslist;

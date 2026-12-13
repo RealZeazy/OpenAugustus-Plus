@@ -16,7 +16,6 @@ import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.CounterInt;
-import net.optifine.util.TextureUtils;
 
 public class TextureAtlasSprite {
    private final String iconName;

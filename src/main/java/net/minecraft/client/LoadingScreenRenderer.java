@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.IProgressUpdate;
 import net.minecraft.util.MinecraftError;
-import net.optifine.CustomLoadingScreen;
-import net.optifine.CustomLoadingScreens;
+import net.minecraft.client.resources.CustomLoadingScreen;
+import net.minecraft.client.resources.CustomLoadingScreens;
 
 public class LoadingScreenRenderer implements IProgressUpdate {
    private final GlStateSaver glStateSaver;

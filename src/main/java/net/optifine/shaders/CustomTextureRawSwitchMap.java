@@ -1,7 +1,7 @@
 package net.optifine.shaders;
 
 
-import net.optifine.texture.TextureType;
+import net.minecraft.client.renderer.texture.TextureType;
 public class CustomTextureRawSwitchMap {
    public static final int[] ORDINAL_MAP = new int[TextureType.values().length];
 

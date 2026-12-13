@@ -7,7 +7,7 @@ import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.CustomColors;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.optifine.config.Config;
 
 public class LayerWolfCollar implements LayerRenderer {

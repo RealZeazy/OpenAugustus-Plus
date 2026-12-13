@@ -20,9 +20,9 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.world.World;
 
 public class TileEntityPistonRenderer extends TileEntitySpecialRenderer {
-   private final BlockRendererDispatcher blockRenderer = Minecraft.getMinecraft().getBlockRendererDispatcher();
 
    public void renderTileEntityAt(TileEntityPiston tileEntityPiston, double d, double d2, double d3, float f, int n) {
+      BlockRendererDispatcher blockRenderer = Minecraft.getMinecraft().getBlockRendererDispatcher();
       BlockPos pos = tileEntityPiston.getPos();
       IBlockState pistonState = tileEntityPiston.getPistonState();
       Block block = pistonState.getBlock();
@@ -49,9 +49,9 @@ public class TileEntityPistonRenderer extends TileEntitySpecialRenderer {
          World world = this.getWorld();
          if (block == Blocks.piston_head && tileEntityPiston.getProgress(f) < 0.5F) {
             pistonState = pistonState.withProperty(BlockPistonExtension.SHORT, Boolean.TRUE);
-            this.blockRenderer
+            blockRenderer
                .getBlockModelRenderer()
-               .renderModel(world, this.blockRenderer.getModelFromBlockState(pistonState, world, pos), pistonState, pos, worldRenderer, true);
+               .renderModel(world, blockRenderer.getModelFromBlockState(pistonState, world, pos), pistonState, pos, worldRenderer, true);
          } else if (tileEntityPiston.shouldPistonHeadBeRendered() && !tileEntityPiston.isExtending()) {
             BlockPistonExtension.EnumPistonType enumPistonType = block == Blocks.sticky_piston
                ? BlockPistonExtension.EnumPistonType.STICKY
@@ -61,20 +61,20 @@ public class TileEntityPistonRenderer extends TileEntitySpecialRenderer {
                .withProperty(BlockPistonExtension.TYPE, enumPistonType)
                .withProperty(BlockPistonExtension.FACING, pistonState.getValue(BlockPistonBase.FACING));
             state = state.withProperty(BlockPistonExtension.SHORT, tileEntityPiston.getProgress(f) >= 0.5F);
-            this.blockRenderer
+            blockRenderer
                .getBlockModelRenderer()
-               .renderModel(world, this.blockRenderer.getModelFromBlockState(state, world, pos), state, pos, worldRenderer, true);
+               .renderModel(world, blockRenderer.getModelFromBlockState(state, world, pos), state, pos, worldRenderer, true);
             worldRenderer.setTranslation(
                (double)((float)d - (float)pos.getX()), (double)((float)d2 - (float)pos.getY()), (double)((float)d3 - (float)pos.getZ())
             );
             pistonState.withProperty(BlockPistonBase.EXTENDED, Boolean.TRUE);
-            this.blockRenderer
+            blockRenderer
                .getBlockModelRenderer()
-               .renderModel(world, this.blockRenderer.getModelFromBlockState(pistonState, world, pos), pistonState, pos, worldRenderer, true);
+               .renderModel(world, blockRenderer.getModelFromBlockState(pistonState, world, pos), pistonState, pos, worldRenderer, true);
          } else {
-            this.blockRenderer
+            blockRenderer
                .getBlockModelRenderer()
-               .renderModel(world, this.blockRenderer.getModelFromBlockState(pistonState, world, pos), pistonState, pos, worldRenderer, false);
+               .renderModel(world, blockRenderer.getModelFromBlockState(pistonState, world, pos), pistonState, pos, worldRenderer, false);
          }
 
          worldRenderer.setTranslation(0.0, 0.0, 0.0);

@@ -139,8 +139,8 @@ public class TextureUtil {
          GL11.glTexParameteri(3553, 10241, flag2 ? 9987 : 9729);
          GL11.glTexParameteri(3553, 10240, 9729);
       } else {
-         int mipmapType = Config.getMipmapType();
-         GL11.glTexParameteri(3553, 10241, flag2 ? mipmapType : 9728);
+         int filter = flag2 ? (Config.getGameSettings() == null ? GL11.GL_NEAREST_MIPMAP_LINEAR : Config.getMipmapType()) : GL11.GL_NEAREST;
+         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
          GL11.glTexParameteri(3553, 10240, 9728);
       }
    }
@@ -151,7 +151,8 @@ public class TextureUtil {
 
    private static void copyToBufferPos(int[] ints, int n, int n2) {
       int[] ints2 = ints;
-      if (Minecraft.getMinecraft().gameSettings.anaglyph) {
+      Minecraft client = Minecraft.getMinecraft();
+      if (client != null && client.gameSettings != null && client.gameSettings.anaglyph) {
          ints2 = updateAnaglyph(ints);
       }
 

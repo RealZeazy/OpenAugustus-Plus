@@ -41,7 +41,7 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.client.renderer.texture.EmissiveTextures;
 import net.optifine.config.Config;
-import net.optifine.entity.model.CustomEntityModels;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;

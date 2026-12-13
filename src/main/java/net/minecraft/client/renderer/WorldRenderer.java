@@ -21,7 +21,7 @@ import net.minecraft.util.MathHelper;
 import net.optifine.config.Config;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 import org.apache.logging.log4j.LogManager;
 import org.lwjgl.opengl.GL11;
 

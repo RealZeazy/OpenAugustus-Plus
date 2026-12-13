@@ -5,10 +5,8 @@ import java.nio.ByteBuffer;
 import java.util.Properties;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
-import net.optifine.util.TextureUtils;
 import org.lwjgl.opengl.GL11;
 
 public class TextureAnimation {
@@ -146,46 +144,57 @@ public class TextureAnimation {
       return (int)((double)n * (1.0 - d) + (double)n2 * d);
    }
 
+   void invalidate() {
+      this.dstTextId = -1;
+      this.valid = true;
+      this.active = false;
+   }
+
    public void updateTexture() {
-      if (this.valid) {
-         if (this.dstTextId < 0) {
-            ITextureObject texture = TextureUtils.getTexture(this.dstTexLoc);
-            if (texture == null) {
-               this.valid = false;
-               return;
-            }
+      this.updateTexture(Config.getTextureManager());
+   }
 
-            this.dstTextId = texture.getGlTextureId();
-         }
-
-         boolean visible = !SmartAnimations.isActive() || SmartAnimations.isTextureRendered(this.dstTextId);
-         boolean resumed = !this.active && visible;
-         this.active = visible;
-         if ((!this.nextFrame() && !resumed) || !visible) {
+   void updateTexture(TextureManager textures) {
+      if (!this.valid) {
+         return;
+      }
+      if (this.dstTextId < 0) {
+         ITextureObject texture = textures.getOrLoadTexture(this.dstTexLoc);
+         if (texture == null || TextureUtil.isMissingTexture(texture)) {
+            this.valid = false;
+            this.active = false;
             return;
          }
-         if (this.imageData == null) {
-            this.imageData = GLAllocation.createDirectByteBuffer(this.srcData.length);
-            this.imageData.put(this.srcData);
-            ((Buffer)this.imageData).flip();
-            this.srcData = null;
-         }
+         this.dstTextId = texture.getGlTextureId();
+      }
+      boolean visible = !SmartAnimations.isActive() || SmartAnimations.isTextureRendered(this.dstTextId);
+      boolean resumed = !this.active && visible;
+      this.active = visible;
+      if ((!this.nextFrame() && !resumed) || !visible) {
+         return;
+      }
+      if (this.imageData == null) {
+         this.imageData = GLAllocation.createDirectByteBuffer(this.srcData.length);
+         this.imageData.put(this.srcData);
+         ((Buffer)this.imageData).flip();
+         this.srcData = null;
+      }
 
-
-         int n = this.frameWidth * this.frameHeight * 4;
-         TextureAnimationFrame currentFrame = this.getCurrentFrame();
-         if (currentFrame != null) {
-            int n2 = n * currentFrame.index;
-            if (n2 + n <= this.imageData.limit()) {
-               if (!this.interpolate || currentFrame.counter <= 0) {
-                  ((Buffer)this.imageData).position(n2);
-                  GlStateManager.bindTexture(this.dstTextId);
-                  GL11.glTexSubImage2D(3553, 0, this.dstX, this.dstY, this.frameWidth, this.frameHeight, 6408, 5121, this.imageData);
-               } else if (resumed || this.interpolateSkip <= 1 || currentFrame.counter % this.interpolateSkip == 0) {
-                  this.updateTextureInterpolate(currentFrame, this.getFrame(this.currentFrameIndex + 1), 1.0 * (double)currentFrame.counter / (double)currentFrame.duration);
-               }
-            }
+      TextureAnimationFrame frame = this.getCurrentFrame();
+      int frameBytes = this.frameWidth * this.frameHeight * 4;
+      if (frame.index < 0 || frame.index >= this.imageData.limit() / frameBytes) {
+         return;
+      }
+      if (this.interpolate && frame.counter > 0) {
+         if (resumed || this.interpolateSkip <= 1 || frame.counter % this.interpolateSkip == 0) {
+            this.updateTextureInterpolate(frame, this.getFrame(this.currentFrameIndex + 1), (double)frame.counter / frame.duration);
          }
+      } else {
+         int offset = frame.index * frameBytes;
+         ((Buffer)this.imageData).position(offset);
+         GlStateManager.bindTexture(this.dstTextId);
+         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, this.dstX, this.dstY, this.frameWidth, this.frameHeight,
+               GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, this.imageData);
       }
    }
 

@@ -12,13 +12,13 @@ import java.util.Set;
 import java.util.Map.Entry;
 import net.augustus.cosmetics.MoreCosmeticsBootstrap;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.CustomGuis;
-import net.optifine.RandomEntities;
+import net.minecraft.client.resources.CustomGuis;
 import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;
 import org.apache.logging.log4j.LogManager;
@@ -35,9 +35,20 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
 
    public void deleteTexture(ResourceLocation location) {
       ITextureObject removed = (ITextureObject)this.mapTextureObjects.remove(location);
-      if (removed != null && !this.mapTextureObjects.containsValue(removed)) {
-         this.release(removed);
+      if (removed != null) {
+         this.invalidate(location);
+         if (!this.mapTextureObjects.containsValue(removed)) {
+            this.release(removed);
+         }
       }
+   }
+
+   private void invalidate(ResourceLocation location) {
+      if (location.equals(this.boundTextureLocation)) {
+         this.boundTexture = null;
+         this.boundTextureLocation = null;
+      }
+      TextureAnimations.invalidate(location);
    }
 
    private void release(ITextureObject texture) {
@@ -130,6 +141,18 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
       this.theResourceManager = resourceManager;
    }
 
+   ITextureObject getOrLoadTexture(ResourceLocation location) {
+      ITextureObject texture = this.getTexture(location);
+      if (texture != null) {
+         return texture;
+      }
+      if (!PackIndex.contains(this.theResourceManager, location)) {
+         return null;
+      }
+      SimpleTexture simple = new SimpleTexture(location, true);
+      return this.loadTexture(location, simple) ? simple : null;
+   }
+
    public ITextureObject getTexture(ResourceLocation location) {
       return (ITextureObject)this.mapTextureObjects.get(location);
    }
@@ -157,6 +180,9 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
       }
 
       ITextureObject old = (ITextureObject)this.mapTextureObjects.put(location, obj);
+      if (old != null) {
+         this.invalidate(location);
+      }
       if (old != null && old != obj && !this.mapTextureObjects.containsValue(old)) {
          this.release(old);
       }
@@ -177,7 +203,9 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
    @Override
    public void onResourceManagerReload(IResourceManager resourceManager) {
       Config.dbg("*** Reloading textures ***");
-      Config.log("Resource packs: " + Config.getResourcePackNames());
+      if (Config.getMc() != null) {
+         Config.log("Resource packs: " + Config.getResourcePackNames());
+      }
       this.theResourceManager = resourceManager;
       TextureAnimations.reset();
       SmartAnimations.resetTexturesRendered();

@@ -13,7 +13,7 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.IBlockAccess;
-import net.optifine.CustomColors;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.optifine.config.Config;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;

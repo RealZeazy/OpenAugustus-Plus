@@ -1,9 +1,9 @@
 package net.optifine.shaders;
 
-import net.optifine.texture.InternalFormat;
-import net.optifine.texture.PixelFormat;
-import net.optifine.texture.PixelType;
-import net.optifine.texture.TextureType;
+import net.minecraft.client.renderer.texture.InternalFormat;
+import net.minecraft.client.renderer.texture.PixelFormat;
+import net.minecraft.client.renderer.texture.PixelType;
+import net.minecraft.client.renderer.texture.TextureType;
 import java.nio.ByteBuffer;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;

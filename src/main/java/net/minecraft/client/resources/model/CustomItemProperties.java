@@ -37,7 +37,7 @@ import net.optifine.config.RangeInt;
 import net.optifine.config.RangeListInt;
 import net.optifine.render.Blender;
 import net.optifine.util.StrUtils;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 import org.lwjgl.opengl.GL11;
 
 public class CustomItemProperties {

@@ -109,7 +109,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import net.optifine.entity.model.CustomEntityModels;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.optifine.player.PlayerItemsLayer;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;

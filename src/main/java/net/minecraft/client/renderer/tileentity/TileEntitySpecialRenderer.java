@@ -1,6 +1,6 @@
 package net.minecraft.client.renderer.tileentity;
 
-import net.optifine.entity.model.IEntityRenderer;
+import net.minecraft.client.renderer.entity.model.IEntityRenderer;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.texture.TextureManager;

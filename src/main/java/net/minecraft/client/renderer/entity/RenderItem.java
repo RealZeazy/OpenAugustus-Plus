@@ -61,7 +61,7 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3i;
-import net.optifine.CustomColors;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.resources.model.CustomItems;
 import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;

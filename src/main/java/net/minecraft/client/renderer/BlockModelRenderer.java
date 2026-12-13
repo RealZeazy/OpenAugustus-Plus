@@ -22,7 +22,7 @@ import net.minecraft.util.ReportedException;
 import net.minecraft.util.Vec3i;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.client.renderer.block.model.BetterSnow;
-import net.optifine.CustomColors;
+import net.minecraft.client.renderer.color.CustomColors;
 import net.optifine.config.Config;
 import net.minecraft.client.renderer.block.model.BlockModelCustomizer;
 import net.optifine.render.RenderEnv;

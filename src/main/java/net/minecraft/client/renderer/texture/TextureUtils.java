@@ -1,0 +1,479 @@
+package net.minecraft.client.renderer.texture;
+
+import net.minecraft.client.resources.IResourceManagerReloadListener;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.IntBuffer;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.entity.layers.LayerMooshroomMushroom;
+import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.renderer.block.model.BetterGrass;
+import net.minecraft.client.renderer.block.model.BetterSnow;
+import net.minecraft.client.renderer.block.model.CustomBlockLayers;
+import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.resources.CustomGuis;
+import net.minecraft.client.resources.CustomLoadingScreens;
+import net.minecraft.client.resources.CustomPanorama;
+import net.minecraft.client.renderer.color.CustomSky;
+import net.optifine.Lang;
+import net.minecraft.client.renderer.block.model.NaturalTextures;
+import net.minecraft.client.renderer.block.model.SmartLeaves;
+import net.optifine.config.Config;
+import net.minecraft.client.renderer.entity.model.CustomEntityModels;
+import net.optifine.shaders.Shaders;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL;
+
+public class TextureUtils {
+   public static final String texGrassTop = null;
+   public static final String texStone = null;
+   public static final String texDirt = null;
+   public static final String texCoarseDirt = null;
+   public static final String texGrassSide = null;
+   public static final String texStoneslabSide = null;
+   public static final String texStoneslabTop = null;
+   public static final String texBedrock = null;
+   public static final String texSand = null;
+   public static final String texGravel = null;
+   public static final String texLogOak = null;
+   public static final String texLogBigOak = null;
+   public static final String texLogAcacia = null;
+   public static final String texLogSpruce = null;
+   public static final String texLogBirch = null;
+   public static final String texLogJungle = null;
+   public static final String texLogOakTop = null;
+   public static final String texLogBigOakTop = null;
+   public static final String texLogAcaciaTop = null;
+   public static final String texLogSpruceTop = null;
+   public static final String texLogBirchTop = null;
+   public static final String texLogJungleTop = null;
+   public static final String texLeavesOak = null;
+   public static final String texLeavesBigOak = null;
+   public static final String texLeavesAcacia = null;
+   public static final String texLeavesBirch = null;
+   public static final String texLeavesSpruce = null;
+   public static final String texLeavesJungle = null;
+   public static final String texGoldOre = null;
+   public static final String texIronOre = null;
+   public static final String texCoalOre = null;
+   public static final String texObsidian = null;
+   public static final String texGrassSideOverlay = null;
+   public static final String texSnow = null;
+   public static final String texGrassSideSnowed = null;
+   public static final String texMyceliumSide = null;
+   public static final String texMyceliumTop = null;
+   public static final String texDiamondOre = null;
+   public static final String texRedstoneOre = null;
+   public static final String texLapisOre = null;
+   public static final String texCactusSide = null;
+   public static final String texClay = null;
+   public static final String texFarmlandWet = null;
+   public static final String texFarmlandDry = null;
+   public static final String texNetherrack = null;
+   public static final String texSoulSand = null;
+   public static final String texGlowstone = null;
+   public static final String texEndStone = null;
+   public static final String texSandstoneTop = null;
+   public static final String texSandstoneBottom = null;
+   public static final String texRedstoneLampOff = null;
+   public static final String texRedstoneLampOn = null;
+   public static final String texQuartzOre = null;
+   public static final String texPrismarineRough = null;
+   public static final String texWaterStill = null;
+   public static final String texWaterFlow = null;
+   public static final String texLavaStill = null;
+   public static final String texLavaFlow = null;
+   public static final String texFireLayer0 = null;
+   public static final String texFireLayer1 = null;
+   public static final String texPortal = null;
+   public static final String texGlass = null;
+   public static final String texGlassPaneTop = null;
+   public static final String texCompass = null;
+   public static final String texClock = null;
+   public static TextureAtlasSprite iconGrassTop;
+   public static TextureAtlasSprite iconGrassSide;
+   public static TextureAtlasSprite iconGrassSideOverlay;
+   public static TextureAtlasSprite iconSnow;
+   public static TextureAtlasSprite iconGrassSideSnowed;
+   public static TextureAtlasSprite iconMyceliumSide;
+   public static TextureAtlasSprite iconMyceliumTop;
+   public static TextureAtlasSprite iconWaterStill;
+   public static TextureAtlasSprite iconWaterFlow;
+   public static TextureAtlasSprite iconLavaStill;
+   public static TextureAtlasSprite iconLavaFlow;
+   public static TextureAtlasSprite iconPortal;
+   public static TextureAtlasSprite iconFireLayer0;
+   public static TextureAtlasSprite iconFireLayer1;
+   public static TextureAtlasSprite iconGlass;
+   public static TextureAtlasSprite iconGlassPaneTop;
+   public static TextureAtlasSprite iconCompass;
+   public static TextureAtlasSprite iconClock;
+   public static final String SPRITE_PREFIX_BLOCKS = null;
+   public static final String SPRITE_PREFIX_ITEMS = null;
+
+   public static void bindTexture(int n) {
+      GlStateManager.bindTexture(n);
+   }
+
+   public static TextureMap getTextureMapBlocks() {
+      return Minecraft.getMinecraft().getTextureMapBlocks();
+   }
+
+   public static boolean isPowerOfTwo(int n) {
+      return MathHelper.roundUpToPowerOfTwo(n) == n;
+   }
+
+   public static ITextureObject getTexture(ResourceLocation location) {
+      return Config.getTextureManager().getOrLoadTexture(location);
+   }
+
+   public static void resourcesReloaded(IResourceManager resourceManager) {
+      if (getTextureMapBlocks() != null) {
+         Config.dbg("*** Reloading custom textures ***");
+         CustomSky.reset();
+         TextureAnimations.reset();
+         update();
+         NaturalTextures.update();
+         BetterGrass.update();
+         BetterSnow.update();
+         TextureAnimations.reload(resourceManager);
+         CustomColors.update();
+         CustomSky.update();
+         RandomEntities.update();
+         CustomEntityModels.update();
+         Shaders.resourcesReloaded();
+         Lang.resourcesReloaded();
+         Config.updateTexturePackClouds();
+         SmartLeaves.updateLeavesModels();
+         CustomPanorama.update();
+         CustomGuis.update();
+         LayerMooshroomMushroom.update();
+         CustomLoadingScreens.update();
+         CustomBlockLayers.update();
+         Config.getTextureManager().tick();
+      }
+   }
+
+   public static int scaleToMin(int n, int n2) {
+      if (n >= n2) {
+         return n;
+      } else {
+         int n3 = n2 / n * n;
+
+         while (n3 < n2) {
+            n3 += n;
+         }
+
+         return n3;
+      }
+   }
+
+   public static int ceilPowerOfTwo(int n) {
+      int n2 = 1;
+
+      while (n2 < n) {
+         n2 *= 2;
+      }
+
+      return n2;
+   }
+
+   public static int[] getFrameData(TextureAtlasSprite sprite, int frame, int level) {
+      List<int[][]> frames = sprite.getFramesTextureData();
+      if (frame < 0 || frame >= frames.size() || level < 0) {
+         return null;
+      }
+      int[][] pixels = frames.get(frame);
+      return pixels != null && level < pixels.length ? pixels[level] : null;
+   }
+
+   public static void saveGlTexture(String str, int n, int n2, int n3, int n4) {
+      bindTexture(n);
+      GL11.glPixelStorei(3333, 1);
+      GL11.glPixelStorei(3317, 1);
+      File parentFile = new File(str).getParentFile();
+      if (parentFile != null) {
+         parentFile.mkdirs();
+      }
+
+      for (int i = 0; i < 16; i++) {
+         new File(str + "_" + i + ".png").delete();
+      }
+
+      for (int j = 0; j <= n2; j++) {
+         File file3 = new File(str + "_" + j + ".png");
+         int n5 = n3 >> j;
+         int n6 = n4 >> j;
+         int n7 = n5 * n6;
+         IntBuffer intBuffer = BufferUtils.createIntBuffer(n7);
+         int[] ints = new int[n7];
+         GL11.glGetTexImage(3553, j, 32993, 33639, intBuffer);
+         intBuffer.get(ints);
+         BufferedImage image = new BufferedImage(n5, n6, 2);
+         image.setRGB(0, 0, n5, n6, ints, 0, n5);
+
+         try {
+            ImageIO.write(image, "png", file3);
+            Config.dbg("Exported: " + file3);
+         } catch (Exception e) {
+            Config.warn("Error writing: " + file3);
+            Config.warn("" + e.getClass().getName() + ": " + e.getMessage());
+         }
+      }
+   }
+
+   public static int getGLMaximumTextureSize() {
+      for (int i = 65536; i > 0; i >>= 1) {
+         GlStateManager.glTexImage2D(32868, 0, 6408, i, i, 0, 6408, 5121, (IntBuffer)null);
+         GL11.glGetError();
+         if (GlStateManager.glGetTexLevelParameteri(32868, 0, 4096) != 0) {
+            return i;
+         }
+      }
+
+      return -1;
+   }
+
+   public static void registerResourceListener() {
+      IResourceManager resourceManager = Config.getResourceManager();
+      if (resourceManager instanceof IReloadableResourceManager) {
+         ((IReloadableResourceManager)resourceManager).registerReloadListener(new TextureUtils.DefaultResourceManagerReloadListener());
+      }
+   }
+
+   public static String getBasePath(String str) {
+      int n = str.lastIndexOf(47);
+      return n < 0 ? "" : str.substring(0, n);
+   }
+
+   public static BufferedImage scaleImage(BufferedImage image, int width) {
+      long height = (long)image.getHeight() * width / image.getWidth();
+      return resize(image, width, Math.toIntExact(Math.max(1L, height)));
+   }
+
+   private static BufferedImage resize(BufferedImage image, int width, int height) {
+      BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D graphics = scaled.createGraphics();
+      try {
+         boolean integral = width % image.getWidth() == 0 && height % image.getHeight() == 0;
+         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+               integral ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+         graphics.drawImage(image, 0, 0, width, height, null);
+      } finally {
+         graphics.dispose();
+      }
+      return scaled;
+   }
+
+   public static int twoToPower(int n) {
+      int n2 = 1;
+
+      for (int i = 0; i < n; i++) {
+         n2 *= 2;
+      }
+
+      return n2;
+   }
+
+   public static int getPowerOfTwo(int n) {
+      int n2 = 1;
+
+      int n3;
+      for (n3 = 0; n2 < n; n3++) {
+         n2 *= 2;
+      }
+
+      return n3;
+   }
+
+   public static ResourceLocation fixResourceLocation(ResourceLocation location, String str) {
+      if (!location.getResourceDomain().equals("minecraft")) {
+         return location;
+      } else {
+         String resourcePath = location.getResourcePath();
+         String str2 = fixResourcePath(resourcePath, str);
+         if (str2 != resourcePath) {
+            location = new ResourceLocation(location.getResourceDomain(), str2);
+         }
+
+         return location;
+      }
+   }
+
+   public static int scaleToGrid(int n, int n2) {
+      if (n == n2) {
+         return n;
+      } else {
+         int n3 = n / n2 * n2;
+
+         while (n3 < n) {
+            n3 += n2;
+         }
+
+         return n3;
+      }
+   }
+
+   public static void dbgMipmaps(TextureAtlasSprite textureAtlasSprite) {
+      int[][] frameTextureData = textureAtlasSprite.getFrameTextureData(0);
+
+      for (int i = 0; i < frameTextureData.length; i++) {
+         int[] ints = frameTextureData[i];
+         if (ints == null) {
+            Config.dbg("" + i + ": " + ints);
+         } else {
+            Config.dbg("" + i + ": " + ints.length);
+         }
+      }
+   }
+
+   public static void applyAnisotropicLevel() {
+      if (GL.getCapabilities().GL_EXT_texture_filter_anisotropic) {
+         float f = GL11.glGetFloat(34047);
+         float anisotropicFilterLevel = (float)Config.getAnisotropicFilterLevel();
+         anisotropicFilterLevel = Math.min(anisotropicFilterLevel, f);
+         GL11.glTexParameterf(3553, 34046, anisotropicFilterLevel);
+      }
+   }
+
+   public static String fixResourcePath(String str, String str2) {
+      String str3 = "assets/minecraft/";
+      if (str.startsWith(str3)) {
+         return str.substring(str3.length());
+      } else if (str.startsWith("./")) {
+         str = str.substring(2);
+         if (!str2.endsWith("/")) {
+            str2 = str2 + "/";
+         }
+
+         return str2 + str;
+      } else {
+         if (str.startsWith("/~")) {
+            str = str.substring(1);
+         }
+
+         String str4 = "mcpatcher/";
+         if (str.startsWith("~/")) {
+            str = str.substring(2);
+            return str4 + str;
+         } else {
+            return str.startsWith("/") ? str4 + str.substring(1) : str;
+         }
+      }
+   }
+
+   public static void update() {
+      TextureMap textureMapBlocks = getTextureMapBlocks();
+      if (textureMapBlocks != null) {
+         String str = "minecraft:blocks/";
+         iconGrassTop = textureMapBlocks.getSpriteSafe(str + "grass_top");
+         iconGrassSide = textureMapBlocks.getSpriteSafe(str + "grass_side");
+         iconGrassSideOverlay = textureMapBlocks.getSpriteSafe(str + "grass_side_overlay");
+         iconSnow = textureMapBlocks.getSpriteSafe(str + "snow");
+         iconGrassSideSnowed = textureMapBlocks.getSpriteSafe(str + "grass_side_snowed");
+         iconMyceliumSide = textureMapBlocks.getSpriteSafe(str + "mycelium_side");
+         iconMyceliumTop = textureMapBlocks.getSpriteSafe(str + "mycelium_top");
+         iconWaterStill = textureMapBlocks.getSpriteSafe(str + "water_still");
+         iconWaterFlow = textureMapBlocks.getSpriteSafe(str + "water_flow");
+         iconLavaStill = textureMapBlocks.getSpriteSafe(str + "lava_still");
+         iconLavaFlow = textureMapBlocks.getSpriteSafe(str + "lava_flow");
+         iconFireLayer0 = textureMapBlocks.getSpriteSafe(str + "fire_layer_0");
+         iconFireLayer1 = textureMapBlocks.getSpriteSafe(str + "fire_layer_1");
+         iconPortal = textureMapBlocks.getSpriteSafe(str + "portal");
+         iconGlass = textureMapBlocks.getSpriteSafe(str + "glass");
+         iconGlassPaneTop = textureMapBlocks.getSpriteSafe(str + "glass_pane_top");
+         String str2 = "minecraft:items/";
+         iconCompass = textureMapBlocks.getSpriteSafe(str2 + "compass");
+         iconClock = textureMapBlocks.getSpriteSafe(str2 + "clock");
+      }
+   }
+
+   public static BufferedImage fixTextureDimensions(String path, BufferedImage image) {
+      if ((path.startsWith("/mob/zombie") || path.startsWith("/mob/pigzombie")) && image.getWidth() == 2 * image.getHeight()) {
+         BufferedImage expanded = new BufferedImage(image.getWidth(), image.getWidth(), BufferedImage.TYPE_INT_ARGB);
+         Graphics2D graphics = expanded.createGraphics();
+         try {
+            graphics.drawImage(image, 0, 0, null);
+         } finally {
+            graphics.dispose();
+         }
+         return expanded;
+      }
+      return image;
+   }
+
+   public static Dimension getImageSize(InputStream in, String suffix) {
+      if (in == null) {
+         return null;
+      }
+      try (MemoryCacheImageInputStream image = new MemoryCacheImageInputStream(in)) {
+         Iterator<ImageReader> readers = suffix == null ? ImageIO.getImageReaders(image) : ImageIO.getImageReadersBySuffix(suffix);
+         while (readers.hasNext()) {
+            ImageReader reader = readers.next();
+            try {
+               image.seek(0);
+               reader.setInput(image, false, true);
+               int index = reader.getMinIndex();
+               return new Dimension(reader.getWidth(index), reader.getHeight(index));
+            } catch (IOException ignored) {
+               // Another reader for the suffix can try the same header.
+            } finally {
+               reader.dispose();
+            }
+         }
+      } catch (IOException ignored) {
+         return null;
+      }
+      return null;
+   }
+
+   public static void generateCustomMipmaps(TextureAtlasSprite sprite, int levels) {
+      int width = sprite.getIconWidth();
+      int height = sprite.getIconHeight();
+      int area = Math.multiplyExact(width, height);
+      int count = Math.max(1, sprite.getFrameCount());
+      List<int[][]> frames = new ArrayList<>(count);
+      for (int frame = 0; frame < count; ++frame) {
+         int[] pixels = getFrameData(sprite, frame, 0);
+         if (pixels == null || pixels.length == 0) {
+            pixels = new int[area];
+         } else if (pixels.length != area) {
+            int side = (int)Math.sqrt(pixels.length);
+            if (side * side == pixels.length) {
+               BufferedImage image = new BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB);
+               image.setRGB(0, 0, side, side, pixels, 0, side);
+               pixels = resize(image, width, height).getRGB(0, 0, width, height, null, 0, width);
+            } else {
+               pixels = new int[area];
+            }
+         }
+         frames.add(new int[][]{pixels});
+      }
+      sprite.setFramesTextureData(frames);
+      sprite.generateMipmaps(levels);
+   }
+
+
+   public static final class DefaultResourceManagerReloadListener implements IResourceManagerReloadListener {
+      @Override
+      public void onResourceManagerReload(IResourceManager resourceManager) {
+         TextureUtils.resourcesReloaded(resourceManager);
+      }
+   }
+}

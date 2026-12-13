@@ -8,8 +8,8 @@ import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.network.play.client.C00PacketKeepAlive;
 import net.minecraft.util.EnumChatFormatting;
-import net.optifine.CustomLoadingScreen;
-import net.optifine.CustomLoadingScreens;
+import net.minecraft.client.resources.CustomLoadingScreen;
+import net.minecraft.client.resources.CustomLoadingScreens;
 
 public class GuiDownloadTerrain extends GuiScreen {
    private NetHandlerPlayClient netHandlerPlayClient;
