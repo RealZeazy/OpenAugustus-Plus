@@ -38,15 +38,47 @@ public final class PackIndex {
       paths.putAll(previous.paths);
    }
 
+   public static IResourcePack[] activePacks(IResourceManager manager, ResourcePackRepository repository) {
+      SimpleReloadableResourceManager loaded = SimpleReloadableResourceManager.loaded(manager);
+      if (loaded != null) {
+         return loaded.getPackIndex().getPacks();
+      }
+      return repository != null ? repository.getSelectedPacks() : new IResourcePack[0];
+   }
+
+   public static IResourcePack definingPack(IResourceManager manager, ResourcePackRepository repository, ResourceLocation location) {
+      SimpleReloadableResourceManager loaded = SimpleReloadableResourceManager.loaded(manager);
+      if (loaded != null) {
+         return loaded.getDefiningPack(location);
+      }
+      if (repository == null) {
+         return null;
+      }
+      IResourcePack[] selected = repository.getSelectedPacks();
+      for (int i = selected.length - 1; i >= 0; i--) {
+         if (selected[i].resourceExists(location)) {
+            return selected[i];
+         }
+      }
+      IResourcePack vanilla = repository.rprDefaultResourcePack;
+      return vanilla != null && vanilla.resourceExists(location) ? vanilla : null;
+   }
+
    public static boolean contains(IResourceManager manager, ResourceLocation location) {
+      if (manager == null || location == null) {
+         return false;
+      }
       if (manager instanceof SimpleReloadableResourceManager) {
          return ((SimpleReloadableResourceManager)manager).getDefiningPack(location) != null;
       }
-      if (manager == null) {
-         return false;
-      }
-      try (java.io.InputStream input = manager.getResource(location).getInputStream()) {
-         return input != null;
+      try {
+         IResource resource = manager.getResource(location);
+         if (resource == null) {
+            return false;
+         }
+         try (java.io.InputStream input = resource.getInputStream()) {
+            return input != null;
+         }
       } catch (IOException e) {
          return false;
       }

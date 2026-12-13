@@ -24,7 +24,18 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
    private final Set setResourceDomains = Sets.newLinkedHashSet();
    private final IMetadataSerializer rmMetadataSerializer;
 
-   private volatile PackIndex packIndex = new PackIndex();
+   private static final PackIndex BEFORE_RELOAD = new PackIndex();
+   private volatile PackIndex packIndex = BEFORE_RELOAD;
+
+   static SimpleReloadableResourceManager loaded(IResourceManager manager) {
+      if (manager instanceof SimpleReloadableResourceManager) {
+         SimpleReloadableResourceManager simple = (SimpleReloadableResourceManager)manager;
+         if (simple.packIndex != BEFORE_RELOAD) {
+            return simple;
+         }
+      }
+      return null;
+   }
 
    public PackIndex getPackIndex() {
       return this.packIndex;

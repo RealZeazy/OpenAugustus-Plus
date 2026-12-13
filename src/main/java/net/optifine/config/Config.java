@@ -43,6 +43,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.settings.GameSettings;
@@ -71,7 +72,7 @@ import org.lwjgl.opengl.GL;
 public class Config {
    public static final Float DEF_ALPHA_FUNC_LEVEL = 0.1F;
    public static final boolean logDetail = System.getProperty("log.detail", "false").equals("true");
-   private static final Logger LOGGER = LogManager.getLogger();
+   private static final Logger LOGGER = LogManager.getLogger("Renderer");
    public static String openGlVersion = null;
    public static String openGlRenderer = null;
    public static String openGlVendor = null;
@@ -320,22 +321,8 @@ public class Config {
    }
 
    public static IResourcePack getDefiningResourcePack(ResourceLocation location) {
-      ResourcePackRepository resourcePackRepository = mc.getResourcePackRepository();
-      IResourcePack resourcePackInstance = resourcePackRepository.getResourcePackInstance();
-      if (resourcePackInstance != null && resourcePackInstance.resourceExists(location)) {
-         return resourcePackInstance;
-      } else {
-         List repositoryEntries = resourcePackRepository.repositoryEntries;
-
-         for (int i = repositoryEntries.size() - 1; i >= 0; i--) {
-            IResourcePack resourcePack = ((ResourcePackRepository.Entry)repositoryEntries.get(i)).getResourcePack();
-            if (resourcePack.resourceExists(location)) {
-               return resourcePack;
-            }
-         }
-
-         return getDefaultResourcePack().resourceExists(location) ? getDefaultResourcePack() : null;
-      }
+      Minecraft client = Minecraft.getMinecraft();
+      return PackIndex.definingPack(client.getResourceManager(), client.getResourcePackRepository(), location);
    }
 
    public static InputStream getResourceStream(ResourceLocation location) throws IOException {
@@ -1187,11 +1174,7 @@ public class Config {
    }
 
    public static boolean hasResource(IResourceManager resourceManager, ResourceLocation location) {
-      try {
-         return resourceManager.getResource(location) != null;
-      } catch (IOException e) {
-         return false;
-      }
+      return PackIndex.contains(resourceManager, location);
    }
 
    public static int getScreenshotSize() {
@@ -1365,19 +1348,8 @@ public class Config {
    }
 
    public static IResourcePack[] getResourcePacks() {
-      ResourcePackRepository resourcePackRepository = mc.getResourcePackRepository();
-      List repositoryEntries = resourcePackRepository.getRepositoryEntries();
-      ArrayList list = new ArrayList();
-
-      for (ResourcePackRepository.Entry entry : (Iterable<ResourcePackRepository.Entry>)(repositoryEntries)) {
-         list.add(entry.getResourcePack());
-      }
-
-      if (resourcePackRepository.getResourcePackInstance() != null) {
-         list.add(resourcePackRepository.getResourcePackInstance());
-      }
-
-      return (IResourcePack[])list.toArray(new IResourcePack[list.size()]);
+      Minecraft client = Minecraft.getMinecraft();
+      return PackIndex.activePacks(client.getResourceManager(), client.getResourcePackRepository());
    }
 
    public static boolean isPotionParticles() {

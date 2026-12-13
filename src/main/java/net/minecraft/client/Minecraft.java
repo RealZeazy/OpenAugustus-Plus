@@ -149,6 +149,7 @@ import net.minecraft.client.resources.GrassColorReloadListener;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.LanguageManager;
 import net.minecraft.client.resources.ResourceIndex;
 import net.minecraft.client.resources.ResourcePackRepository;
@@ -314,7 +315,7 @@ public class Minecraft implements IThreadListener {
    private long debugCrashKeyPressTime;
    private IReloadableResourceManager mcResourceManager;
    private final IMetadataSerializer metadataSerializer_;
-   private final List defaultResourcePacks;
+   private final List<IResourcePack> defaultResourcePacks;
    public final DefaultResourcePack mcDefaultResourcePack;
    private ResourcePackRepository mcResourcePackRepository;
    private LanguageManager mcLanguageManager;
@@ -762,71 +763,25 @@ public class Minecraft implements IThreadListener {
          this.renderGlobal.stopChunkUpdates();
       }
 
-      RuntimeException e = null;
-      ArrayList list = Lists.newArrayList(this.defaultResourcePacks);
-      boolean isControlFlowDisabled = isControlFlowDisabled();
-      Iterator it = this.mcResourcePackRepository.getRepositoryEntries().iterator();
-      boolean flag = isControlFlowDisabled;
-
-      while (true) {
-         if (it.hasNext()) {
-            list.add(((ResourcePackRepository.Entry)it.next()).getResourcePack());
-            if (!flag) {
-               break;
-            }
-
-            if (flag) {
-               continue;
-            }
-         }
-
-         exitBlock: {
-            Minecraft mc = this;
-            if (flag) {
-               if (this.mcResourcePackRepository.getResourcePackInstance() != null) {
-                  list.add(this.mcResourcePackRepository.getResourcePackInstance());
-               }
-
-               try {
-                  mc = this;
-               } catch (RuntimeException e2) {
-                  e = e2;
-                  break exitBlock;
-               }
-            }
-
-            try {
-               mc.mcResourceManager.reloadResources(list);
-               break;
-            } catch (RuntimeException e3) {
-               e = e3;
-               boolean flag2 = false;
-            }
-         }
-
-         RuntimeException e4 = e;
-         LOGGER.info("Caught error stitching, removing all assigned resourcepacks", e4);
-         list.clear();
-         list.addAll(this.defaultResourcePacks);
+      List<IResourcePack> packs = Lists.newArrayList(this.defaultResourcePacks);
+      Collections.addAll(packs, this.mcResourcePackRepository.getSelectedPacks());
+      try {
+         this.mcResourceManager.reloadResources(packs);
+      } catch (RuntimeException e) {
+         LOGGER.info("Caught error stitching, removing all assigned resourcepacks", e);
+         packs.clear();
+         packs.addAll(this.defaultResourcePacks);
          this.mcResourcePackRepository.setRepositories(Collections.emptyList());
-         this.mcResourceManager.reloadResources(list);
+         this.mcResourceManager.reloadResources(packs);
          this.gameSettings.resourcePacks.clear();
          this.gameSettings.incompatibleResourcePacks.clear();
          this.gameSettings.saveOptions();
-         break;
       }
 
-      this.mcLanguageManager.parseLanguageMetadata(list);
-      RenderGlobal renderGlobal2 = this.renderGlobal;
-      if (flag) {
-         if (this.renderGlobal == null) {
-            return;
-         }
-
-         renderGlobal2 = this.renderGlobal;
+      this.mcLanguageManager.parseLanguageMetadata(packs);
+      if (this.renderGlobal != null) {
+         this.renderGlobal.loadRenderers();
       }
-
-      renderGlobal2.loadRenderers();
    }
 
    private ItemStack storeTEInStack(Item item, int n, TileEntity tileEntity) {

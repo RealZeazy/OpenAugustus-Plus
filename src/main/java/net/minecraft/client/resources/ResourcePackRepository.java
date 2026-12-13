@@ -106,6 +106,19 @@ public class ResourcePackRepository {
       return this.resourcePackInstance;
    }
 
+   public IResourcePack[] getSelectedPacks() {
+      List<Entry> entries = this.getRepositoryEntries();
+      IResourcePack server = this.getResourcePackInstance();
+      IResourcePack[] packs = new IResourcePack[entries.size() + (server == null ? 0 : 1)];
+      for (int i = 0; i < entries.size(); i++) {
+         packs[i] = entries.get(i).getResourcePack();
+      }
+      if (server != null) {
+         packs[entries.size()] = server;
+      }
+      return packs;
+   }
+
    public List getRepositoryEntries() {
       return ImmutableList.copyOf(this.repositoryEntries);
    }
