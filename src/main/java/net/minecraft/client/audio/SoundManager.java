@@ -17,11 +17,12 @@ import com.google.common.collect.Multimap;
 import io.netty.util.internal.ThreadLocalRandom;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MathHelper;
@@ -37,7 +38,7 @@ import paulscode.sound.libraries.LibraryLWJGLOpenAL;
 
 public class SoundManager {
    private static final Marker LOG_MARKER = MarkerManager.getMarker("SOUNDS");
-   private static final Logger logger = LogManager.getLogger();
+   private static final Logger logger = LogManager.getLogger(SoundManager.class);
    private final SoundHandler sndHandler;
    private final GameSettings options;
    private SoundManager.SoundSystemStarterThread sndSystem;
@@ -51,14 +52,18 @@ public class SoundManager {
    private final List tickableSounds;
    private final Map delayedSounds;
    private final Map playingSoundsStopTime;
-   private final List pausedChannels = new ArrayList();
+   private final Set<String> pausedChannels = new LinkedHashSet<>();
 
    public void stopAllSounds() {
-      if (this.loaded) {
-         for (String str : (Iterable<String>)(this.playingSounds.keySet())) {
-            this.sndSystem.stop(str);
+      try {
+         if (this.loaded) {
+            for (String str : (Iterable<String>)(this.playingSounds.keySet())) {
+               this.sndSystem.stop(str);
+            }
          }
-
+      } finally {
+         // A delayed sound can be queued before the loader publishes the backend.
+         this.pausedChannels.clear();
          this.playingSounds.clear();
          this.delayedSounds.clear();
          this.tickableSounds.clear();
@@ -105,6 +110,7 @@ public class SoundManager {
 
                it.remove();
                logger.debug(LOG_MARKER, "Removed channel {} because it's not playing anymore", new Object[]{key});
+               this.pausedChannels.remove(key);
                this.sndSystem.removeSource(key);
                this.playingSoundsStopTime.remove(key);
                this.playingSoundPoolEntries.remove(value);
@@ -218,7 +224,7 @@ public class SoundManager {
 
    public void pauseAllSounds() {
       for (String str : (Iterable<String>)(this.playingSounds.keySet())) {
-         if (this.isSoundPlaying((ISound)this.playingSounds.get(str))) {
+         if (!this.pausedChannels.contains(str) && this.isSoundPlaying((ISound)this.playingSounds.get(str))) {
             logger.debug(LOG_MARKER, "Pausing channel {}", new Object[]{str});
             this.sndSystem.pause(str);
             this.pausedChannels.add(str);
@@ -230,6 +236,7 @@ public class SoundManager {
       if (this.loaded) {
          String str = (String)this.invPlayingSounds.get(sound);
          if (str != null) {
+            this.pausedChannels.remove(str);
             this.sndSystem.stop(str);
          }
       }
@@ -284,7 +291,7 @@ public class SoundManager {
    }
 
    public void resumeAllSounds() {
-      for (String str : (Iterable<String>)(this.pausedChannels)) {
+      for (String str : this.pausedChannels) {
          logger.debug(LOG_MARKER, "Resuming channel {}", new Object[]{str});
          this.sndSystem.play(str);
       }
@@ -295,7 +302,7 @@ public class SoundManager {
    public synchronized void unloadSoundSystem() {
       this.pendingLoad = null;
       try {
-         if (this.loaded) this.stopAllSounds();
+         this.stopAllSounds();
       } finally {
          this.closeSoundSystem();
       }
