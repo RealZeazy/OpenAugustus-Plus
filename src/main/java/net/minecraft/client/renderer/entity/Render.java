@@ -128,7 +128,9 @@ public abstract class Render implements IEntityRenderer {
             b = -10;
          }
 
-         int n2 = fontRenderer.getStringWidth(str) / 2;
+         String label = fontRenderer.applyTextFilters(str);
+         int width = (int)Math.round(fontRenderer.getStringWidthFloat(label));
+         int n2 = width / 2;
          GlStateManager.disableTexture2D();
          if (n == 1
             && (
@@ -160,7 +162,7 @@ public abstract class Render implements IEntityRenderer {
 
          GlStateManager.enableTexture2D();
          if (n == 2) {
-            fontRenderer.drawString(str, (float)(-fontRenderer.getStringWidth(str)) / 2.0F, (float)b, ClientManagers.moduleManager.nameTags.throughWalls.getValue() ? -1 : 553648127, false);
+            fontRenderer.drawNameLayer(label, -width / 2.0F, b, ClientManagers.moduleManager.nameTags.throughWalls.getValue() ? -1 : 553648127);
             if (flag) {
                this.renderNameTagInfo(entity);
             }
@@ -182,7 +184,7 @@ public abstract class Render implements IEntityRenderer {
          GlStateManager.enableDepth();
          GlStateManager.depthMask(true);
          if (n == 2) {
-            fontRenderer.drawString(str, (float)(-fontRenderer.getStringWidth(str)) / 2.0F, (float)b, -1, false);
+            fontRenderer.drawNameLayer(label, -width / 2.0F, b, -1);
             if (flag) {
                this.renderNameTagInfo(entity);
             }
@@ -483,7 +485,9 @@ public abstract class Render implements IEntityRenderer {
             b = -10;
          }
 
-         int n2 = fontRenderer.getStringWidth(str) / 2;
+         String label = fontRenderer.applyTextFilters(str);
+         int width = (int)Math.round(fontRenderer.getStringWidthFloat(label));
+         int n2 = width / 2;
          if (ShaderPipeline.shaderPackLoaded) {
             ShaderPipeline.disableTexture2D();
          }
@@ -495,10 +499,7 @@ public abstract class Render implements IEntityRenderer {
          }
 
          GlStateManager.enableTexture2D();
-         fontRenderer.drawString(str, -fontRenderer.getStringWidth(str) / 2, b, 553648127);
-         GlStateManager.enableDepth();
-         GlStateManager.depthMask(true);
-         fontRenderer.drawString(str, -fontRenderer.getStringWidth(str) / 2, b, -1);
+         fontRenderer.drawNameTag(label, -n2, b);
          GlStateManager.enableLighting();
          GlStateManager.disableBlend();
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -704,7 +705,9 @@ public abstract class Render implements IEntityRenderer {
             b = -10;
          }
 
-         int n2 = fontRenderer.getStringWidth(str) / 2;
+         String label = fontRenderer.applyTextFilters(str);
+         int width = (int)Math.round(fontRenderer.getStringWidthFloat(label));
+         int n2 = width / 2;
          GlStateManager.disableTexture2D();
          if (shaderRenderPass != ShaderRenderPass.NONE && !ClientManagers.moduleManager.nameTags.shadowFont.getValue() || !ClientManagers.moduleManager.nameTags.transparent.getValue()) {
             worldRenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
@@ -716,7 +719,7 @@ public abstract class Render implements IEntityRenderer {
          }
 
          GlStateManager.enableTexture2D();
-         fontRenderer.drawString(str, (float)(-fontRenderer.getStringWidth(str)) / 2.0F, (float)b, ClientManagers.moduleManager.nameTags.throughWalls.getValue() ? -1 : 553648127, false);
+         fontRenderer.drawNameLayer(label, -width / 2.0F, b, ClientManagers.moduleManager.nameTags.throughWalls.getValue() ? -1 : 553648127);
          if (flag) {
             this.renderNameTagInfo(entity);
          }
@@ -736,7 +739,7 @@ public abstract class Render implements IEntityRenderer {
          GlStateManager.popMatrix();
          GlStateManager.enableDepth();
          GlStateManager.depthMask(true);
-         fontRenderer.drawString(str, (float)(-fontRenderer.getStringWidth(str)) / 2.0F, (float)b, -1, false);
+         fontRenderer.drawNameLayer(label, -width / 2.0F, b, -1);
          if (flag) {
             this.renderNameTagInfo(entity);
          }
@@ -909,7 +912,8 @@ public abstract class Render implements IEntityRenderer {
             b = -10;
          }
 
-         float f2 = (float)fontRenderer.getStringWidth(str) / 2.0F;
+         String label = fontRenderer.applyTextFilters(str);
+         float f2 = (float)Math.round(fontRenderer.getStringWidthFloat(label)) / 2.0F;
          GlStateManager.disableTexture2D();
          if (shaderRenderPass != ShaderRenderPass.NONE && !ClientManagers.moduleManager.nameTags.shadowFont.getValue() || !ClientManagers.moduleManager.nameTags.transparent.getValue()) {
             worldRenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
@@ -934,7 +938,7 @@ public abstract class Render implements IEntityRenderer {
          }
 
          GlStateManager.enableTexture2D();
-         fontRenderer.drawString(str, -f2, (float)b, ClientManagers.moduleManager.nameTags.throughWalls.getValue() ? -1 : 553648127, false);
+         fontRenderer.drawNameLayer(label, -f2, b, ClientManagers.moduleManager.nameTags.throughWalls.getValue() ? -1 : 553648127);
          if (flag) {
             this.renderNameTagInfo(entity);
          }
@@ -954,7 +958,7 @@ public abstract class Render implements IEntityRenderer {
          GlStateManager.popMatrix();
          GlStateManager.enableDepth();
          GlStateManager.depthMask(true);
-         fontRenderer.drawString(str, -f2, (float)b, -1, false);
+         fontRenderer.drawNameLayer(label, -f2, b, -1);
          if (flag) {
             this.renderNameTagInfo(entity);
          }
