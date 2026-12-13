@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.texture;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -7,8 +7,9 @@ import java.util.Map;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.resources.PackIndex;
+import net.minecraft.client.resources.IResourceManager;
 import net.optifine.config.Config;
 import net.optifine.util.PropertiesOrdered;
 
@@ -21,7 +22,6 @@ public class EmissiveTextures {
    private static boolean renderEmissive = false;
    private static float lightMapX;
    private static float lightMapY;
-   private static final String SUFFIX_PNG = null;
    private static final ResourceLocation EMPTY_TEXTURE = new ResourceLocation("mcpatcher/ctm/default/empty.png");
 
    public static boolean isEmissive(ResourceLocation location) {
@@ -64,7 +64,9 @@ public class EmissiveTextures {
             Object obj = (ITextureObject)map.get(locationEmissive);
             if (obj == null) {
                obj = new SimpleTexture(locationEmissive, true);
-               Config.getTextureManager().loadTexture(locationEmissive, (ITextureObject)obj);
+               if (!Config.getTextureManager().loadTexture(locationEmissive, (ITextureObject)obj)) {
+                  return (ITextureObject)map.get(locationEmissive);
+               }
             }
 
             return (ITextureObject)obj;
@@ -91,45 +93,39 @@ public class EmissiveTextures {
       return hasEmissive;
    }
 
-   private static void warn(String str) {
-      Config.warn("EmissiveTextures: " + str);
+   public static void update() {
+      update(Config.getResourceManager());
    }
 
-   public static void update() {
-      active = false;
-      suffixEmissive = null;
-      suffixEmissivePng = null;
-      if (Config.isEmissiveTextures()) {
-         try {
-            String str = "optifine/emissive.properties";
-            InputStream resourceStream = Config.getResourceStream(new ResourceLocation(str));
-            if (resourceStream == null) {
-               return;
-            }
+   static void update(IResourceManager manager) {
+      render = false;
+      renderEmissive = false;
+      hasEmissive = false;
+      suffixEmissive = Config.isEmissiveTextures() ? readSuffix(manager) : null;
+      suffixEmissivePng = suffixEmissive == null ? null : suffixEmissive + ".png";
+      active = suffixEmissivePng != null;
+   }
 
-            dbg("Loading " + str);
-            PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
-            propertiesOrdered.load(resourceStream);
-            resourceStream.close();
-            suffixEmissive = propertiesOrdered.getProperty("suffix.emissive");
-            if (suffixEmissive != null) {
-               suffixEmissivePng = suffixEmissive + ".png";
-            }
-
-            active = suffixEmissive != null;
-         } catch (FileNotFoundException e) {
-            return;
-         } catch (IOException e2) {
-            e2.printStackTrace();
-         }
+   static String readSuffix(IResourceManager manager) {
+      ResourceLocation file = new ResourceLocation("optifine/emissive.properties");
+      try (InputStream in = manager.getResource(file).getInputStream()) {
+         PropertiesOrdered options = new PropertiesOrdered();
+         options.load(in);
+         String suffix = options.getProperty("suffix.emissive", "").trim();
+         return suffix.isEmpty() ? null : suffix;
+      } catch (FileNotFoundException e) {
+         return null;
+      } catch (IOException | IllegalArgumentException e) {
+         Config.warn("Invalid " + file + ": " + e);
+         return null;
       }
    }
 
-   private static void dbg(String str) {
-      Config.dbg("EmissiveTextures: " + str);
+   public static void loadTexture(ResourceLocation location, SimpleTexture simpleTexture) {
+      loadTexture(location, simpleTexture, Config.getResourceManager());
    }
 
-   public static void loadTexture(ResourceLocation location, SimpleTexture simpleTexture) {
+   static void loadTexture(ResourceLocation location, SimpleTexture simpleTexture, IResourceManager manager) {
       if (location != null && simpleTexture != null) {
          simpleTexture.isEmissive = false;
          simpleTexture.locationEmissive = null;
@@ -141,7 +137,7 @@ public class EmissiveTextures {
                } else {
                   String str = resourcePath.substring(0, resourcePath.length() - ".png".length()) + suffixEmissivePng;
                   ResourceLocation location2 = new ResourceLocation(location.getResourceDomain(), str);
-                  if (Config.hasResource(location2)) {
+                  if (PackIndex.contains(manager, location2)) {
                      simpleTexture.locationEmissive = location2;
                   }
                }

@@ -5,7 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import net.optifine.render.GlAlphaState;
-import net.optifine.SmartAnimations;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.optifine.config.Config;
 import net.optifine.render.GlBlendState;
 import net.optifine.shaders.Shaders;

@@ -17,7 +17,7 @@ import net.augustus.settings.options.ShadowItemOption;
 import net.augustus.settings.options.BlurItemOption;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ItemModelListCache;
-import net.optifine.SmartAnimations;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.augustus.Augustus;
 import net.augustus.events.listeners.ItemGlintListener;
 import net.minecraft.block.Block;

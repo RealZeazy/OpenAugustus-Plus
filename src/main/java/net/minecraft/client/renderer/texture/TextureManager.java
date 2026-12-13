@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Map.Entry;
 import net.augustus.cosmetics.MoreCosmeticsBootstrap;
 import net.minecraft.client.resources.IResourceManager;
@@ -17,7 +18,6 @@ import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.CustomGuis;
-import net.optifine.EmissiveTextures;
 import net.optifine.RandomEntities;
 import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;
@@ -34,9 +34,21 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
    private ResourceLocation boundTextureLocation;
 
    public void deleteTexture(ResourceLocation location) {
-      ITextureObject texture = this.getTexture(location);
-      if (texture != null) {
-         this.mapTextureObjects.remove(location);
+      ITextureObject removed = (ITextureObject)this.mapTextureObjects.remove(location);
+      if (removed != null && !this.mapTextureObjects.containsValue(removed)) {
+         this.release(removed);
+      }
+   }
+
+   private void release(ITextureObject texture) {
+      if (texture == this.boundTexture) {
+         this.boundTexture = null;
+         this.boundTextureLocation = null;
+      }
+      this.listTickables.remove(texture);
+      if (texture instanceof AbstractTexture && texture != TextureUtil.missingTexture) {
+         ((AbstractTexture)texture).deleteGlTexture();
+      } else if (!(texture instanceof AbstractTexture)) {
          TextureUtil.deleteTexture(texture.getGlTextureId());
       }
    }
@@ -51,7 +63,9 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
 
    public boolean loadTickableTexture(ResourceLocation location, ITickableTextureObject tickableTextureObject) {
       if (this.loadTexture(location, tickableTextureObject)) {
-         this.listTickables.add(tickableTextureObject);
+         if (!this.listTickables.contains(tickableTextureObject)) {
+            this.listTickables.add(tickableTextureObject);
+         }
          return true;
       } else {
          return false;
@@ -65,6 +79,7 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
       for (Object obj : this.listTickables) {
          ((ITickable)obj).tick();
       }
+      TextureAnimations.updateAnimations();
    }
 
    public void bindTexture(ResourceLocation location, boolean flag) {
@@ -77,13 +92,14 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
       }
 
       Object obj = (ITextureObject)this.mapTextureObjects.get(location);
-      if (EmissiveTextures.isActive()) {
-         obj = EmissiveTextures.getEmissiveTexture((ITextureObject)obj, this.mapTextureObjects);
-      }
-
       if (obj == null) {
          obj = new SimpleTexture(location, flag);
-         this.loadTexture(location, (ITextureObject)obj);
+         if (!this.loadTexture(location, (ITextureObject)obj)) {
+            obj = TextureUtil.missingTexture;
+         }
+      }
+      if (EmissiveTextures.isActive()) {
+         obj = EmissiveTextures.getEmissiveTexture((ITextureObject)obj, this.mapTextureObjects);
       }
 
       if (Config.isShaderPackLoaded()) {
@@ -131,7 +147,6 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
       } catch (IOException e) {
          LOGGER.warn("Failed to load texture: " + location, e);
          obj = TextureUtil.missingTexture;
-         this.mapTextureObjects.put(location, obj);
          flag = false;
       } catch (Throwable e2) {
          CrashReport crashReport = CrashReport.makeCrashReport(e2, "Registering texture");
@@ -141,7 +156,10 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
          throw new ReportedException(crashReport);
       }
 
-      this.mapTextureObjects.put(location, obj);
+      ITextureObject old = (ITextureObject)this.mapTextureObjects.put(location, obj);
+      if (old != null && old != obj && !this.mapTextureObjects.containsValue(old)) {
+         this.release(old);
+      }
       return flag;
    }
 
@@ -160,29 +178,35 @@ public class TextureManager implements IResourceManagerReloadListener, ITickable
    public void onResourceManagerReload(IResourceManager resourceManager) {
       Config.dbg("*** Reloading textures ***");
       Config.log("Resource packs: " + Config.getResourcePackNames());
-      Iterator it = this.mapTextureObjects.keySet().iterator();
-
+      this.theResourceManager = resourceManager;
+      TextureAnimations.reset();
+      SmartAnimations.resetTexturesRendered();
+      this.boundTexture = null;
+      this.boundTextureLocation = null;
+      Set<ITextureObject> removed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+      Iterator<Entry<ResourceLocation, ITextureObject>> it = this.mapTextureObjects.entrySet().iterator();
       while (it.hasNext()) {
-         ResourceLocation location = (ResourceLocation)it.next();
-         String resourcePath = location.getResourcePath();
-         if (resourcePath.startsWith("mcpatcher/") || resourcePath.startsWith("optifine/") || EmissiveTextures.isEmissive(location)) {
-            ITextureObject textureObject = (ITextureObject)this.mapTextureObjects.get(location);
-            if (textureObject instanceof AbstractTexture) {
-               ((AbstractTexture)textureObject).deleteGlTexture();
-            }
-
+         Entry<ResourceLocation, ITextureObject> entry = it.next();
+         ResourceLocation location = entry.getKey();
+         String path = location.getResourcePath();
+         if (entry.getValue() == TextureUtil.missingTexture || path.startsWith("mcpatcher/") || path.startsWith("optifine/")
+            || EmissiveTextures.isEmissive(location)) {
+            removed.add(entry.getValue());
             it.remove();
          }
       }
-
-      EmissiveTextures.update();
-
-      for (Object obj : new HashSet(this.mapTextureObjects.entrySet())) {
+      for (Object retained : this.mapTextureObjects.values()) {
+         removed.remove(retained);
+      }
+      for (ITextureObject texture : removed) {
+         this.release(texture);
+      }
+      EmissiveTextures.update(resourceManager);
+      for (Object obj : Lists.newArrayList(this.mapTextureObjects.entrySet())) {
          Entry entry = (Entry)obj;
          this.loadTexture((ResourceLocation)entry.getKey(), (ITextureObject)entry.getValue());
       }
    }
-
 
    public static class ValueCallable implements Callable {
       public final ITextureObject textureObject;

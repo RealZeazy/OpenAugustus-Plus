@@ -24,7 +24,7 @@ import net.augustus.modules.Module;
 import net.augustus.modules.render.ItemESP;
 import net.augustus.ClientManagers;
 import net.augustus.events.listeners.RenderEntitiesListener;
-import net.optifine.SmartAnimations;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.augustus.settings.options.EspRenderModeOption;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockChest;

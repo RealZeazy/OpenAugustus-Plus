@@ -1,6 +1,6 @@
 package net.minecraft.client.renderer;
 
-import net.optifine.SmartAnimations;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 
 public class Tessellator {
    private WorldRenderer worldRenderer;

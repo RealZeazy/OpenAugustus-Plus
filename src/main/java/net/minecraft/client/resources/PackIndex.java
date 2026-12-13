@@ -38,6 +38,20 @@ public final class PackIndex {
       paths.putAll(previous.paths);
    }
 
+   public static boolean contains(IResourceManager manager, ResourceLocation location) {
+      if (manager instanceof SimpleReloadableResourceManager) {
+         return ((SimpleReloadableResourceManager)manager).getDefiningPack(location) != null;
+      }
+      if (manager == null) {
+         return false;
+      }
+      try (java.io.InputStream input = manager.getResource(location).getInputStream()) {
+         return input != null;
+      } catch (IOException e) {
+         return false;
+      }
+   }
+
    public static PackIndex current() {
       IResourceManager manager = Minecraft.getMinecraft().getResourceManager();
       return manager instanceof SimpleReloadableResourceManager
