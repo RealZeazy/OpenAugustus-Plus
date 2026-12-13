@@ -1,21 +1,15 @@
 package net.optifine.shaders.uniform;
 
+import net.minecraft.client.renderer.shader.ProgramUniforms;
+import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
 import net.optifine.shaders.SMCLog;
 import net.optifine.expr.IExpression;
 
 public class CustomUniform {
-   private String name;
-   private UniformType type;
-   private IExpression expression;
-   private ShaderUniformBase shaderUniform;
-
-   public void reset() {
-      this.shaderUniform.reset();
-   }
-
-   public void setProgram(int n) {
-      this.shaderUniform.setProgram(n);
-   }
+   private final String name;
+   private final UniformType type;
+   private final IExpression expression;
+   private final Uniform shaderUniform;
 
    public void update() {
       if (this.shaderUniform.isDefined()) {
@@ -30,11 +24,15 @@ public class CustomUniform {
       }
    }
 
+   public IExpression getExpression() {
+      return this.expression;
+   }
+
    public UniformType getType() {
       return this.type;
    }
 
-   public ShaderUniformBase getShaderUniform() {
+   public Uniform getShaderUniform() {
       return this.shaderUniform;
    }
 
@@ -47,14 +45,10 @@ public class CustomUniform {
       return this.type.name().toLowerCase() + " " + this.name;
    }
 
-   public CustomUniform(String str, UniformType uniformType, IExpression expression2) {
-      this.name = str;
-      this.type = uniformType;
-      this.expression = expression2;
-      this.shaderUniform = uniformType.makeShaderUniform(str);
-   }
-
-   public IExpression getExpression() {
-      return this.expression;
+   public CustomUniform(ProgramUniforms layout, String name, UniformType type, IExpression expression) {
+      this.name = name;
+      this.type = type;
+      this.expression = expression;
+      this.shaderUniform = layout.declare(name, type.storage);
    }
 }

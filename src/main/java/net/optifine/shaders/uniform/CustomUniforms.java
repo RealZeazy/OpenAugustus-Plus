@@ -1,51 +1,42 @@
 package net.optifine.shaders.uniform;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import net.optifine.expr.IExpression;
+import net.minecraft.client.renderer.shader.ProgramUniforms;
 import net.optifine.expr.IExpressionCached;
 
-public class CustomUniforms {
-   private CustomUniform[] uniforms;
-   private IExpressionCached[] expressionsCached;
+public final class CustomUniforms {
+   private final ProgramUniforms layout;
+   private final CustomUniform[] uniforms;
+   private final IExpressionCached[] expressions;
 
-   public void reset() {
-      for (int i = 0; i < this.uniforms.length; i++) {
-         this.uniforms[i].reset();
+   public CustomUniforms(ProgramUniforms layout, CustomUniform[] uniforms, Map<?, ?> expressions) {
+      this.layout = layout;
+      this.uniforms = uniforms;
+      List<IExpressionCached> cached = new ArrayList<>();
+      for (Object expression : expressions.values()) {
+         if (expression instanceof IExpressionCached) {
+            cached.add((IExpressionCached)expression);
+         }
       }
+      this.expressions = cached.toArray(new IExpressionCached[cached.size()]);
    }
 
-   private void resetCache() {
-      for (int i = 0; i < this.expressionsCached.length; i++) {
-         this.expressionsCached[i].reset();
-      }
+   public void reset() {
+      this.layout.reset();
+   }
+
+   public void setProgram(int program) {
+      this.layout.setProgram(program);
    }
 
    public void update() {
-      this.resetCache();
-
-      for (int i = 0; i < this.uniforms.length; i++) {
-         this.uniforms[i].update();
+      for (IExpressionCached expression : this.expressions) {
+         expression.reset();
       }
-   }
-
-   public CustomUniforms(CustomUniform[] customUniforms, Map map) {
-      this.uniforms = customUniforms;
-      ArrayList list = new ArrayList();
-
-      for (String str : (Iterable<String>)(map.keySet())) {
-         IExpression expression = (IExpression)map.get(str);
-         if (expression instanceof IExpressionCached) {
-            list.add((IExpressionCached)expression);
-         }
-      }
-
-      this.expressionsCached = (IExpressionCached[])list.toArray(new IExpressionCached[list.size()]);
-   }
-
-   public void setProgram(int n) {
-      for (int i = 0; i < this.uniforms.length; i++) {
-         this.uniforms[i].setProgram(n);
+      for (CustomUniform uniform : this.uniforms) {
+         uniform.update();
       }
    }
 }

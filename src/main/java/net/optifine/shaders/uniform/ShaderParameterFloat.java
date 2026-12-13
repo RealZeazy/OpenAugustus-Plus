@@ -1,5 +1,7 @@
 package net.optifine.shaders.uniform;
 
+import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
+import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.optifine.config.Config;
@@ -58,7 +60,7 @@ public enum ShaderParameterFloat {
    SHADOW_MODEL_VIEW_INVERSE(Shaders.uniform_shadowModelViewInverse, new String[]{"0", "1", "2", "3"}, new String[]{"0", "1", "2", "3"});
 
 private String name;
-   private ShaderUniformBase uniform;
+   private Uniform uniform;
    private String[] indexNames1;
    private String[] indexNames2;
 public String[] getIndexNames1() {
@@ -69,30 +71,30 @@ public String[] getIndexNames1() {
       return this.indexNames2;
    }
 
-   private ShaderParameterFloat(ShaderUniformBase shaderUniformBase) {
-      this.name = shaderUniformBase.getName();
-      this.uniform = shaderUniformBase;
-      if (!instanceOf(shaderUniformBase, new Class[]{ShaderUniform1f.class, ShaderUniform1i.class})) {
-         throw new IllegalArgumentException("Invalid uniform type for enum: " + this + ", uniform: " + shaderUniformBase.getClass().getName());
+   private ShaderParameterFloat(Uniform uniform) {
+      this.name = uniform.getName();
+      this.uniform = uniform;
+      if (uniform.type().width != 1) {
+         throw new IllegalArgumentException("Invalid uniform type for enum: " + this + ", uniform: " + uniform.type());
       }
    }
 
-   private ShaderParameterFloat(ShaderUniformBase shaderUniformBase, String[] strings, String[] strings2) {
-      this.name = shaderUniformBase.getName();
-      this.uniform = shaderUniformBase;
+   private ShaderParameterFloat(Uniform uniform, String[] strings, String[] strings2) {
+      this.name = uniform.getName();
+      this.uniform = uniform;
       this.indexNames1 = strings;
       this.indexNames2 = strings2;
-      if (!instanceOf(shaderUniformBase, new Class[]{ShaderUniformM4.class})) {
-         throw new IllegalArgumentException("Invalid uniform type for enum: " + this + ", uniform: " + shaderUniformBase.getClass().getName());
+      if (uniform.type() != Type.MAT4) {
+         throw new IllegalArgumentException("Invalid uniform type for enum: " + this + ", uniform: " + uniform.type());
       }
    }
 
-   private ShaderParameterFloat(ShaderUniformBase shaderUniformBase, String[] strings) {
-      this.name = shaderUniformBase.getName();
-      this.uniform = shaderUniformBase;
+   private ShaderParameterFloat(Uniform uniform, String[] strings) {
+      this.name = uniform.getName();
+      this.uniform = uniform;
       this.indexNames1 = strings;
-      if (!instanceOf(shaderUniformBase, new Class[]{ShaderUniform2i.class, ShaderUniform2f.class, ShaderUniform3f.class, ShaderUniform4f.class})) {
-         throw new IllegalArgumentException("Invalid uniform type for enum: " + this + ", uniform: " + shaderUniformBase.getClass().getName());
+      if (uniform.type().width < 2 || uniform.type().width > 4) {
+         throw new IllegalArgumentException("Invalid uniform type for enum: " + this + ", uniform: " + uniform.type());
       }
    }
 
@@ -112,23 +114,7 @@ public String[] getIndexNames1() {
                   BiomeGenBase biomeGenForCoords3 = Shaders.getCurrentWorld().getBiomeGenForCoords(cameraPosition3);
                   return biomeGenForCoords3 != null ? biomeGenForCoords3.getFloatRainfall() : 0.0F;
                default:
-                  if (this.uniform instanceof ShaderUniform1f) {
-                     return ((ShaderUniform1f)this.uniform).getValue();
-                  } else if (this.uniform instanceof ShaderUniform1i) {
-                     return (float)((ShaderUniform1i)this.uniform).getValue();
-                  } else if (this.uniform instanceof ShaderUniform2i) {
-                     return (float)((ShaderUniform2i)this.uniform).getValue()[n];
-                  } else if (this.uniform instanceof ShaderUniform2f) {
-                     return ((ShaderUniform2f)this.uniform).getValue()[n];
-                  } else if (this.uniform instanceof ShaderUniform3f) {
-                     return ((ShaderUniform3f)this.uniform).getValue()[n];
-                  } else if (this.uniform instanceof ShaderUniform4f) {
-                     return ((ShaderUniform4f)this.uniform).getValue()[n];
-                  } else if (this.uniform instanceof ShaderUniformM4) {
-                     return ((ShaderUniformM4)this.uniform).getValue(n, n2);
-                  } else {
-                     throw new IllegalArgumentException("Unknown uniform type: " + this);
-                  }
+                  return this.uniform.component(n, n2);
             }
          } else {
             Config.warn("Invalid index2, parameter: " + this + ", index: " + n2);
@@ -140,27 +126,11 @@ public String[] getIndexNames1() {
       }
    }
 
-   private static boolean instanceOf(Object obj, Class[] clazzs) {
-      if (obj == null) {
-         return false;
-      } else {
-         Class clazz = obj.getClass();
-
-         for (int i = 0; i < clazzs.length; i++) {
-            if (clazzs[i].isAssignableFrom(clazz)) {
-               return true;
-            }
-         }
-
-         return false;
-      }
-   }
-
    private ShaderParameterFloat(String str) {
       this.name = str;
    }
 
-   public ShaderUniformBase getUniform() {
+   public Uniform getUniform() {
       return this.uniform;
    }
 

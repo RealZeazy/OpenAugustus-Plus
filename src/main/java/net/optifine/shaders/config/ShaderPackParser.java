@@ -1,5 +1,6 @@
 package net.optifine.shaders.config;
 
+import net.minecraft.client.renderer.shader.ProgramUniforms;
 import java.util.Comparator;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -82,6 +83,7 @@ public class ShaderPackParser {
    }
 
    public static CustomUniforms parseCustomUniforms(Properties properties) {
+      ProgramUniforms layout = new ProgramUniforms();
       String str = "uniform";
       String str2 = "variable";
       String str3 = str + ".";
@@ -101,7 +103,7 @@ public class ShaderPackParser {
                SMCLog.warning("Expression already defined: " + str8);
             } else if (str6.equals(str) || str6.equals(str2)) {
                SMCLog.info("Custom " + str6 + ": " + str8);
-               CustomUniform customUniform = parseCustomUniform(str6, str8, str7, str9, map);
+               CustomUniform customUniform = parseCustomUniform(layout, str6, str8, str7, str9, map);
                if (customUniform != null) {
                   map.put(str8, customUniform.getExpression());
                   if (!str6.equals(str2)) {
@@ -116,7 +118,7 @@ public class ShaderPackParser {
          return null;
       } else {
          CustomUniform[] customUniforms = (CustomUniform[])list.toArray(new CustomUniform[list.size()]);
-         return new CustomUniforms(customUniforms, map);
+         return new CustomUniforms(layout, customUniforms, map);
       }
    }
 
@@ -653,7 +655,7 @@ public class ShaderPackParser {
       }
    }
 
-   private static CustomUniform parseCustomUniform(String str, String str2, String str3, String str4, Map map) {
+   private static CustomUniform parseCustomUniform(ProgramUniforms layout, String str, String str2, String str3, String str4, Map map) {
       try {
          UniformType uniformType = UniformType.parse(str3);
          if (uniformType == null) {
@@ -668,7 +670,7 @@ public class ShaderPackParser {
                return null;
             } else {
                expression = makeCached(expression);
-               return new CustomUniform(str2, uniformType, expression);
+               return new CustomUniform(layout, str2, uniformType, expression);
             }
          }
       } catch (ParseException e) {

@@ -1,5 +1,8 @@
 package net.optifine.shaders;
 
+import net.minecraft.client.renderer.shader.ProgramUniforms;
+import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
+import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
 import com.google.common.base.Charsets;
 import java.io.BufferedReader;
 import java.io.File;
@@ -34,7 +37,6 @@ import net.optifine.shaders.config.RenderScale;
 import net.optifine.shaders.config.ScreenShaderOptions;
 import net.augustus.ClientManagers;
 import net.optifine.shaders.config.MacroState;
-import net.optifine.shaders.uniform.ShaderUniforms;
 import net.optifine.texture.TextureType;
 import net.optifine.render.GlAlphaState;
 import net.optifine.texture.InternalFormat;
@@ -89,13 +91,6 @@ import net.optifine.shaders.config.ShaderPackParser;
 import net.optifine.shaders.config.ShaderParser;
 import net.optifine.shaders.config.ShaderProfile;
 import net.optifine.shaders.uniform.CustomUniforms;
-import net.optifine.shaders.uniform.ShaderUniform1f;
-import net.optifine.shaders.uniform.ShaderUniform1i;
-import net.optifine.shaders.uniform.ShaderUniform2i;
-import net.optifine.shaders.uniform.ShaderUniform3f;
-import net.optifine.shaders.uniform.ShaderUniform4f;
-import net.optifine.shaders.uniform.ShaderUniform4i;
-import net.optifine.shaders.uniform.ShaderUniformM4;
 import net.optifine.shaders.uniform.Smoother;
 import net.optifine.util.EntityUtils;
 import net.optifine.util.PropertiesOrdered;
@@ -208,96 +203,96 @@ public class Shaders {
    private static boolean hasGeometryShaders = false;
    public static int atlasSizeX = 0;
    public static int atlasSizeY = 0;
-   private static ShaderUniforms shaderUniforms = new ShaderUniforms();
-   public static ShaderUniform4f uniform_entityColor = shaderUniforms.make4f("entityColor");
-   public static ShaderUniform1i uniform_entityId = shaderUniforms.make1i("entityId");
-   public static ShaderUniform1i uniform_blockEntityId = shaderUniforms.make1i("blockEntityId");
-   public static ShaderUniform1i uniform_texture = shaderUniforms.make1i("texture");
-   public static ShaderUniform1i uniform_lightmap = shaderUniforms.make1i("lightmap");
-   public static ShaderUniform1i uniform_normals = shaderUniforms.make1i("normals");
-   public static ShaderUniform1i uniform_specular = shaderUniforms.make1i("specular");
-   public static ShaderUniform1i uniform_shadow = shaderUniforms.make1i("shadow");
-   public static ShaderUniform1i uniform_watershadow = shaderUniforms.make1i("watershadow");
-   public static ShaderUniform1i uniform_shadowtex0 = shaderUniforms.make1i("shadowtex0");
-   public static ShaderUniform1i uniform_shadowtex1 = shaderUniforms.make1i("shadowtex1");
-   public static ShaderUniform1i uniform_depthtex0 = shaderUniforms.make1i("depthtex0");
-   public static ShaderUniform1i uniform_depthtex1 = shaderUniforms.make1i("depthtex1");
-   public static ShaderUniform1i uniform_shadowcolor = shaderUniforms.make1i("shadowcolor");
-   public static ShaderUniform1i uniform_shadowcolor0 = shaderUniforms.make1i("shadowcolor0");
-   public static ShaderUniform1i uniform_shadowcolor1 = shaderUniforms.make1i("shadowcolor1");
-   public static ShaderUniform1i uniform_noisetex = shaderUniforms.make1i("noisetex");
-   public static ShaderUniform1i uniform_gcolor = shaderUniforms.make1i("gcolor");
-   public static ShaderUniform1i uniform_gdepth = shaderUniforms.make1i("gdepth");
-   public static ShaderUniform1i uniform_gnormal = shaderUniforms.make1i("gnormal");
-   public static ShaderUniform1i uniform_composite = shaderUniforms.make1i("composite");
-   public static ShaderUniform1i uniform_gaux1 = shaderUniforms.make1i("gaux1");
-   public static ShaderUniform1i uniform_gaux2 = shaderUniforms.make1i("gaux2");
-   public static ShaderUniform1i uniform_gaux3 = shaderUniforms.make1i("gaux3");
-   public static ShaderUniform1i uniform_gaux4 = shaderUniforms.make1i("gaux4");
-   public static ShaderUniform1i uniform_colortex0 = shaderUniforms.make1i("colortex0");
-   public static ShaderUniform1i uniform_colortex1 = shaderUniforms.make1i("colortex1");
-   public static ShaderUniform1i uniform_colortex2 = shaderUniforms.make1i("colortex2");
-   public static ShaderUniform1i uniform_colortex3 = shaderUniforms.make1i("colortex3");
-   public static ShaderUniform1i uniform_colortex4 = shaderUniforms.make1i("colortex4");
-   public static ShaderUniform1i uniform_colortex5 = shaderUniforms.make1i("colortex5");
-   public static ShaderUniform1i uniform_colortex6 = shaderUniforms.make1i("colortex6");
-   public static ShaderUniform1i uniform_colortex7 = shaderUniforms.make1i("colortex7");
-   public static ShaderUniform1i uniform_gdepthtex = shaderUniforms.make1i("gdepthtex");
-   public static ShaderUniform1i uniform_depthtex2 = shaderUniforms.make1i("depthtex2");
-   public static ShaderUniform1i uniform_tex = shaderUniforms.make1i("tex");
-   public static ShaderUniform1i uniform_heldItemId = shaderUniforms.make1i("heldItemId");
-   public static ShaderUniform1i uniform_heldBlockLightValue = shaderUniforms.make1i("heldBlockLightValue");
-   public static ShaderUniform1i uniform_heldItemId2 = shaderUniforms.make1i("heldItemId2");
-   public static ShaderUniform1i uniform_heldBlockLightValue2 = shaderUniforms.make1i("heldBlockLightValue2");
-   public static ShaderUniform1i uniform_fogMode = shaderUniforms.make1i("fogMode");
-   public static ShaderUniform1f uniform_fogDensity = shaderUniforms.make1f("fogDensity");
-   public static ShaderUniform3f uniform_fogColor = shaderUniforms.make3f("fogColor");
-   public static ShaderUniform3f uniform_skyColor = shaderUniforms.make3f("skyColor");
-   public static ShaderUniform1i uniform_worldTime = shaderUniforms.make1i("worldTime");
-   public static ShaderUniform1i uniform_worldDay = shaderUniforms.make1i("worldDay");
-   public static ShaderUniform1i uniform_moonPhase = shaderUniforms.make1i("moonPhase");
-   public static ShaderUniform1i uniform_frameCounter = shaderUniforms.make1i("frameCounter");
-   public static ShaderUniform1f uniform_frameTime = shaderUniforms.make1f("frameTime");
-   public static ShaderUniform1f uniform_frameTimeCounter = shaderUniforms.make1f("frameTimeCounter");
-   public static ShaderUniform1f uniform_sunAngle = shaderUniforms.make1f("sunAngle");
-   public static ShaderUniform1f uniform_shadowAngle = shaderUniforms.make1f("shadowAngle");
-   public static ShaderUniform1f uniform_rainStrength = shaderUniforms.make1f("rainStrength");
-   public static ShaderUniform1f uniform_aspectRatio = shaderUniforms.make1f("aspectRatio");
-   public static ShaderUniform1f uniform_viewWidth = shaderUniforms.make1f("viewWidth");
-   public static ShaderUniform1f uniform_viewHeight = shaderUniforms.make1f("viewHeight");
-   public static ShaderUniform1f uniform_near = shaderUniforms.make1f("near");
-   public static ShaderUniform1f uniform_far = shaderUniforms.make1f("far");
-   public static ShaderUniform3f uniform_sunPosition = shaderUniforms.make3f("sunPosition");
-   public static ShaderUniform3f uniform_moonPosition = shaderUniforms.make3f("moonPosition");
-   public static ShaderUniform3f uniform_shadowLightPosition = shaderUniforms.make3f("shadowLightPosition");
-   public static ShaderUniform3f uniform_upPosition = shaderUniforms.make3f("upPosition");
-   public static ShaderUniform3f uniform_previousCameraPosition = shaderUniforms.make3f("previousCameraPosition");
-   public static ShaderUniform3f uniform_cameraPosition = shaderUniforms.make3f("cameraPosition");
-   public static ShaderUniformM4 uniform_gbufferModelView = shaderUniforms.makeM4("gbufferModelView");
-   public static ShaderUniformM4 uniform_gbufferModelViewInverse = shaderUniforms.makeM4("gbufferModelViewInverse");
-   public static ShaderUniformM4 uniform_gbufferPreviousProjection = shaderUniforms.makeM4("gbufferPreviousProjection");
-   public static ShaderUniformM4 uniform_gbufferProjection = shaderUniforms.makeM4("gbufferProjection");
-   public static ShaderUniformM4 uniform_gbufferProjectionInverse = shaderUniforms.makeM4("gbufferProjectionInverse");
-   public static ShaderUniformM4 uniform_gbufferPreviousModelView = shaderUniforms.makeM4("gbufferPreviousModelView");
-   public static ShaderUniformM4 uniform_shadowProjection = shaderUniforms.makeM4("shadowProjection");
-   public static ShaderUniformM4 uniform_shadowProjectionInverse = shaderUniforms.makeM4("shadowProjectionInverse");
-   public static ShaderUniformM4 uniform_shadowModelView = shaderUniforms.makeM4("shadowModelView");
-   public static ShaderUniformM4 uniform_shadowModelViewInverse = shaderUniforms.makeM4("shadowModelViewInverse");
-   public static ShaderUniform1f uniform_wetness = shaderUniforms.make1f("wetness");
-   public static ShaderUniform1f uniform_eyeAltitude = shaderUniforms.make1f("eyeAltitude");
-   public static ShaderUniform2i uniform_eyeBrightness = shaderUniforms.make2i("eyeBrightness");
-   public static ShaderUniform2i uniform_eyeBrightnessSmooth = shaderUniforms.make2i("eyeBrightnessSmooth");
-   public static ShaderUniform2i uniform_terrainTextureSize = shaderUniforms.make2i("terrainTextureSize");
-   public static ShaderUniform1i uniform_terrainIconSize = shaderUniforms.make1i("terrainIconSize");
-   public static ShaderUniform1i uniform_isEyeInWater = shaderUniforms.make1i("isEyeInWater");
-   public static ShaderUniform1f uniform_nightVision = shaderUniforms.make1f("nightVision");
-   public static ShaderUniform1f uniform_blindness = shaderUniforms.make1f("blindness");
-   public static ShaderUniform1f uniform_screenBrightness = shaderUniforms.make1f("screenBrightness");
-   public static ShaderUniform1i uniform_hideGUI = shaderUniforms.make1i("hideGUI");
-   public static ShaderUniform1f uniform_centerDepthSmooth = shaderUniforms.make1f("centerDepthSmooth");
-   public static ShaderUniform2i uniform_atlasSize = shaderUniforms.make2i("atlasSize");
-   public static ShaderUniform4i uniform_blendFunc = shaderUniforms.make4i("blendFunc");
-   public static ShaderUniform1i uniform_instanceId = shaderUniforms.make1i("instanceId");
+   private static final ProgramUniforms shaderUniforms = new ProgramUniforms();
+   public static Uniform uniform_entityColor = shaderUniforms.declare("entityColor", Type.VEC4);
+   public static Uniform uniform_entityId = shaderUniforms.declare("entityId", Type.INT);
+   public static Uniform uniform_blockEntityId = shaderUniforms.declare("blockEntityId", Type.INT);
+   public static Uniform uniform_texture = shaderUniforms.declare("texture", Type.INT);
+   public static Uniform uniform_lightmap = shaderUniforms.declare("lightmap", Type.INT);
+   public static Uniform uniform_normals = shaderUniforms.declare("normals", Type.INT);
+   public static Uniform uniform_specular = shaderUniforms.declare("specular", Type.INT);
+   public static Uniform uniform_shadow = shaderUniforms.declare("shadow", Type.INT);
+   public static Uniform uniform_watershadow = shaderUniforms.declare("watershadow", Type.INT);
+   public static Uniform uniform_shadowtex0 = shaderUniforms.declare("shadowtex0", Type.INT);
+   public static Uniform uniform_shadowtex1 = shaderUniforms.declare("shadowtex1", Type.INT);
+   public static Uniform uniform_depthtex0 = shaderUniforms.declare("depthtex0", Type.INT);
+   public static Uniform uniform_depthtex1 = shaderUniforms.declare("depthtex1", Type.INT);
+   public static Uniform uniform_shadowcolor = shaderUniforms.declare("shadowcolor", Type.INT);
+   public static Uniform uniform_shadowcolor0 = shaderUniforms.declare("shadowcolor0", Type.INT);
+   public static Uniform uniform_shadowcolor1 = shaderUniforms.declare("shadowcolor1", Type.INT);
+   public static Uniform uniform_noisetex = shaderUniforms.declare("noisetex", Type.INT);
+   public static Uniform uniform_gcolor = shaderUniforms.declare("gcolor", Type.INT);
+   public static Uniform uniform_gdepth = shaderUniforms.declare("gdepth", Type.INT);
+   public static Uniform uniform_gnormal = shaderUniforms.declare("gnormal", Type.INT);
+   public static Uniform uniform_composite = shaderUniforms.declare("composite", Type.INT);
+   public static Uniform uniform_gaux1 = shaderUniforms.declare("gaux1", Type.INT);
+   public static Uniform uniform_gaux2 = shaderUniforms.declare("gaux2", Type.INT);
+   public static Uniform uniform_gaux3 = shaderUniforms.declare("gaux3", Type.INT);
+   public static Uniform uniform_gaux4 = shaderUniforms.declare("gaux4", Type.INT);
+   public static Uniform uniform_colortex0 = shaderUniforms.declare("colortex0", Type.INT);
+   public static Uniform uniform_colortex1 = shaderUniforms.declare("colortex1", Type.INT);
+   public static Uniform uniform_colortex2 = shaderUniforms.declare("colortex2", Type.INT);
+   public static Uniform uniform_colortex3 = shaderUniforms.declare("colortex3", Type.INT);
+   public static Uniform uniform_colortex4 = shaderUniforms.declare("colortex4", Type.INT);
+   public static Uniform uniform_colortex5 = shaderUniforms.declare("colortex5", Type.INT);
+   public static Uniform uniform_colortex6 = shaderUniforms.declare("colortex6", Type.INT);
+   public static Uniform uniform_colortex7 = shaderUniforms.declare("colortex7", Type.INT);
+   public static Uniform uniform_gdepthtex = shaderUniforms.declare("gdepthtex", Type.INT);
+   public static Uniform uniform_depthtex2 = shaderUniforms.declare("depthtex2", Type.INT);
+   public static Uniform uniform_tex = shaderUniforms.declare("tex", Type.INT);
+   public static Uniform uniform_heldItemId = shaderUniforms.declare("heldItemId", Type.INT);
+   public static Uniform uniform_heldBlockLightValue = shaderUniforms.declare("heldBlockLightValue", Type.INT);
+   public static Uniform uniform_heldItemId2 = shaderUniforms.declare("heldItemId2", Type.INT);
+   public static Uniform uniform_heldBlockLightValue2 = shaderUniforms.declare("heldBlockLightValue2", Type.INT);
+   public static Uniform uniform_fogMode = shaderUniforms.declare("fogMode", Type.INT);
+   public static Uniform uniform_fogDensity = shaderUniforms.declare("fogDensity", Type.FLOAT);
+   public static Uniform uniform_fogColor = shaderUniforms.declare("fogColor", Type.VEC3);
+   public static Uniform uniform_skyColor = shaderUniforms.declare("skyColor", Type.VEC3);
+   public static Uniform uniform_worldTime = shaderUniforms.declare("worldTime", Type.INT);
+   public static Uniform uniform_worldDay = shaderUniforms.declare("worldDay", Type.INT);
+   public static Uniform uniform_moonPhase = shaderUniforms.declare("moonPhase", Type.INT);
+   public static Uniform uniform_frameCounter = shaderUniforms.declare("frameCounter", Type.INT);
+   public static Uniform uniform_frameTime = shaderUniforms.declare("frameTime", Type.FLOAT);
+   public static Uniform uniform_frameTimeCounter = shaderUniforms.declare("frameTimeCounter", Type.FLOAT);
+   public static Uniform uniform_sunAngle = shaderUniforms.declare("sunAngle", Type.FLOAT);
+   public static Uniform uniform_shadowAngle = shaderUniforms.declare("shadowAngle", Type.FLOAT);
+   public static Uniform uniform_rainStrength = shaderUniforms.declare("rainStrength", Type.FLOAT);
+   public static Uniform uniform_aspectRatio = shaderUniforms.declare("aspectRatio", Type.FLOAT);
+   public static Uniform uniform_viewWidth = shaderUniforms.declare("viewWidth", Type.FLOAT);
+   public static Uniform uniform_viewHeight = shaderUniforms.declare("viewHeight", Type.FLOAT);
+   public static Uniform uniform_near = shaderUniforms.declare("near", Type.FLOAT);
+   public static Uniform uniform_far = shaderUniforms.declare("far", Type.FLOAT);
+   public static Uniform uniform_sunPosition = shaderUniforms.declare("sunPosition", Type.VEC3);
+   public static Uniform uniform_moonPosition = shaderUniforms.declare("moonPosition", Type.VEC3);
+   public static Uniform uniform_shadowLightPosition = shaderUniforms.declare("shadowLightPosition", Type.VEC3);
+   public static Uniform uniform_upPosition = shaderUniforms.declare("upPosition", Type.VEC3);
+   public static Uniform uniform_previousCameraPosition = shaderUniforms.declare("previousCameraPosition", Type.VEC3);
+   public static Uniform uniform_cameraPosition = shaderUniforms.declare("cameraPosition", Type.VEC3);
+   public static Uniform uniform_gbufferModelView = shaderUniforms.declare("gbufferModelView", Type.MAT4);
+   public static Uniform uniform_gbufferModelViewInverse = shaderUniforms.declare("gbufferModelViewInverse", Type.MAT4);
+   public static Uniform uniform_gbufferPreviousProjection = shaderUniforms.declare("gbufferPreviousProjection", Type.MAT4);
+   public static Uniform uniform_gbufferProjection = shaderUniforms.declare("gbufferProjection", Type.MAT4);
+   public static Uniform uniform_gbufferProjectionInverse = shaderUniforms.declare("gbufferProjectionInverse", Type.MAT4);
+   public static Uniform uniform_gbufferPreviousModelView = shaderUniforms.declare("gbufferPreviousModelView", Type.MAT4);
+   public static Uniform uniform_shadowProjection = shaderUniforms.declare("shadowProjection", Type.MAT4);
+   public static Uniform uniform_shadowProjectionInverse = shaderUniforms.declare("shadowProjectionInverse", Type.MAT4);
+   public static Uniform uniform_shadowModelView = shaderUniforms.declare("shadowModelView", Type.MAT4);
+   public static Uniform uniform_shadowModelViewInverse = shaderUniforms.declare("shadowModelViewInverse", Type.MAT4);
+   public static Uniform uniform_wetness = shaderUniforms.declare("wetness", Type.FLOAT);
+   public static Uniform uniform_eyeAltitude = shaderUniforms.declare("eyeAltitude", Type.FLOAT);
+   public static Uniform uniform_eyeBrightness = shaderUniforms.declare("eyeBrightness", Type.IVEC2);
+   public static Uniform uniform_eyeBrightnessSmooth = shaderUniforms.declare("eyeBrightnessSmooth", Type.IVEC2);
+   public static Uniform uniform_terrainTextureSize = shaderUniforms.declare("terrainTextureSize", Type.IVEC2);
+   public static Uniform uniform_terrainIconSize = shaderUniforms.declare("terrainIconSize", Type.INT);
+   public static Uniform uniform_isEyeInWater = shaderUniforms.declare("isEyeInWater", Type.INT);
+   public static Uniform uniform_nightVision = shaderUniforms.declare("nightVision", Type.FLOAT);
+   public static Uniform uniform_blindness = shaderUniforms.declare("blindness", Type.FLOAT);
+   public static Uniform uniform_screenBrightness = shaderUniforms.declare("screenBrightness", Type.FLOAT);
+   public static Uniform uniform_hideGUI = shaderUniforms.declare("hideGUI", Type.INT);
+   public static Uniform uniform_centerDepthSmooth = shaderUniforms.declare("centerDepthSmooth", Type.FLOAT);
+   public static Uniform uniform_atlasSize = shaderUniforms.declare("atlasSize", Type.IVEC2);
+   public static Uniform uniform_blendFunc = shaderUniforms.declare("blendFunc", Type.IVEC4);
+   public static Uniform uniform_instanceId = shaderUniforms.declare("instanceId", Type.INT);
    public static double previousCameraPositionX;
    public static double previousCameraPositionY;
    public static double previousCameraPositionZ;
@@ -1064,8 +1059,8 @@ public class Shaders {
       }
    }
 
-   private static void setProgramUniform1i(ShaderUniform1i shaderUniform1i, int n) {
-      shaderUniform1i.setValue(n);
+   private static void setProgramUniform1i(Uniform uniform, int n) {
+      uniform.setValue(n);
    }
 
    public static void beginBeaconBeam() {
@@ -1209,8 +1204,8 @@ public class Shaders {
       needResizeShadow = true;
    }
 
-   private static void setProgramUniform2i(ShaderUniform2i shaderUniform2i, int n, int n2) {
-      shaderUniform2i.setValue(n, n2);
+   private static void setProgramUniform2i(Uniform uniform, int n, int n2) {
+      uniform.setValue(n, n2);
    }
 
    public static void setItemToRenderOff(ItemStack stack) {
@@ -1271,8 +1266,8 @@ public class Shaders {
       }
    }
 
-   private static void setProgramUniform1f(ShaderUniform1f shaderUniform1f, float f) {
-      shaderUniform1f.setValue(f);
+   private static void setProgramUniform1f(Uniform uniform, float f) {
+      uniform.setValue(f);
    }
 
    public static void endClouds() {
@@ -2109,8 +2104,8 @@ public class Shaders {
       return shaderPackOptionSliders == null ? false : shaderPackOptionSliders.contains(str);
    }
 
-   private static void setProgramUniform3f(ShaderUniform3f shaderUniform3f, float f, float f2, float f3) {
-      shaderUniform3f.setValue(f, f2, f3);
+   private static void setProgramUniform3f(Uniform uniform, float f, float f2, float f3) {
+      uniform.setValue(f, f2, f3);
    }
 
    private static void setupShadowFrameBuffer() {
@@ -2970,8 +2965,8 @@ public class Shaders {
       enableTexture2D();
    }
 
-   private static void setProgramUniformMatrix4ARB(ShaderUniformM4 shaderUniformM4, boolean flag, FloatBuffer floatBuffer) {
-      shaderUniformM4.setValue(flag, floatBuffer);
+   private static void setProgramUniformMatrix4ARB(Uniform uniform, boolean flag, FloatBuffer floatBuffer) {
+      uniform.setValue(flag, floatBuffer);
    }
 
    public static void setFogMode(int n) {
