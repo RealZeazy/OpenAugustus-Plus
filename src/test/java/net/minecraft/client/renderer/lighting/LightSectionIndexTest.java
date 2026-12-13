@@ -4,9 +4,11 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Random;
 import net.minecraft.client.renderer.lighting.LightSectionIndex.Light;
+import org.junit.Test;
 
 public final class LightSectionIndexTest {
-   public static void main(String[] args) {
+   @Test
+   public void matchesBlockLightAtSectionBoundariesAndRandomPositions() {
       verifySections();
       Random random = new Random(189);
       for (int count : new int[]{0, 1, 8, 64, 256}) {

@@ -5,9 +5,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.Test;
 
 public final class VideoOptionsTest {
-   public static void main(String[] args) throws Exception {
+   @Test
+   public void preservesLegacyOptionsOnSave() throws Exception {
       Path folder = Files.createTempDirectory("video-options");
       Path file = folder.resolve("optionsofEL.txt");
       try {

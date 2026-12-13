@@ -19,6 +19,7 @@ val javafxVersion = "17.0.21"
 val javafxModules = listOf("base", "graphics", "controls", "media", "web", "swing")
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation(files("libs/augustus-runtime-deps.jar"))
     implementation(files("libs/augustus-compat-guava.jar"))
     implementation("org.apache.commons:commons-lang3:3.3.2") { isTransitive = false }
@@ -76,4 +77,13 @@ tasks.register<JavaExec>("runClient") {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
     jvmArgs("-Xmx2G")
     doFirst { workingDir.mkdirs() }
+}
+
+tasks.named<JavaCompile>("compileTestJava") {
+    options.encoding = "UTF-8"
+    options.release.set(8)
+}
+
+tasks.test {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
 }

@@ -3,9 +3,11 @@ package net.minecraft.client.renderer.shader;
 import java.nio.FloatBuffer;
 import net.minecraft.client.renderer.shader.ProgramUniforms.Type;
 import net.minecraft.client.renderer.shader.ProgramUniforms.Uniform;
+import org.junit.Test;
 
 public final class ProgramUniformsTest {
-   public static void main(String[] args) {
+   @Test
+   public void keepsValuesSeparateForSparseProgramNamesAndClearsOnRelink() {
       ProgramUniforms layout = new ProgramUniforms();
       Uniform light = layout.declare("light", Type.FLOAT);
       Uniform position = layout.declare("position", Type.IVEC2);

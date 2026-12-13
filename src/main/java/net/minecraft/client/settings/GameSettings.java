@@ -60,7 +60,7 @@ public class GameSettings {
    public static final int ANIM_GENERATED = 1;
    public static final int ANIM_OFF = 2;
    public static final String DEFAULT_STR = "Default";
-   private static final Logger LOGGER = LogManager.getLogger();
+   private static final Logger LOGGER = LogManager.getLogger(GameSettings.class);
    private static final Gson gson = new Gson();
    private static final ParameterizedType typeListString = new GameSettings.DefaultParameterizedType();
    private static final String[] GUISCALES = new String[]{
