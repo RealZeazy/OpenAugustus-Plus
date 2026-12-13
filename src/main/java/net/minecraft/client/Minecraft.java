@@ -13,7 +13,6 @@ import baritone.api.utils.IPlayerContext;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Queues;
-import com.google.common.collect.Sets;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.ListenableFutureTask;
@@ -36,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +77,6 @@ import net.augustus.events.KeyInputSource;
 import net.augustus.events.EventBlockPlace;
 import net.augustus.utils.math.DoubleSampleWindow;
 import net.augustus.events.listeners.GameLoopListener;
-import net.augustus.utils.input.RawMouseInputThread;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.viaversion.ViaAugustus;
 import net.augustus.events.EventTimer;
@@ -250,7 +247,6 @@ public class Minecraft implements IThreadListener {
    private static final Logger LOGGER;
    public static final boolean isRunningOnMac;
    public static byte[] memoryReserve;
-   private static final List macDisplayModes;
    private final File fileResourcepacks;
    private final PropertyMap twitchDetails;
    private ServerData currentServerData;
@@ -285,8 +281,6 @@ public class Minecraft implements IThreadListener {
    public LoadingScreenRenderer loadingScreen;
    public EntityRenderer entityRenderer;
    public int leftClickCounter;
-   private int tempDisplayWidth;
-   private int tempDisplayHeight;
    private IntegratedServer theIntegratedServer;
    public GuiAchievement guiAchievement;
    public GuiIngameHook ingameGUI;
@@ -729,11 +723,14 @@ public class Minecraft implements IThreadListener {
       this.mcProfiler.startSection("display_update");
       Display.update();
       this.mcProfiler.endSection();
+      if (Display.wasFocusLost()) {
+         KeyBinding.unPressAllKeys();
+      }
       this.checkWindowResize();
    }
 
    public static long getSystemTime() {
-      return Sys.getTime() * 1000L / Sys.getTimerResolution();
+      return Sys.getTime() / (Sys.getTimerResolution() / 1000L);
    }
 
    public synchronized void setSession(Session session2) {
@@ -3809,45 +3806,15 @@ public class Minecraft implements IThreadListener {
    }
 
    public void toggleFullscreen() {
-
       try {
-         this.fullscreen = !this.fullscreen;
+         Display.setFullscreen(!this.fullscreen);
+         this.fullscreen = Display.isFullscreen();
          this.gameSettings.fullScreen = this.fullscreen;
-         if (this.fullscreen) {
-            this.updateDisplayMode();
-            this.displayWidth = Display.getDisplayMode().getWidth();
-            this.displayHeight = Display.getDisplayMode().getHeight();
-            if (this.displayWidth <= 0) {
-               this.displayWidth = 1;
-            }
-
-            if (this.displayHeight <= 0) {
-               this.displayHeight = 1;
-            }
-         } else {
-            Display.setDisplayMode(new DisplayMode(this.tempDisplayWidth, this.tempDisplayHeight));
-            this.displayWidth = this.tempDisplayWidth;
-            this.displayHeight = this.tempDisplayHeight;
-            if (this.displayWidth <= 0) {
-               this.displayWidth = 1;
-            }
-
-            if (this.displayHeight <= 0) {
-               this.displayHeight = 1;
-            }
-         }
-
-         WindowResizeListener.onWindowResize(this.displayWidth, this.displayHeight);
-         if (this.currentScreen != null) {
-            this.resize(this.displayWidth, this.displayHeight);
-         } else {
-            this.updateFramebufferSize();
-         }
-
-         Display.setFullscreen(this.fullscreen);
+         this.resize(Display.getWidth(), Display.getHeight());
          Display.setVSyncEnabled(this.gameSettings.enableVsync);
          this.updateDisplay();
       } catch (Exception e) {
+         this.gameSettings.fullScreen = this.fullscreen = Display.isFullscreen();
          LOGGER.error("Couldn't toggle fullscreen", e);
       }
    }
@@ -4237,151 +4204,6 @@ public class Minecraft implements IThreadListener {
       }
    }
 
-   private void updateDisplayMode() throws LWJGLException {
-      HashSet set = Sets.newHashSet();
-      int n = (isControlFlowFlag()) ? 1 : 0;
-      Collections.addAll(set, Display.getAvailableDisplayModes());
-      boolean flag = (n != 0);
-      DisplayMode desktopDisplayMode = Display.getDesktopDisplayMode();
-      if (!flag) {
-         if (!set.contains(desktopDisplayMode) && Util.getOSType() == Util.EnumOS.OSX) {
-            outerLoop:
-            for (DisplayMode displayMode : (Iterable<DisplayMode>)(macDisplayModes)) {
-               int n2 = 1;
-               if (flag) {
-                  return;
-               }
-
-               Iterator it = set.iterator();
-
-               outerLoop2:
-               while (true) {
-                  DisplayMode displayMode2;
-                  int n3;
-                  if (it.hasNext()) {
-                     displayMode2 = (DisplayMode)it.next();
-                     n = displayMode2.getBitsPerPixel();
-                     n3 = 32;
-                     if (!flag) {
-                        exitBlock: {
-                           if (!flag) {
-                              if (n != 32) {
-                                 if (!flag) {
-                                    continue;
-                                 }
-                                 break exitBlock;
-                              }
-
-                              n = displayMode2.getWidth();
-                              n3 = displayMode.getWidth();
-                           }
-
-                           if (!flag) {
-                              if (n == n3) {
-                                 n = displayMode2.getHeight();
-                                 if (!flag) {
-                                    if (n == displayMode.getHeight()) {
-                                       n2 = 0;
-                                       if (flag && !flag) {
-                                          continue;
-                                       }
-                                    } else if (!flag) {
-                                       continue;
-                                    }
-                                 } else {
-                                    n2 = n;
-                                    if (flag && !flag) {
-                                       continue;
-                                    }
-                                 }
-                              } else if (!flag) {
-                                 continue;
-                              }
-                           } else if (n == n3) {
-                              n2 = 0;
-                              if (flag && !flag) {
-                                 continue;
-                              }
-                           } else if (!flag) {
-                              continue;
-                           }
-                        }
-
-                        if (n2 != 0) {
-                           break;
-                        }
-
-                        it = set.iterator();
-                        if (!it.hasNext()) {
-                           continue outerLoop;
-                        }
-
-                        displayMode2 = (DisplayMode)it.next();
-                        n = displayMode2.getBitsPerPixel();
-                        n3 = 32;
-                     }
-                  } else {
-                     if (n2 != 0) {
-                        break;
-                     }
-
-                     it = set.iterator();
-                     if (!it.hasNext()) {
-                        continue outerLoop;
-                     }
-
-                     displayMode2 = (DisplayMode)it.next();
-                     n = displayMode2.getBitsPerPixel();
-                     n3 = 32;
-                  }
-
-                  while (true) {
-                     if (!flag) {
-                        if (n == n3) {
-                           n = displayMode2.getWidth();
-                           n3 = displayMode.getWidth() / 2;
-                           if (!flag) {
-                              if (n == n3 && displayMode2.getHeight() == displayMode.getHeight() / 2) {
-                                 desktopDisplayMode = displayMode2;
-                                 break outerLoop2;
-                              }
-                           } else if (n == n3) {
-                              desktopDisplayMode = displayMode2;
-                              break outerLoop2;
-                           }
-                        }
-                     } else if (!flag) {
-                        if (n == n3 && displayMode2.getHeight() == displayMode.getHeight() / 2) {
-                           desktopDisplayMode = displayMode2;
-                           break outerLoop2;
-                        }
-                     } else if (n == n3) {
-                        desktopDisplayMode = displayMode2;
-                        break outerLoop2;
-                     }
-
-                     if (!it.hasNext()) {
-                        continue outerLoop;
-                     }
-
-                     displayMode2 = (DisplayMode)it.next();
-                     n = displayMode2.getBitsPerPixel();
-                     n3 = 32;
-                  }
-               }
-
-               if (flag) {
-                  break;
-               }
-            }
-         }
-
-         Display.setDisplayMode(desktopDisplayMode);
-         this.displayWidth = desktopDisplayMode.getWidth();
-         this.displayHeight = desktopDisplayMode.getHeight();
-      }
-   }
-
    public static String accessVersion(Minecraft mc) {
       return mc.version;
    }
@@ -4401,7 +4223,6 @@ public class Minecraft implements IThreadListener {
       boolean flag = false, flag2 = false;
       boolean flag3;
       Minecraft mc;
-      RawMouseInputThread.INSTANCE.start();
       boolean isControlFlowDisabled = isControlFlowDisabled();
       this.gameSettings = new GameSettings(this, this.mcDataDir);
       KeyBinding.rebuildMovementKeyMap();
@@ -5705,34 +5526,20 @@ public class Minecraft implements IThreadListener {
 
    private void createDisplay() throws LWJGLException {
       Display.setResizable(true);
-      boolean isControlFlowFlag = isControlFlowFlag();
       Display.setTitle(Augustus.getInstance().getName() + " " + Augustus.getInstance().getVersion());
-
+      Display.setVSyncEnabled(this.gameSettings.enableVsync);
+      PixelFormat format = new PixelFormat().withDepthBits(24);
       try {
-         Display.create(new PixelFormat().withDepthBits(24));
+         Display.create(format.withSamples(Math.max(0, this.gameSettings.ofAaLevel)));
       } catch (LWJGLException e) {
-         LOGGER.error("Couldn't set pixel format", e);
-
-         try {
-            Thread.sleep(1000L);
-         } catch (InterruptedException e2) {
-         }
-
-         exitBlock: {
-            Minecraft mc = this;
-            if (!isControlFlowFlag) {
-               if (!this.fullscreen) {
-                  break exitBlock;
-               }
-
-               mc = this;
-            }
-
-            mc.updateDisplayMode();
-         }
-
-         Display.create();
+         if (this.gameSettings.ofAaLevel <= 0) throw e;
+         LOGGER.warn("Could not create multisampled window, retrying without MSAA", e);
+         this.setWindowIcon(false);
+         this.setInitialDisplayMode();
+         Display.create(format);
       }
+      this.displayWidth = Display.getWidth();
+      this.displayHeight = Display.getHeight();
    }
 
    public ByteBuffer readImageToBuffer(InputStream in) throws IOException {
@@ -5868,8 +5675,6 @@ public class Minecraft implements IThreadListener {
       }
 
       this.displayHeight = height;
-      this.tempDisplayWidth = gameConfiguration.displayInfo.width;
-      this.tempDisplayHeight = gameConfiguration.displayInfo.height;
       this.fullscreen = gameConfiguration.displayInfo.fullscreen;
       this.java64bit = isJvm64bit();
       this.theIntegratedServer = new IntegratedServer(this);
@@ -6027,27 +5832,8 @@ public class Minecraft implements IThreadListener {
    }
 
    private void setInitialDisplayMode() throws LWJGLException {
-      exitBlock: {
-         boolean isControlFlowDisabled = isControlFlowDisabled();
-         boolean fullscreen2 = this.fullscreen;
-         if (isControlFlowDisabled) {
-            if (!this.fullscreen) {
-               break exitBlock;
-            }
-
-            fullscreen2 = true;
-         }
-
-         Display.setFullscreen(fullscreen2);
-         DisplayMode displayMode = Display.getDisplayMode();
-         this.displayWidth = Math.max(1, displayMode.getWidth());
-         this.displayHeight = Math.max(1, displayMode.getHeight());
-         if (isControlFlowDisabled) {
-            return;
-         }
-      }
-
-      Display.setDisplayMode(new DisplayMode(this.displayWidth, this.displayHeight));
+      Display.setDisplayMode(new DisplayMode(Math.max(1, this.displayWidth), Math.max(1, this.displayHeight)));
+      Display.setFullscreen(this.fullscreen);
    }
 
    public static LanguageManager accessMcLanguageManager(Minecraft mc) {
@@ -6091,69 +5877,9 @@ public class Minecraft implements IThreadListener {
    }
 
    public void checkWindowResize() {
-      Minecraft mc = null;
-      boolean isControlFlowFlag = isControlFlowFlag();
-      int n = (this.fullscreen) ? 1 : 0;
-      if (!isControlFlowFlag) {
-         if (this.fullscreen) {
-            return;
-         }
-
-         n = (Display.wasResized()) ? 1 : 0;
+      if (Display.wasResized() && (this.displayWidth != Display.getWidth() || this.displayHeight != Display.getHeight())) {
+         this.resize(Display.getWidth(), Display.getHeight());
       }
-
-      if (!isControlFlowFlag) {
-         if (n == 0) {
-            return;
-         }
-
-         n = this.displayWidth;
-      }
-
-      int n2 = n;
-      int displayHeight2 = this.displayHeight;
-      this.displayWidth = Display.getWidth();
-      this.displayHeight = Display.getHeight();
-      n = this.displayWidth;
-      exitBlock:
-      if (!isControlFlowFlag) {
-         if (this.displayWidth == n2) {
-            n = this.displayHeight;
-            if (isControlFlowFlag) {
-               break exitBlock;
-            }
-
-            if (this.displayHeight == displayHeight2) {
-               return;
-            }
-         }
-
-         n = this.displayWidth;
-      }
-
-      exitBlock2: {
-         if (!isControlFlowFlag) {
-            if (n <= 0) {
-               this.displayWidth = 1;
-            }
-
-            mc = this;
-            if (isControlFlowFlag) {
-               break exitBlock2;
-            }
-
-            n = this.displayHeight;
-         }
-
-         if (n <= 0) {
-            this.displayHeight = 1;
-         }
-
-         mc = this;
-      }
-
-      int displayHeight3 = this.displayHeight;
-      mc.resize(this.displayWidth, displayHeight3);
    }
 
    public static int getDebugFPS() {
@@ -7219,7 +6945,6 @@ public class Minecraft implements IThreadListener {
       LOGGER = LogManager.getLogger();
       isRunningOnMac = Util.getOSType() == Util.EnumOS.OSX;
       memoryReserve = new byte[10485760];
-      macDisplayModes = Lists.newArrayList(new DisplayMode[]{new DisplayMode(2560, 1600), new DisplayMode(2880, 1800)});
    }
 
 

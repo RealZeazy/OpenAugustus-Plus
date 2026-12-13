@@ -83,7 +83,7 @@ public class ShaderProgram {
    }
 
    public void setUniform1fv(long l, String str, FloatBuffer floatBuffer) {
-      GL20.glUniform1(this.getUniformLocation(str), floatBuffer);
+      GL20.glUniform1fv(this.getUniformLocation(str), floatBuffer);
    }
 
    public void setUniform4f(String str, float f, float f2, float f3, float f4) {

@@ -3,27 +3,20 @@ package net.augustus.modules.misc;
 import java.awt.Color;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.utils.input.RawMouseInputThread;
-import net.java.games.input.Mouse;
-import net.minecraft.client.Minecraft;
+import org.lwjgl.input.Mouse;
 
 public class RawMouseInput extends Module {
-   private static boolean active = false;
+   private static volatile boolean active = false;
 
    public RawMouseInput() {
        super("RawMouseInput", "RohMausEingabe", new Color(255, 211, 99), Categorys.MISC);
    }
 
    public void onEnable() {
-      if (!Minecraft.isRunningOnMac) {
-         RawMouseInputThread.INSTANCE.controllerEnvironment = RawMouseInputThread.createDefaultControllerEnvironment();
-         RawMouseInputThread.INSTANCE.setMouseDevice(null);
-         setActive(true);
-      }
+      setActive(true);
    }
 
    public void onDisable() {
-      RawMouseInputThread.INSTANCE.setMouseDevice(null);
       setActive(false);
    }
 
@@ -36,6 +29,7 @@ public class RawMouseInput extends Module {
 
    public static void setActive(boolean flag) {
       active = flag;
+      Mouse.setRawInput(flag);
    }
 
 }

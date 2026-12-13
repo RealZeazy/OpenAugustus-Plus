@@ -4,6 +4,8 @@ import net.minecraft.client.settings.GameSettings;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryStack;
 import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
 import net.optifine.config.Config;
@@ -13,7 +15,7 @@ import org.lwjgl.opengl.ARBMultitexture;
 import org.lwjgl.opengl.ARBShaderObjects;
 import org.lwjgl.opengl.ARBVertexBufferObject;
 import org.lwjgl.opengl.ARBVertexShader;
-import org.lwjgl.opengl.ContextCapabilities;
+import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.EXTBlendFuncSeparate;
 import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
@@ -23,7 +25,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
-import org.lwjgl.opengl.GLContext;
+import org.lwjgl.opengl.GL;
 import oshi.SystemInfo;
 import oshi.hardware.CentralProcessor;
 import oshi.hardware.CentralProcessor.ProcessorIdentifier;
@@ -94,25 +96,25 @@ public class OpenGlHelper {
 
    public static void glUniform2(int n, IntBuffer intBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform2ARB(n, intBuffer);
+         ARBShaderObjects.glUniform2ivARB(n, intBuffer);
       } else {
-         GL20.glUniform2(n, intBuffer);
+         GL20.glUniform2iv(n, intBuffer);
       }
    }
 
    public static void glUniform4(int n, IntBuffer intBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform4ARB(n, intBuffer);
+         ARBShaderObjects.glUniform4ivARB(n, intBuffer);
       } else {
-         GL20.glUniform4(n, intBuffer);
+         GL20.glUniform4iv(n, intBuffer);
       }
    }
 
    public static void glUniform3(int n, FloatBuffer floatBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform3ARB(n, floatBuffer);
+         ARBShaderObjects.glUniform3fvARB(n, floatBuffer);
       } else {
-         GL20.glUniform3(n, floatBuffer);
+         GL20.glUniform3fv(n, floatBuffer);
       }
    }
 
@@ -144,10 +146,14 @@ public class OpenGlHelper {
    }
 
    public static void glShaderSource(int n, ByteBuffer buf) {
-      if (arbShaders) {
-         ARBShaderObjects.glShaderSourceARB(n, buf);
-      } else {
-         GL20.glShaderSource(n, buf);
+      try (MemoryStack stack = MemoryStack.stackPush()) {
+         PointerBuffer strings = stack.pointers(buf);
+         IntBuffer lengths = stack.ints(buf.remaining());
+         if (arbShaders) {
+            ARBShaderObjects.glShaderSourceARB(n, strings, lengths);
+         } else {
+            GL20.glShaderSource(n, strings, lengths);
+         }
       }
    }
 
@@ -212,9 +218,9 @@ public class OpenGlHelper {
 
    public static void glUniform1(int n, FloatBuffer floatBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform1ARB(n, floatBuffer);
+         ARBShaderObjects.glUniform1fvARB(n, floatBuffer);
       } else {
-         GL20.glUniform1(n, floatBuffer);
+         GL20.glUniform1fv(n, floatBuffer);
       }
    }
 
@@ -289,9 +295,9 @@ public class OpenGlHelper {
 
    public static void glUniform4(int n, FloatBuffer floatBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform4ARB(n, floatBuffer);
+         ARBShaderObjects.glUniform4fvARB(n, floatBuffer);
       } else {
-         GL20.glUniform4(n, floatBuffer);
+         GL20.glUniform4fv(n, floatBuffer);
       }
    }
 
@@ -347,9 +353,9 @@ public class OpenGlHelper {
 
    public static void glUniform1(int n, IntBuffer intBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform1ARB(n, intBuffer);
+         ARBShaderObjects.glUniform1ivARB(n, intBuffer);
       } else {
-         GL20.glUniform1(n, intBuffer);
+         GL20.glUniform1iv(n, intBuffer);
       }
    }
 
@@ -367,9 +373,9 @@ public class OpenGlHelper {
 
    public static void glUniformMatrix3(int n, boolean flag, FloatBuffer floatBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniformMatrix3ARB(n, flag, floatBuffer);
+         ARBShaderObjects.glUniformMatrix3fvARB(n, flag, floatBuffer);
       } else {
-         GL20.glUniformMatrix3(n, flag, floatBuffer);
+         GL20.glUniformMatrix3fv(n, flag, floatBuffer);
       }
    }
 
@@ -445,17 +451,17 @@ public class OpenGlHelper {
 
    public static void glUniformMatrix2(int n, boolean flag, FloatBuffer floatBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniformMatrix2ARB(n, flag, floatBuffer);
+         ARBShaderObjects.glUniformMatrix2fvARB(n, flag, floatBuffer);
       } else {
-         GL20.glUniformMatrix2(n, flag, floatBuffer);
+         GL20.glUniformMatrix2fv(n, flag, floatBuffer);
       }
    }
 
    public static void glUniform2(int n, FloatBuffer floatBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform2ARB(n, floatBuffer);
+         ARBShaderObjects.glUniform2fvARB(n, floatBuffer);
       } else {
-         GL20.glUniform2(n, floatBuffer);
+         GL20.glUniform2fv(n, floatBuffer);
       }
    }
 
@@ -494,15 +500,15 @@ public class OpenGlHelper {
 
    public static void glUniform3(int n, IntBuffer intBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniform3ARB(n, intBuffer);
+         ARBShaderObjects.glUniform3ivARB(n, intBuffer);
       } else {
-         GL20.glUniform3(n, intBuffer);
+         GL20.glUniform3iv(n, intBuffer);
       }
    }
 
    public static void initializeTextures() {
       Config.initDisplay();
-      ContextCapabilities capabilities = GLContext.getCapabilities();
+      GLCapabilities capabilities = GL.getCapabilities();
       arbMultitexture = capabilities.GL_ARB_multitexture && !capabilities.OpenGL13;
       arbTextureEnvCombine = capabilities.GL_ARB_texture_env_combine && !capabilities.OpenGL13;
       openGL31 = capabilities.OpenGL31;
@@ -697,9 +703,9 @@ public class OpenGlHelper {
 
    public static void glUniformMatrix4(int n, boolean flag, FloatBuffer floatBuffer) {
       if (arbShaders) {
-         ARBShaderObjects.glUniformMatrix4ARB(n, flag, floatBuffer);
+         ARBShaderObjects.glUniformMatrix4fvARB(n, flag, floatBuffer);
       } else {
-         GL20.glUniformMatrix4(n, flag, floatBuffer);
+         GL20.glUniformMatrix4fv(n, flag, floatBuffer);
       }
    }
 

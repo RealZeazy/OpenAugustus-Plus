@@ -126,7 +126,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GLContext;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.util.glu.Project;
 
 public class EntityRenderer implements IResourceManagerReloadListener {
@@ -830,7 +830,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    private void setupFog(int n, float f) {
       this.fogStandard = false;
       Entity renderViewEntity = this.mc.getRenderViewEntity();
-      GL11.glFog(2918, this.setFogColorBuffer(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 1.0F));
+      GL11.glFogfv(2918, this.setFogColorBuffer(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 1.0F));
       GL11.glNormal3f(0.0F, -1.0F, 0.0F);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
       Block blockAtEntityViewpoint = ActiveRenderInfo.getBlockAtEntityViewpoint(this.mc.theWorld, renderViewEntity, f);
@@ -850,7 +850,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             GlStateManager.setFogEnd(f2);
          }
 
-         if (GLContext.getCapabilities().GL_NV_fog_distance && Config.isFogFancy()) {
+         if (GL.getCapabilities().GL_NV_fog_distance && Config.isFogFancy()) {
             GL11.glFogi(34138, 34139);
          }
       } else if (this.cloudFog) {
@@ -879,7 +879,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             GlStateManager.setFogEnd(farPlaneDistance2);
          }
 
-         if (GLContext.getCapabilities().GL_NV_fog_distance) {
+         if (GL.getCapabilities().GL_NV_fog_distance) {
             if (Config.isFogFancy()) {
                GL11.glFogi(34138, 34139);
             }

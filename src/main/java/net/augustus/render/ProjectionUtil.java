@@ -70,9 +70,9 @@ public class ProjectionUtil implements MC {
    }
 
    public static void updateMatrices() {
-      GL11.glGetFloat(2982, MODELVIEW_MATRIX);
-      GL11.glGetFloat(2983, PROJECTION_MATRIX);
-      GL11.glGetInteger(2978, VIEWPORT);
+      GL11.glGetFloatv(2982, MODELVIEW_MATRIX);
+      GL11.glGetFloatv(2983, PROJECTION_MATRIX);
+      GL11.glGetIntegerv(2978, VIEWPORT);
    }
 
    public static Vec3 project3DTo2D(double d, double d2, double d3, ScaledResolution sr) {

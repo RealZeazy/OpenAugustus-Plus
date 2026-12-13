@@ -38,7 +38,7 @@ public class GuiClick extends GuiScreen {
    public void onRender() {
       GlStateManager.getFloat(2982, (FloatBuffer)((Buffer)this.MODELVIEW).clear());
       GlStateManager.getFloat(2983, (FloatBuffer)((Buffer)this.PROJECTION).clear());
-      GL11.glGetInteger(2978, (IntBuffer)((Buffer)this.VIEWPORT).clear());
+      GL11.glGetIntegerv(2978, (IntBuffer)((Buffer)this.VIEWPORT).clear());
       if (this.currentMouseOver != null) {
          PathRenderer.drawManySelectionBoxes(this.mc.getRenderViewEntity(), Collections.singletonList(this.currentMouseOver), Color.CYAN);
          if (this.clickStart != null && !this.clickStart.equals(this.currentMouseOver)) {

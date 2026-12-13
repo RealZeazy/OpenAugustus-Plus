@@ -49,7 +49,7 @@ import net.optifine.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GLContext;
+import org.lwjgl.opengl.GL;
 
 public class TextureUtils {
    public static final String texGrassTop = null;
@@ -367,7 +367,7 @@ public class TextureUtils {
    }
 
    public static void applyAnisotropicLevel() {
-      if (GLContext.getCapabilities().GL_EXT_texture_filter_anisotropic) {
+      if (GL.getCapabilities().GL_EXT_texture_filter_anisotropic) {
          float f = GL11.glGetFloat(34047);
          float anisotropicFilterLevel = (float)Config.getAnisotropicFilterLevel();
          anisotropicFilterLevel = Math.min(anisotropicFilterLevel, f);

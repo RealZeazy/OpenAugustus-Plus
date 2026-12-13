@@ -396,7 +396,7 @@ public class RenderUtil implements MC {
 
       buf.flip();
       GL11.glEnableClientState(32884);
-      GL11.glVertexPointer(2, 0, buf);
+      GL11.glVertexPointer(2, GL11.GL_DOUBLE, 0, org.lwjgl.system.MemoryUtil.memAddress(buf));
       GL11.glDrawArrays(3, 0, buf.remaining() / 2);
       GL11.glDisableClientState(32884);
       GL_STATE_SAVER.restoreBlend();
@@ -651,7 +651,7 @@ public class RenderUtil implements MC {
 
       buf.flip();
       GL11.glEnableClientState(32884);
-      GL11.glVertexPointer(2, 0, buf);
+      GL11.glVertexPointer(2, GL11.GL_DOUBLE, 0, org.lwjgl.system.MemoryUtil.memAddress(buf));
       GL11.glDrawArrays(9, 0, buf.remaining() / 2);
       GL11.glDisableClientState(32884);
       GL_STATE_SAVER.restoreBlend();
@@ -766,13 +766,13 @@ public class RenderUtil implements MC {
          int n3 = GL11.glGetInteger(32873);
          System.out.println("  Bound Texture ID: " + n3);
          IntBuffer intBuffer = BufferUtils.createIntBuffer(16);
-         GL11.glGetTexEnv(8960, 8704, intBuffer);
+         GL11.glGetTexEnviv(8960, 8704, intBuffer);
          int n4 = intBuffer.get(0);
          System.out.println("  TexEnv Mode: " + getTexEnvModeName(n4) + " (" + n4 + ")");
       }
 
       FloatBuffer floatBuffer = BufferUtils.createFloatBuffer(16);
-      GL11.glGetFloat(2816, floatBuffer);
+      GL11.glGetFloatv(2816, floatBuffer);
       System.out.printf("Current Color (RGBA): [%.2f, %.2f, %.2f, %.2f]%n", floatBuffer.get(0), floatBuffer.get(1), floatBuffer.get(2), floatBuffer.get(3));
       boolean flag3 = GL11.glIsEnabled(2896);
       System.out.println("GL_LIGHTING Enabled: " + flag3);
@@ -1168,7 +1168,7 @@ public class RenderUtil implements MC {
       if (!str.equals("Feet")) {
          // Start 1 block in front of the actual camera so the line leaves the crosshair in any perspective.
          TRACER_MODELVIEW.clear();
-         GL11.glGetFloat(2982, TRACER_MODELVIEW);
+         GL11.glGetFloatv(2982, TRACER_MODELVIEW);
          float[] m = new float[16];
          TRACER_MODELVIEW.get(m);
          double tx = (double)m[12];

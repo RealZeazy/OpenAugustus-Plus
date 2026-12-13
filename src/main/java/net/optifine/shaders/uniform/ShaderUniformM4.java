@@ -34,7 +34,7 @@ public class ShaderUniformM4 extends ShaderUniformBase {
       this.matrix = floatBuffer;
       int location = this.getLocation();
       if (location >= 0) {
-         ARBShaderObjects.glUniformMatrix4ARB(location, flag, floatBuffer);
+         ARBShaderObjects.glUniformMatrix4fvARB(location, flag, floatBuffer);
          this.checkGLError();
       }
    }
