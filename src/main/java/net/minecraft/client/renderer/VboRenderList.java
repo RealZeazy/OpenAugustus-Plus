@@ -51,8 +51,7 @@ public class VboRenderList extends ChunkRenderContainer {
             VertexBuffer buffer = section.getVertexBufferByLayer(layer.ordinal());
             VboRegion region = buffer.getVboRegion();
             if (i == 0 && region == null && !ShaderPipeline.shaderPackLoaded) {
-               GLCapabilities gl = GL.getCapabilities();
-               if (gl.OpenGL30 || gl.GL_ARB_vertex_array_object) {
+               if (supportsVertexArrays()) {
                   restoreArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
                   usingArrays = true;
                }
@@ -112,6 +111,19 @@ public class VboRenderList extends ChunkRenderContainer {
       this.viewEntityY2 = d2;
       this.viewEntityZ2 = d3;
       super.initialize(d, d2, d3);
+   }
+
+   private static boolean supportsVertexArrays() {
+      GLCapabilities gl = GL.getCapabilities();
+      return gl.OpenGL30 || gl.GL_ARB_vertex_array_object;
+   }
+
+   // Client array enables are VAO state too, before the first section is bound.
+   static int bindDefaultArray() {
+      if (!supportsVertexArrays()) return 0;
+      int previous = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+      if (previous != 0) GL30.glBindVertexArray(0);
+      return previous;
    }
 
    public static void enableClientArrays() {

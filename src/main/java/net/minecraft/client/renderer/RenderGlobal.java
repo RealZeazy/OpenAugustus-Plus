@@ -110,6 +110,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 import org.lwjgl.util.vector.Vector3f;
 import org.lwjgl.util.vector.Vector4f;
 
@@ -688,42 +689,44 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    private void renderBlockLayer(EnumWorldBlockLayer enumWorldBlockLayer) {
-      this.mc.entityRenderer.enableLightmap();
-      if (OpenGlHelper.useVbo()) {
-         VboRenderList.enableClientArrays();
+      boolean vbo = OpenGlHelper.useVbo();
+      boolean shaders = ShaderPipeline.shaderPackLoaded;
+      int previous = vbo ? VboRenderList.bindDefaultArray() : 0;
+      try {
+         this.mc.entityRenderer.enableLightmap();
+         if (vbo) VboRenderList.enableClientArrays();
+         if (shaders) ShaderPasses.preRenderChunkLayer(enumWorldBlockLayer);
+         try {
+            this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
+            this.renderContainer.finishLayer();
+         } finally {
+            if (shaders) ShaderPasses.postRenderChunkLayer(enumWorldBlockLayer);
+         }
+      } finally {
+         if (vbo) disableClientArrays();
+         if (previous != 0) GL30.glBindVertexArray(previous);
+         this.mc.entityRenderer.disableLightmap();
       }
+   }
 
-      if (ShaderPipeline.shaderPackLoaded) {
-         ShaderPasses.preRenderChunkLayer(enumWorldBlockLayer);
-      }
-
-      this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
-      this.renderContainer.finishLayer();
-      if (ShaderPipeline.shaderPackLoaded) {
-         ShaderPasses.postRenderChunkLayer(enumWorldBlockLayer);
-      }
-
-      if (OpenGlHelper.useVbo()) {
-         for (VertexFormatElement vertexFormatElement : (Iterable<VertexFormatElement>)(DefaultVertexFormats.BLOCK.getElements())) {
-            VertexFormatElement.EnumUsage usage = vertexFormatElement.getUsage();
-            int index = vertexFormatElement.getIndex();
-            switch (RenderGlobal.EnumUsageSwitchMap.ORDINAL_MAP[usage.ordinal()]) {
-               case 1:
-                  GL11.glDisableClientState(32884);
-                  break;
-               case 2:
-                  OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit + index);
-                  GL11.glDisableClientState(32888);
-                  OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
-                  break;
-               case 3:
-                  GL11.glDisableClientState(32886);
-                  GlStateManager.resetColor();
-            }
+   private static void disableClientArrays() {
+      for (VertexFormatElement vertexFormatElement : (Iterable<VertexFormatElement>)(DefaultVertexFormats.BLOCK.getElements())) {
+         VertexFormatElement.EnumUsage usage = vertexFormatElement.getUsage();
+         int index = vertexFormatElement.getIndex();
+         switch (RenderGlobal.EnumUsageSwitchMap.ORDINAL_MAP[usage.ordinal()]) {
+            case 1:
+               GL11.glDisableClientState(32884);
+               break;
+            case 2:
+               OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit + index);
+               GL11.glDisableClientState(32888);
+               OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
+               break;
+            case 3:
+               GL11.glDisableClientState(32886);
+               GlStateManager.resetColor();
          }
       }
-
-      this.mc.entityRenderer.disableLightmap();
    }
 
    private void renderCloudsFancy(float f, int n) {
