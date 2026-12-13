@@ -38,10 +38,18 @@ public final class NameTagBackground {
             return;
          }
 
-         GL11.glNewList(list, GL11.GL_COMPILE);
-         tessellate(halfWidth, yOffset);
-         GL11.glEndList();
-         LISTS.put(key, list);
+         try {
+            GL11.glNewList(list, GL11.GL_COMPILE);
+            try {
+               tessellate(halfWidth, yOffset);
+            } finally {
+               GL11.glEndList();
+            }
+            LISTS.put(key, list);
+         } catch (RuntimeException | Error failure) {
+            GL11.glDeleteLists(list, 1);
+            throw failure;
+         }
       }
 
       // A list sets the current colour for every vertex; the vertex-array draw it replaces leaves it alone.
@@ -55,10 +63,18 @@ public final class NameTagBackground {
       Tessellator instance = Tessellator.getInstance();
       WorldRenderer worldRenderer = instance.getWorldRenderer();
       worldRenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
-      worldRenderer.pos((double)(-halfWidth - 1), (double)(-1 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-      worldRenderer.pos((double)(-halfWidth - 1), (double)(8 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-      worldRenderer.pos((double)(halfWidth + 1), (double)(8 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-      worldRenderer.pos((double)(halfWidth + 1), (double)(-1 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-      instance.draw();
+      try {
+         worldRenderer.pos((double)(-halfWidth - 1), (double)(-1 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+         worldRenderer.pos((double)(-halfWidth - 1), (double)(8 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+         worldRenderer.pos((double)(halfWidth + 1), (double)(8 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+         worldRenderer.pos((double)(halfWidth + 1), (double)(-1 + yOffset), 0.0).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+         instance.draw();
+      } catch (RuntimeException | Error failure) {
+         if (worldRenderer.isDrawing()) {
+            worldRenderer.finishDrawing();
+            worldRenderer.reset();
+         }
+         throw failure;
+      }
    }
 }

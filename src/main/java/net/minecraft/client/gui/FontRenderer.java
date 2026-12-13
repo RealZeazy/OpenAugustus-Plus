@@ -823,110 +823,124 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       // Glyph textures are alpha atlases. HUD code such as the F3 debug background
       // rectangles can leave blending disabled, so always set the blend state here.
       GlStateManager.getBlendState(this.oldBlendState);
-      GlStateManager.enableBlend();
-      GlStateManager.blendFunc(770, 771);
+      try {
+         GlStateManager.enableBlend();
+         GlStateManager.blendFunc(770, 771);
+         this.resetStyles();
+         this.bindTexture(this.locationFontTexture);
 
-      this.resetStyles();
-      this.bindTexture(this.locationFontTexture);
-      // A draw with the same inputs issues the same GL commands: they are recorded once and replayed afterwards.
-      TextListCache.Entry cached = null;
-      int recordList = 0;
-      if (str != null && !ShaderPipeline.shaderPackLoaded) {
-         cached = this.listCache.get(str, x, y, color, this.listFlags(layers, keepColorCodes), shadowOffset, System.nanoTime());
-         if (cached.list != 0) {
-            // A list sets the current colour and texture coordinates for every vertex; a vertex-array draw leaves them alone.
-            GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
-            GL11.glCallList(cached.list);
-            GL11.glPopAttrib();
+         TextListCache.Entry cached = null;
+         if (str != null && !ShaderPipeline.shaderPackLoaded) {
+            cached = this.listCache.get(str, x, y, color, this.listFlags(layers, keepColorCodes), shadowOffset, System.nanoTime());
+            if (cached.list != 0) {
+               return this.replay(cached, layers);
+            }
+         }
+
+         this.listDynamic = false;
+         Tessellator instance = Tessellator.getInstance();
+         WorldRenderer worldRenderer = instance.getWorldRenderer();
+         worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+         int recordList = 0;
+         int result;
+         boolean complete = false;
+         try {
+            // The first draw loads glyph textures; transient text never needs a list.
+            if (cached != null && cached.requests > 1 && !cached.dynamic) {
+               recordList = GL11.glGenLists(1);
+               if (recordList != 0) {
+                  GL11.glNewList(recordList, GL11.GL_COMPILE_AND_EXECUTE);
+                  GlStateManager.resetColor();
+               }
+            }
+
+            if (layers == TextListCache.FLAG_SHADOW) {
+               result = this.renderStringShadow(str, x + shadowOffset, y + shadowOffset, color, worldRenderer, keepColorCodes);
+               result = Math.max(result, this.renderStringForeground(str, x, y, color, worldRenderer, keepColorCodes));
+            } else {
+               result = this.renderStringForeground(str, x, y, color, worldRenderer, keepColorCodes);
+            }
+
+            instance.draw();
             if (layers == TextListCache.FLAG_NAME_TAG) {
-               // List replay bypasses the state manager's mirror of the second layer.
                GlStateManager.enableDepth();
                GlStateManager.depthMask(true);
+               this.resetStyles();
+               worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+               result = this.renderStringForeground(str, x, y, -1, worldRenderer, false);
+               instance.draw();
             }
-            // Like any draw with a colour array, the recorded one leaves the current colour unknown.
-            GlStateManager.resetColor();
-            this.posX = cached.posX;
-            this.posY = cached.posY;
-            this.red = cached.red;
-            this.green = cached.green;
-            this.blue = cached.blue;
-            this.alpha = cached.alpha;
-            this.textColor = cached.textColor;
-            this.randomStyle = cached.randomStyle;
-            this.boldStyle = cached.boldStyle;
-            this.italicStyle = cached.italicStyle;
-            this.underlineStyle = cached.underlineStyle;
-            this.strikethroughStyle = cached.strikethroughStyle;
-            GlStateManager.setBlendState(this.oldBlendState);
+            complete = true;
+         } finally {
+            if (recordList != 0) {
+               GL11.glEndList();
+               if (!complete || this.listDynamic) {
+                  GL11.glDeleteLists(recordList, 1);
+               }
+            }
 
-            return cached.result;
+            if (worldRenderer.isDrawing()) {
+               worldRenderer.finishDrawing();
+               worldRenderer.reset();
+            }
          }
 
-         // Glyph textures are loaded by the first, unrecorded draw; text that changes every frame never gets here.
-         if (cached.requests > 1 && !cached.dynamic) {
-            recordList = GL11.glGenLists(1);
+         if (cached != null) {
+            if (this.listDynamic) {
+               cached.dynamic = true;
+            } else if (recordList != 0) {
+               cached.list = recordList;
+               this.saveState(cached, result);
+            }
          }
+         return result;
+      } finally {
+         GlStateManager.setBlendState(this.oldBlendState);
       }
+   }
 
-      this.listDynamic = false;
-      if (recordList != 0) {
-         GL11.glNewList(recordList, GL11.GL_COMPILE_AND_EXECUTE);
-         // A colour call equal to the cached colour would be skipped and missing from the list.
+   private int replay(TextListCache.Entry cached, int layers) {
+      GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+      try {
+         GL11.glCallList(cached.list);
+      } finally {
+         GL11.glPopAttrib();
          GlStateManager.resetColor();
       }
-
-      Tessellator instance = Tessellator.getInstance();
-      WorldRenderer worldRenderer = instance.getWorldRenderer();
-      worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-      int result;
-      if (layers == TextListCache.FLAG_SHADOW) {
-         result = this.renderStringShadow(str, x + shadowOffset, y + shadowOffset, color, worldRenderer, keepColorCodes);
-         result = Math.max(result, this.renderStringForeground(str, x, y, color, worldRenderer, keepColorCodes));
-      } else {
-         result = this.renderStringForeground(str, x, y, color, worldRenderer, keepColorCodes);
-      }
-
-      instance.draw();
       if (layers == TextListCache.FLAG_NAME_TAG) {
+         // List replay bypasses the state manager's mirror of the second layer.
          GlStateManager.enableDepth();
          GlStateManager.depthMask(true);
-         this.resetStyles();
-         worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-         result = this.renderStringForeground(str, x, y, -1, worldRenderer, false);
-         instance.draw();
       }
+      this.posX = cached.posX;
+      this.posY = cached.posY;
+      this.red = cached.red;
+      this.green = cached.green;
+      this.blue = cached.blue;
+      this.alpha = cached.alpha;
+      this.textColor = cached.textColor;
+      this.randomStyle = cached.randomStyle;
+      this.boldStyle = cached.boldStyle;
+      this.italicStyle = cached.italicStyle;
+      this.underlineStyle = cached.underlineStyle;
+      this.strikethroughStyle = cached.strikethroughStyle;
+      return cached.result;
+   }
 
-      if (recordList != 0) {
-         GL11.glEndList();
-      }
-
-      if (cached != null) {
-         if (this.listDynamic) {
-            cached.dynamic = true;
-            if (recordList != 0) {
-               GL11.glDeleteLists(recordList, 1);
-            }
-         } else if (recordList != 0) {
-            cached.list = recordList;
-            cached.result = result;
-            cached.posX = this.posX;
-            cached.posY = this.posY;
-            cached.red = this.red;
-            cached.green = this.green;
-            cached.blue = this.blue;
-            cached.alpha = this.alpha;
-            cached.textColor = this.textColor;
-            cached.randomStyle = this.randomStyle;
-            cached.boldStyle = this.boldStyle;
-            cached.italicStyle = this.italicStyle;
-            cached.underlineStyle = this.underlineStyle;
-            cached.strikethroughStyle = this.strikethroughStyle;
-         }
-      }
-
-      GlStateManager.setBlendState(this.oldBlendState);
-
-      return result;
+   private void saveState(TextListCache.Entry cached, int result) {
+      cached.result = result;
+      cached.posX = this.posX;
+      cached.posY = this.posY;
+      cached.red = this.red;
+      cached.green = this.green;
+      cached.blue = this.blue;
+      cached.alpha = this.alpha;
+      cached.textColor = this.textColor;
+      cached.randomStyle = this.randomStyle;
+      cached.boldStyle = this.boldStyle;
+      cached.italicStyle = this.italicStyle;
+      cached.underlineStyle = this.underlineStyle;
+      cached.strikethroughStyle = this.strikethroughStyle;
    }
 
    /** Everything besides the arguments of a draw that decides its GL commands. */
