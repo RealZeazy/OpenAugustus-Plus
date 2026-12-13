@@ -232,7 +232,9 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.OpenGLException;
 import org.lwjgl.opengl.PixelFormat;
 import org.lwjgl.util.glu.GLU;
@@ -320,6 +322,8 @@ public class Minecraft implements IThreadListener {
    private ResourcePackRepository mcResourcePackRepository;
    private LanguageManager mcLanguageManager;
    private Framebuffer framebufferMc;
+   private Framebuffer loadingFramebuffer;
+   private GLCapabilities loadingContext;
    public Framebuffer blurFramebuffer;
    private TextureMap textureMapBlocks;
    private SoundHandler mcSoundHandler;
@@ -3734,6 +3738,8 @@ public class Minecraft implements IThreadListener {
       } catch (Throwable e) {
          LOGGER.warn("Could not shut down the sound system", e);
       } finally {
+         this.loadingFramebuffer = null;
+         this.loadingContext = null;
          Display.destroy();
       }
    }
@@ -6047,7 +6053,8 @@ public class Minecraft implements IThreadListener {
       exitBlock7: {
          LoadingScreenRenderer loadingScreen2 = this.loadingScreen;
          if (flag) {
-            if (this.loadingScreen == null) {
+            // Progress updates abort once stopped, but final world cleanup must still run.
+            if (this.loadingScreen == null || (world == null && !this.running)) {
                break exitBlock7;
             }
 
@@ -6466,6 +6473,30 @@ public class Minecraft implements IThreadListener {
    public ListenableFuture addScheduledTask(Runnable runnable) {
       Validate.notNull(runnable);
       return this.addScheduledTask(Executors.callable(runnable));
+   }
+
+   // Loading screens are replaced on resize. Their target belongs to the window, not the resize event bus.
+   Framebuffer prepareLoadingFramebuffer() {
+      Display.requireCurrent();
+      if (!OpenGlHelper.isFramebufferEnabled()) {
+         return null;
+      }
+
+      GLCapabilities context = GL.getCapabilities();
+      boolean depth = GlStateManager.isDepthEnabled();
+      int texture = GlStateManager.getBoundTexture();
+      try {
+         if (this.loadingContext != context) {
+            this.loadingFramebuffer = new Framebuffer(this.displayWidth, this.displayHeight, false);
+            this.loadingContext = context;
+         } else {
+            this.loadingFramebuffer.clearOrResize(this.displayWidth, this.displayHeight);
+         }
+         return this.loadingFramebuffer;
+      } finally {
+         if (!depth) GlStateManager.disableDepth();
+         GlStateManager.bindTexture(texture);
+      }
    }
 
    public Framebuffer getFramebuffer() {

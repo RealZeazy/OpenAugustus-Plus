@@ -2,7 +2,6 @@ package net.minecraft.client;
 
 import net.augustus.modules.misc.ClientSettings;
 import net.augustus.utils.shader.BackgroundShader;
-import net.augustus.utils.render.ResizableFramebuffer;
 import net.augustus.Augustus;
 import net.augustus.utils.render.GlStateSaver;
 import net.minecraft.client.gui.Gui;
@@ -12,6 +11,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.util.IProgressUpdate;
 import net.minecraft.util.MinecraftError;
 import net.minecraft.client.resources.CustomLoadingScreen;
@@ -25,7 +25,6 @@ public class LoadingScreenRenderer implements IProgressUpdate {
    private long systemTime;
    private boolean loadingSuccess;
    private final ScaledResolution scaledResolution;
-   private ResizableFramebuffer framebuffer;
 
    public LoadingScreenRenderer(Minecraft mc2) {
        super();
@@ -33,14 +32,8 @@ public class LoadingScreenRenderer implements IProgressUpdate {
       this.message = "";
       this.currentlyDisplayedText = "";
       this.systemTime = Minecraft.getSystemTime();
-      this.framebuffer = null;
       this.mc = mc2;
       this.scaledResolution = new ScaledResolution(mc2);
-      if (this.framebuffer == null) {
-         this.framebuffer = new ResizableFramebuffer(mc2.displayWidth, mc2.displayHeight, false);
-      }
-
-      this.framebuffer.setFramebufferFilter(9728);
    }
 
    public void resetProgressAndMessage(String str) {
@@ -63,26 +56,30 @@ public class LoadingScreenRenderer implements IProgressUpdate {
          }
       } else {
          long systemTime2 = Minecraft.getSystemTime();
-         if (systemTime2 - this.systemTime >= 100L) {
-            this.systemTime = systemTime2;
-            ScaledResolution sr = new ScaledResolution(this.mc);
-            int scaleFactor = sr.getScaleFactor();
-            int scaledWidth = sr.getScaledWidth();
-            int scaledHeight = sr.getScaledHeight();
-            if (OpenGlHelper.isFramebufferEnabled()) {
-               this.framebuffer.framebufferClear();
-            } else {
-               GlStateManager.clear(256);
-            }
+         if (systemTime2 - this.systemTime < 100L) {
+            return;
+         }
 
-            this.framebuffer.bindFramebuffer(false);
+         this.systemTime = systemTime2;
+         ScaledResolution sr = new ScaledResolution(this.mc);
+         int scaleFactor = sr.getScaleFactor();
+         int scaledWidth = sr.getScaledWidth();
+         int scaledHeight = sr.getScaledHeight();
+         Framebuffer framebuffer = this.mc.prepareLoadingFramebuffer();
+         if (framebuffer != null) {
+            framebuffer.bindFramebuffer(false);
+         } else {
+            GlStateManager.clear(256);
+         }
+
+         try {
             GlStateManager.matrixMode(5889);
             GlStateManager.loadIdentity();
             GlStateManager.ortho(0.0, sr.getScaledWidth_double(), sr.getScaledHeight_double(), 0.0, 100.0, 300.0);
             GlStateManager.matrixMode(5888);
             GlStateManager.loadIdentity();
             GlStateManager.translate(0.0F, 0.0F, -200.0F);
-            if (!OpenGlHelper.isFramebufferEnabled()) {
+            if (framebuffer == null) {
                GlStateManager.clear(16640);
             }
 
@@ -139,17 +136,21 @@ public class LoadingScreenRenderer implements IProgressUpdate {
             GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
             this.mc.fontRendererObj.drawStringWithShadow(this.currentlyDisplayedText, (float)((scaledWidth - this.mc.fontRendererObj.getStringWidth(this.currentlyDisplayedText)) / 2), (float)(scaledHeight / 2 - 4 - 16), 16777215);
             this.mc.fontRendererObj.drawStringWithShadow(this.message, (float)((scaledWidth - this.mc.fontRendererObj.getStringWidth(this.message)) / 2), (float)(scaledHeight / 2 - 4 + 8), 16777215);
-            this.framebuffer.unbindFramebuffer();
-            if (OpenGlHelper.isFramebufferEnabled()) {
-               this.framebuffer.framebufferRender(scaledWidth * scaleFactor, scaledHeight * scaleFactor);
+         } finally {
+            if (framebuffer != null) {
+               framebuffer.unbindFramebuffer();
             }
+         }
 
-            this.mc.updateDisplay();
+         if (framebuffer != null) {
+            framebuffer.framebufferRender(scaledWidth * scaleFactor, scaledHeight * scaleFactor);
+         }
 
-            try {
-               Thread.yield();
-            } catch (Exception e) {
-            }
+         this.mc.updateDisplay();
+
+         try {
+            Thread.yield();
+         } catch (Exception e) {
          }
       }
    }
