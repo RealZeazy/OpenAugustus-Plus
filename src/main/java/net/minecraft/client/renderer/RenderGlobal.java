@@ -102,7 +102,7 @@ import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.ChunkProviderServer;
 import net.optifine.CustomColors;
 import net.optifine.CustomSky;
-import net.optifine.DynamicLights;
+import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.Lagometer;
 import net.optifine.RandomEntities;
 import net.optifine.config.Config;
@@ -2080,9 +2080,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
    public void onEntityAdded(Entity entity) {
       RandomEntities.entityLoaded(entity, this.theWorld);
-      if (Config.isDynamicLights()) {
-         DynamicLights.entityAdded(entity, this);
-      }
    }
 
    public void broadcastSound(int n, BlockPos pos, int n2) {

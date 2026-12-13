@@ -31,7 +31,7 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.storage.MapData;
-import net.optifine.DynamicLights;
+import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;
@@ -56,7 +56,7 @@ public class ItemRenderer {
          .theWorld
          .getCombinedLight(MathHelper.floor_double(clientPlayer.posX), MathHelper.floor_double(clientPlayer.posY + (double)clientPlayer.getEyeHeight()), MathHelper.floor_double(clientPlayer.posZ), 0);
       if (Config.isDynamicLights()) {
-         combinedLight = DynamicLights.getCombinedLight2(this.mc.getRenderViewEntity(), combinedLight);
+         combinedLight = DynamicLights.getCombinedLight(this.mc.getRenderViewEntity(), combinedLight);
       }
 
       float f = (float)(combinedLight & 65535);

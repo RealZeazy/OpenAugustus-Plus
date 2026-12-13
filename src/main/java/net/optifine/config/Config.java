@@ -53,7 +53,7 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.FrameTimer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.DynamicLights;
+import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.gui.GuiMessage;
 import net.optifine.shaders.Shaders;
 import net.optifine.util.DisplayModeComparator;

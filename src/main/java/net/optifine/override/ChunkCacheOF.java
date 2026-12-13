@@ -10,7 +10,7 @@ import net.minecraft.world.ChunkCache;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.DynamicLights;
+import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.config.Config;
 import net.optifine.util.ArrayCache;
 

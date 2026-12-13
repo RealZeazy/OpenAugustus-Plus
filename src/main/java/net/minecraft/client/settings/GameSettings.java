@@ -36,7 +36,7 @@ import net.optifine.ClearWater;
 import net.optifine.CustomColors;
 import net.optifine.CustomGuis;
 import net.optifine.CustomSky;
-import net.optifine.DynamicLights;
+import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.Lang;
 import net.optifine.NaturalTextures;
 import net.optifine.RandomEntities;
