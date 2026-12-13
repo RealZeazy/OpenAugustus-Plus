@@ -21,6 +21,7 @@ import net.augustus.font.IFontRenderer;
 import net.augustus.modules.misc.IRC;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.NameTagBackground;
+import net.augustus.utils.render.NameTagMesh;
 import net.augustus.utils.render.TextListCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlBlendState;
@@ -877,13 +878,19 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
             if (bufferName) {
                this.listCache.captureLayer(worldRenderer);
             }
+            int layerVertices = cached != null && cached.reusableName && !worldRenderer.isMultiTexture() ? worldRenderer.getVertexCount() : 0;
             instance.draw();
             if (layers == TextListCache.FLAG_NAME_TAG) {
                GlStateManager.enableDepth();
                GlStateManager.depthMask(true);
-               this.resetStyles();
                worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-               result = this.renderStringForeground(str, x, y, -1, worldRenderer, false);
+               if (layerVertices != 0) {
+                  NameTagMesh.reuseOpaqueLayer(worldRenderer, layerVertices);
+                  this.alpha = 1.0F;
+               } else {
+                  this.resetStyles();
+                  result = this.renderStringForeground(str, x, y, -1, worldRenderer, false);
+               }
                if (bufferName) {
                   this.listCache.captureLayer(worldRenderer);
                }

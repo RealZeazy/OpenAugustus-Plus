@@ -48,6 +48,7 @@ public final class TextListCache {
       public int requests;
       public int list;
       public NameTagMesh mesh;
+      public boolean reusableName;
       public boolean dynamic;
       public int result;
       public float posX;
@@ -129,6 +130,7 @@ public final class TextListCache {
       entry.shadowOffsetBits = shadowOffsetBits;
       entry.color = color;
       entry.flags = flags;
+      entry.reusableName = (flags & FLAG_BUFFERED_NAME) != 0 && NameTagMesh.accepts(text);
       entry.hash = hash;
       entry.lastUsed = now;
       entry.requests = 1;
@@ -139,8 +141,7 @@ public final class TextListCache {
    }
 
    public boolean beginName(Entry entry) {
-      if ((entry.flags & FLAG_BUFFERED_NAME) == 0 || entry.requests != 2 || this.bufferedNames >= MAX_BUFFERED_NAMES
-         || !NameTagMesh.accepts(entry.text)) {
+      if (!entry.reusableName || entry.requests != 2 || this.bufferedNames >= MAX_BUFFERED_NAMES) {
          return false;
       }
 
