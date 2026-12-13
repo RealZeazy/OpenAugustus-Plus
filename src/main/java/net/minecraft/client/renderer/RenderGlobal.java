@@ -182,6 +182,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private int traversalY;
    private int traversalZ;
    private Entity terrainViewer;
+   private List<RenderChunk> clippedSections;
    private final ShadowSections shadowSections = new ShadowSections();
    private boolean lastSpectator;
    private boolean lastRenderChunksMany;
@@ -1734,6 +1735,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
    private void clearTerrainLists() {
       this.terrainViewer = null;
+      this.clippedSections = null;
       this.terrainFrustum.invalidate();
       this.terrainOrder.clear();
       this.visibilityDeque.clear();
@@ -2537,6 +2539,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    private void collectTerrain(RenderChunk eye, RenderChunk player, int x, int y, int z, int maxY, ICamera camera, int frame, boolean occlusion) {
       this.terrainOrder.clear();
       this.visibilityDeque.clear();
+      if (this.clippedSections == null) this.clippedSections = new ArrayList<>();
+      else this.clippedSections.clear();
       this.traversalX = x;
       this.traversalY = y;
       this.traversalZ = z;
@@ -2581,15 +2585,15 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       CompiledChunk mesh = section.compiledChunk;
       if (section.setFrameIndex(frame)) {
          info.pendingExits = 0;
-         // Keep the rejected frontier too: it can become a new entrance on camera movement.
-         this.terrainOrder.add(info);
-         if (!info.recordFrustum(camera, frame, eye)) {
+         if (!eye && !section.isBoundingBoxInFrustum(camera, frame)) {
+            this.clippedSections.add(section);
             info.seenExits = 63;
             return;
          }
          info.seenExits = 0;
          info.initialize(direction, direction == null ? 0 : 1 << direction.ordinal());
          info.recordVisibility();
+         this.terrainOrder.add(info);
          this.addTerrainInfo(info, mesh);
       } else if (info.seenExits == 63) {
          return;
@@ -2609,18 +2613,30 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       if (!mesh.getTileEntities().isEmpty()) this.renderInfosTileEntities.add(info);
    }
 
-   // With the same seed, distance limits and portals, only a changed frustum decision can alter the walk.
+   // A turn usually opens the far edge first. Check it before rebuilding any lists.
+   static boolean matchesTerrainFrustum(ICamera camera, int frame, List<ContainerLocalRenderInformation> order, List<RenderChunk> clipped) {
+      if (camera.getClass() != Frustum.class) return false;
+      for (int i = clipped.size() - 1; i >= 0; --i) {
+         if (clipped.get(i).isBoundingBoxInFrustum(camera, frame)) return false;
+      }
+      // The eye section is always accepted, even outside the clipping planes.
+      for (int i = order.size() - 1; i > 0; --i) {
+         if (!order.get(i).renderChunk.isBoundingBoxInFrustum(camera, frame)) return false;
+      }
+      return true;
+   }
+
    private boolean refreshTerrainLists(ICamera camera, boolean moved, int x, int y, int z) {
       if (this.terrainOrder.isEmpty()) return false;
-      if (moved && (camera.getClass() != Frustum.class || x != this.traversalX || y != this.traversalY || z != this.traversalZ)) return false;
+      if (moved && (x != this.traversalX || y != this.traversalY || z != this.traversalZ
+         || !matchesTerrainFrustum(camera, this.traversalFrame + 1, this.terrainOrder, this.clippedSections))) return false;
       for (int i = 0; i < this.terrainOrder.size(); ++i) {
          ContainerLocalRenderInformation info = this.terrainOrder.get(i);
-         if ((moved && i != 0 && !info.frustumUnchanged(camera, this.traversalFrame + 1))
-            || (info.inFrustum && !info.visibilityUnchanged())) {
+         if (!info.visibilityUnchanged()) {
             this.clearRenderInfos();
             return false;
          }
-         if (info.inFrustum) this.addTerrainInfo(info, info.renderChunk.compiledChunk);
+         this.addTerrainInfo(info, info.renderChunk.compiledChunk);
       }
       // The parent boxes cached their results under the next frame, even without a new walk.
       if (moved) ++this.traversalFrame;
@@ -2882,16 +2898,6 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       private int seenExits;
       private int pendingExits;
       private long visibility;
-      private boolean inFrustum;
-
-      boolean recordFrustum(ICamera camera, int frame, boolean eye) {
-         this.inFrustum = eye || this.renderChunk.isBoundingBoxInFrustum(camera, frame);
-         return this.inFrustum;
-      }
-
-      boolean frustumUnchanged(ICamera camera, int frame) {
-         return this.inFrustum == this.renderChunk.isBoundingBoxInFrustum(camera, frame);
-      }
 
       void recordVisibility() {
          this.visibility = this.currentVisibility();
