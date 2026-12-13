@@ -59,6 +59,13 @@ public final class AtlasTest {
       check(sprite.advanceFrame(true) == 1, "resume while middle of frame");
       check(sprite.advanceFrame(true) == -1 && sprite.advanceFrame(true) == -1, "duplicate frame");
       check(sprite.advanceFrame(true) == 3, "loop");
+      // When the next two entries repeat a tile there is no blend to upload on resume.
+      sprite.loadSprite(new BufferedImage[]{sheet, null, null}, new AnimationMetadataSection(
+         Arrays.asList(new AnimationFrame(3, 1), new AnimationFrame(1, 3), new AnimationFrame(1, 1)), 4, 4, 1, true));
+      check(sprite.advanceFrame(false) == -1 && !sprite.isAnimationActive(), "hidden transition");
+      check(sprite.advanceFrame(true) == 1, "resume interpolated hold");
+      check(sprite.advanceFrame(true) == -1 && sprite.advanceFrame(true) == -1, "hold uploaded twice");
+      check(sprite.advanceFrame(true) == 3, "hold loop");
       sprite.setAnimationIndex(99);
       sprite.interpolatedFrameData = new int[3][];
       sprite.loadSprite(new BufferedImage[]{sheet.getSubimage(0, 0, 4, 4)}, null);
