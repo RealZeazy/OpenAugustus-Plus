@@ -12,6 +12,7 @@ public final class Mouse {
    private static final ArrayDeque<Event> events = new ArrayDeque<>();
    private static final ArrayDeque<Event> pool = new ArrayDeque<>();
    private static Event current;
+   private static Thread owner;
    private static volatile long window;
    private static volatile int buttons;
    private static volatile boolean rawRequested, grabbed, inside;
@@ -23,6 +24,7 @@ public final class Mouse {
    }
 
    public static void attach(long handle) {
+      owner = Thread.currentThread();
       window = handle;
       rawSupported = glfwRawMouseMotionSupported();
       inside = glfwGetWindowAttrib(window, GLFW_HOVERED) == GLFW_TRUE;
@@ -35,6 +37,7 @@ public final class Mouse {
 
    public static void detach() {
       window = NULL;
+      owner = null;
       buttons = wheel = 0;
       x = y = dx = dy = scroll = 0.0;
       grabbed = capturing = rawSupported = rawEnabled = inside = false;
@@ -69,7 +72,7 @@ public final class Mouse {
 
    public static void setGrabbed(boolean value) {
       grabbed = value;
-      if (isCreated()) capture(value && Display.isActive());
+      if (isCreated() && Thread.currentThread() == owner) capture(value && Display.isActive());
    }
 
    private static void capture(boolean enable) {
@@ -78,7 +81,12 @@ public final class Mouse {
          capturing = enable;
          readPosition();
       }
-      endPoll();
+
+      boolean raw = rawSupported && capturing && rawRequested;
+      if (rawEnabled != raw) {
+         glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, raw ? GLFW_TRUE : GLFW_FALSE);
+         rawEnabled = raw;
+      }
    }
 
    public static void setRawInput(boolean enabled) {
@@ -86,11 +94,7 @@ public final class Mouse {
    }
 
    public static void endPoll() {
-      boolean enable = rawSupported && capturing && rawRequested;
-      if (rawEnabled != enable) {
-         glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, enable ? GLFW_TRUE : GLFW_FALSE);
-         rawEnabled = enable;
-      }
+      capture(grabbed && Display.isActive());
    }
 
    public static boolean isGrabbed() { return grabbed; }
@@ -122,6 +126,9 @@ public final class Mouse {
 
    public static void setCursorPosition(int px, int py) {
       if (!isCreated() || !Display.isActive() || Display.getWidth() == 0 || Display.getHeight() == 0) return;
+      if (Thread.currentThread() != owner) throw new IllegalStateException("Not the GLFW render thread");
+      // Wayland compositors prohibit warping an unlocked cursor.
+      if (!capturing && glfwGetPlatform() == GLFW_PLATFORM_WAYLAND) return;
       x = (px + 0.5) * Display.getScreenWidth() / Display.getWidth();
       y = (Display.getHeight() - py - 0.5) * Display.getScreenHeight() / Display.getHeight();
       glfwSetCursorPos(window, x, y);

@@ -31,8 +31,10 @@ public final class Display {
    private static volatile int width, height;
    private static DisplayMode windowed = new DisplayMode(854, 480);
    private static DisplayMode desktop, videoMode;
-   private static String title = "";
-   private static ByteBuffer[] icons;
+   private static volatile String title = "";
+   private static volatile ByteBuffer[] icons;
+   private static String appliedTitle;
+   private static ByteBuffer[] appliedIcons;
    private static long nextFrame;
 
    private Display() {
@@ -78,7 +80,8 @@ public final class Display {
 
    public static DisplayMode[] getAvailableDisplayModes() throws LWJGLException {
       initialize();
-      GLFWVidMode.Buffer modes = glfwGetVideoModes(primary());
+      long monitor = full && isCreated() ? glfwGetWindowMonitor(window) : NULL;
+      GLFWVidMode.Buffer modes = glfwGetVideoModes(monitor != NULL ? monitor : primary());
       if (modes == null || !modes.hasRemaining()) return new DisplayMode[]{desktop};
       DisplayMode[] result = new DisplayMode[modes.remaining()];
       for (int i = 0; i < result.length; i++) result[i] = new DisplayMode(modes.get(i));
@@ -110,7 +113,8 @@ public final class Display {
          glfwWindowHint(GLFW_SAMPLES, format.samples);
          DisplayMode mode = getDisplayMode();
          if (full) glfwWindowHint(GLFW_REFRESH_RATE, refresh(mode));
-         window = glfwCreateWindow(mode.getWidth(), mode.getHeight(), title, full ? primary() : NULL, NULL);
+         appliedTitle = title;
+         window = glfwCreateWindow(mode.getWidth(), mode.getHeight(), appliedTitle, full ? primary() : NULL, NULL);
          if (window == NULL) throw new OpenGLException("GLFW window creation failed for " + mode);
          glfwMakeContextCurrent(window);
          if (glfwGetCurrentContext() != window || GL.createCapabilities().glBegin == NULL) {
@@ -210,6 +214,7 @@ public final class Display {
 
    private static long nearestMonitor() {
       long selected = primary();
+      if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND) return selected;
       PointerBuffer monitors = glfwGetMonitors();
       if (monitors == null || monitors.remaining() < 2) return selected;
       try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -238,7 +243,7 @@ public final class Display {
       initialize();
       long monitor = NULL;
       if (enabled) {
-         if (isCreated()) {
+         if (isCreated() && glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                IntBuffer x = stack.mallocInt(1);
                IntBuffer y = stack.mallocInt(1);
@@ -296,11 +301,14 @@ public final class Display {
    }
 
    public static void setTitle(String value) {
+      if (value == null) throw new IllegalArgumentException("Missing window title");
       title = value;
-      if (isCreated()) {
-         checkThread();
-         glfwSetWindowTitle(window, title);
-      }
+      if (isCreated() && Thread.currentThread() == owner) applyTitle();
+   }
+
+   private static void applyTitle() {
+      appliedTitle = title;
+      glfwSetWindowTitle(window, appliedTitle);
    }
 
    public static int setIcon(ByteBuffer[] images) {
@@ -313,18 +321,18 @@ public final class Display {
          copies[i].put(buffer).flip();
       }
       icons = copies;
-      if (isCreated()) applyIcons();
+      if (isCreated() && Thread.currentThread() == owner) applyIcons();
       return images.length;
    }
 
    private static void applyIcons() {
-      checkThread();
+      appliedIcons = icons;
       if (Platform.get() == Platform.MACOSX || glfwGetPlatform() == GLFW_PLATFORM_WAYLAND) return;
       try (MemoryStack stack = MemoryStack.stackPush()) {
-         GLFWImage.Buffer images = GLFWImage.malloc(icons.length, stack);
-         for (int i = 0; i < icons.length; i++) {
-            int size = (int)Math.sqrt(icons[i].remaining() / 4);
-            images.get(i).set(size, size, icons[i]);
+         GLFWImage.Buffer images = GLFWImage.malloc(appliedIcons.length, stack);
+         for (int i = 0; i < appliedIcons.length; i++) {
+            int size = (int)Math.sqrt(appliedIcons[i].remaining() / 4);
+            images.get(i).set(size, size, appliedIcons[i]);
          }
          glfwSetWindowIcon(window, images);
       }
@@ -348,9 +356,18 @@ public final class Display {
 
    public static void update() {
       checkThread();
+      if (title != appliedTitle) applyTitle();
+      if (icons != appliedIcons) applyIcons();
       if (appliedVsync != vsync) applyVsync();
       glfwSwapBuffers(window);
       glfwPollEvents();
+      // GLFW detaches the window automatically if its fullscreen monitor is removed.
+      if (full && glfwGetWindowMonitor(window) == NULL) {
+         full = false;
+         videoMode = null;
+         readSize();
+         applyVsync();
+      }
       Keyboard.endPoll();
       Mouse.endPoll();
    }
@@ -406,7 +423,9 @@ public final class Display {
       errors = previousErrors = null;
       window = NULL;
       desktop = videoMode = null;
-      icons = null;
+      icons = appliedIcons = null;
+      appliedTitle = null;
+      visible = true;
       active = full = positioned = resized = iconified = lostFocus = false;
       width = height = screenWidth = screenHeight = 0;
       nextFrame = 0L;
