@@ -21,7 +21,7 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.optifine.config.Config;
 import net.optifine.config.ConnectedParser;
 import net.optifine.config.MatchBlock;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomColormap implements IColorizer {
    public String name = null;

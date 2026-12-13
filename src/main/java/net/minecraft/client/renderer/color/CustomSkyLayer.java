@@ -20,7 +20,7 @@ import net.optifine.config.ConnectedParser;
 import net.optifine.config.RangeListInt;
 import net.optifine.render.Blender;
 import net.optifine.util.NumUtils;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomSkyLayer {
    public String source = null;

@@ -13,7 +13,6 @@ import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
 import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.minecraft.client.renderer.entity.model.anim.ModelUpdater;
-import net.optifine.model.ModelSprite;
 import net.optifine.shaders.SVertexFormat;
 import net.optifine.shaders.Shaders;
 import org.lwjgl.opengl.GL11;

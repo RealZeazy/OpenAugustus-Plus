@@ -22,7 +22,6 @@ import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
 import net.optifine.util.PropertiesOrdered;
 import net.minecraft.client.resources.PackIndex;
-import net.optifine.util.TextureUtils;
 
 public class TextureAnimations {
    private static TextureAnimation[] textureAnimations = null;

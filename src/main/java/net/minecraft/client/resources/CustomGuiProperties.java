@@ -37,7 +37,7 @@ import net.optifine.config.ConnectedParser;
 import net.optifine.config.NbtTagValue;
 import net.optifine.config.RangeListInt;
 import net.optifine.util.StrUtils;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomGuiProperties {
    private String fileName = null;

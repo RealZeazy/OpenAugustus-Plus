@@ -1,4 +1,4 @@
-package net.optifine.texture;
+package net.minecraft.client.renderer.texture;
 
 public enum PixelType {
    BYTE(5120),
@@ -22,7 +22,7 @@ public enum PixelType {
    UNSIGNED_INT_10_10_10_2(32822),
    UNSIGNED_INT_2_10_10_10_REV(33640);
 
-private int id;
+private final int id;
 
    public int getId() {
       return this.id;

@@ -1,4 +1,4 @@
-package net.optifine.texture;
+package net.minecraft.client.renderer.texture;
 
 public enum TextureType {
    TEXTURE_1D(3552),
@@ -6,7 +6,7 @@ public enum TextureType {
    TEXTURE_3D(32879),
    TEXTURE_RECTANGLE(34037);
 
-private int id;
+private final int id;
 
    private TextureType(int n) {
       this.id = n;

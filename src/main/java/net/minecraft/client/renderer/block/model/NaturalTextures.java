@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class NaturalTextures {
    private static volatile NaturalProperties[] propertiesByIndex = new NaturalProperties[0];

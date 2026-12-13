@@ -1,13 +1,12 @@
-package net.optifine.util;
+package net.minecraft.client.resources;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
-import net.minecraft.client.resources.IResourcePack;
-import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
+import net.optifine.util.PropertiesOrdered;
 
 public class ResUtils {
 
@@ -25,7 +24,7 @@ public class ResUtils {
          }
       } catch (FileNotFoundException e) {
          return null;
-      } catch (IOException e2) {
+      } catch (IOException | IllegalArgumentException e2) {
          Config.warn("" + str2 + ": Error reading " + str);
          return null;
       }
@@ -45,7 +44,7 @@ public class ResUtils {
             return propertiesOrdered;
          } catch (FileNotFoundException e) {
             return null;
-         } catch (IOException e2) {
+         } catch (IOException | IllegalArgumentException e2) {
             return null;
          }
       }

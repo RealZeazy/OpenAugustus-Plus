@@ -5,7 +5,6 @@ import java.util.Properties;
 import net.minecraft.network.PacketThreadUtil;
 import net.optifine.config.Config;
 import net.minecraft.client.resources.PackIndex;
-import net.optifine.util.ResUtils;
 
 public class CustomLoadingScreens {
    private static volatile java.util.Map<Integer, CustomLoadingScreen> screens = java.util.Collections.emptyMap();

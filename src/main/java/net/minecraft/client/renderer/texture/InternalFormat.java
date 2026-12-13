@@ -1,4 +1,4 @@
-package net.optifine.texture;
+package net.minecraft.client.renderer.texture;
 
 public enum InternalFormat {
    R8(33321),
@@ -39,7 +39,7 @@ public enum InternalFormat {
    R11F_G11F_B10F(35898),
    RGB9_E5(35901);
 
-private int id;
+private final int id;
 
    private InternalFormat(int n) {
       this.id = n;

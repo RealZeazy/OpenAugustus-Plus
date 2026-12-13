@@ -1,11 +1,10 @@
-package net.optifine.util;
+package net.minecraft.client.renderer.texture;
 
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.awt.image.ImageObserver;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,14 +14,10 @@ import java.util.Iterator;
 import java.util.List;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.layers.LayerMooshroomMushroom;
-import net.minecraft.client.renderer.texture.ITextureObject;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.PackIndex;
@@ -38,9 +33,7 @@ import net.minecraft.client.resources.CustomPanorama;
 import net.minecraft.client.renderer.color.CustomSky;
 import net.optifine.Lang;
 import net.minecraft.client.renderer.block.model.NaturalTextures;
-import net.minecraft.client.renderer.texture.RandomEntities;
 import net.minecraft.client.renderer.block.model.SmartLeaves;
-import net.minecraft.client.renderer.texture.TextureAnimations;
 import net.optifine.config.Config;
 import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;
@@ -134,7 +127,6 @@ public class TextureUtils {
    public static TextureAtlasSprite iconClock;
    public static final String SPRITE_PREFIX_BLOCKS = null;
    public static final String SPRITE_PREFIX_ITEMS = null;
-   private static IntBuffer staticBuffer = GLAllocation.createDirectIntBuffer(256);
 
    public static void bindTexture(int n) {
       GlStateManager.bindTexture(n);
@@ -211,14 +203,13 @@ public class TextureUtils {
       return n2;
    }
 
-   public static int[] getFrameData(TextureAtlasSprite textureAtlasSprite, int n, int n2) {
-      List framesTextureData = textureAtlasSprite.getFramesTextureData();
-      if (framesTextureData.size() <= n) {
+   public static int[] getFrameData(TextureAtlasSprite sprite, int frame, int level) {
+      List<int[][]> frames = sprite.getFramesTextureData();
+      if (frame < 0 || frame >= frames.size() || level < 0) {
          return null;
-      } else {
-         int[][] intsArr = (int[][])framesTextureData.get(n);
-         return intsArr != null && intsArr.length > n2 ? intsArr[n2] : null;
       }
+      int[][] pixels = frames.get(frame);
+      return pixels != null && level < pixels.length ? pixels[level] : null;
    }
 
    public static void saveGlTexture(String str, int n, int n2, int n3, int n4) {
@@ -280,19 +271,23 @@ public class TextureUtils {
       return n < 0 ? "" : str.substring(0, n);
    }
 
-   public static BufferedImage scaleImage(BufferedImage image, int n) {
-      int width = image.getWidth();
-      int n2 = image.getHeight() * n / width;
-      BufferedImage image2 = new BufferedImage(n, n2, 2);
-      Graphics2D g2d = image2.createGraphics();
-      Object obj = RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR;
-      if (n < width || n % width != 0) {
-         obj = RenderingHints.VALUE_INTERPOLATION_BILINEAR;
-      }
+   public static BufferedImage scaleImage(BufferedImage image, int width) {
+      long height = (long)image.getHeight() * width / image.getWidth();
+      return resize(image, width, Math.toIntExact(Math.max(1L, height)));
+   }
 
-      g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, obj);
-      g2d.drawImage(image, 0, 0, n, n2, (ImageObserver)null);
-      return image2;
+   private static BufferedImage resize(BufferedImage image, int width, int height) {
+      BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D graphics = scaled.createGraphics();
+      try {
+         boolean integral = width % image.getWidth() == 0 && height % image.getHeight() == 0;
+         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+               integral ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+         graphics.drawImage(image, 0, 0, width, height, null);
+      } finally {
+         graphics.dispose();
+      }
+      return scaled;
    }
 
    public static int twoToPower(int n) {
@@ -418,88 +413,69 @@ public class TextureUtils {
       }
    }
 
-   public static BufferedImage fixTextureDimensions(String str, BufferedImage image) {
-      if (str.startsWith("/mob/zombie") || str.startsWith("/mob/pigzombie")) {
-         int width = image.getWidth();
-         int height = image.getHeight();
-         if (width == height * 2) {
-            BufferedImage image2 = new BufferedImage(width, height * 2, 2);
-            Graphics2D g2d = image2.createGraphics();
-            g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2d.drawImage(image, 0, 0, width, height, (ImageObserver)null);
-            return image2;
+   public static BufferedImage fixTextureDimensions(String path, BufferedImage image) {
+      if ((path.startsWith("/mob/zombie") || path.startsWith("/mob/pigzombie")) && image.getWidth() == 2 * image.getHeight()) {
+         BufferedImage expanded = new BufferedImage(image.getWidth(), image.getWidth(), BufferedImage.TYPE_INT_ARGB);
+         Graphics2D graphics = expanded.createGraphics();
+         try {
+            graphics.drawImage(image, 0, 0, null);
+         } finally {
+            graphics.dispose();
          }
+         return expanded;
       }
-
       return image;
    }
 
-   public static Dimension getImageSize(InputStream in, String str) {
-      Iterator imageReadersBySuffix = ImageIO.getImageReadersBySuffix(str);
-
-      while (imageReadersBySuffix.hasNext()) {
-         ImageReader imageReader = (ImageReader)imageReadersBySuffix.next();
-
-         Dimension dimension;
-         try {
-            imageReader.setInput(ImageIO.createImageInputStream(in));
-            int width = imageReader.getWidth(imageReader.getMinIndex());
-            int height = imageReader.getHeight(imageReader.getMinIndex());
-            dimension = new Dimension(width, height);
-         } catch (IOException e) {
-            continue;
-         } finally {
-            imageReader.dispose();
-         }
-
-         return dimension;
+   public static Dimension getImageSize(InputStream in, String suffix) {
+      if (in == null || suffix == null) {
+         return null;
       }
-
+      Iterator<ImageReader> readers = ImageIO.getImageReadersBySuffix(suffix);
+      try (MemoryCacheImageInputStream image = new MemoryCacheImageInputStream(in)) {
+         while (readers.hasNext()) {
+            ImageReader reader = readers.next();
+            try {
+               image.seek(0);
+               reader.setInput(image, false, true);
+               int index = reader.getMinIndex();
+               return new Dimension(reader.getWidth(index), reader.getHeight(index));
+            } catch (IOException ignored) {
+               // Another reader for the suffix can try the same header.
+            } finally {
+               reader.dispose();
+            }
+         }
+      } catch (IOException ignored) {
+         return null;
+      }
       return null;
    }
 
-   public static void generateCustomMipmaps(TextureAtlasSprite textureAtlasSprite, int n) {
-      int iconWidth = textureAtlasSprite.getIconWidth();
-      int iconHeight = textureAtlasSprite.getIconHeight();
-      if (textureAtlasSprite.getFrameCount() < 1) {
-         ArrayList list = new ArrayList();
-         int[][] intsArr = new int[n + 1][];
-         intsArr[0] = new int[iconWidth * iconHeight];
-         list.add(intsArr);
-         textureAtlasSprite.setFramesTextureData(list);
-      }
-
-      ArrayList list2 = new ArrayList();
-      int frameCount = textureAtlasSprite.getFrameCount();
-
-      for (int i = 0; i < frameCount; i++) {
-         int[] frameData = getFrameData(textureAtlasSprite, i, 0);
-         if (frameData == null || frameData.length < 1) {
-            frameData = new int[iconWidth * iconHeight];
-         }
-
-         if (frameData.length != iconWidth * iconHeight) {
-            int n2 = (int)Math.round(Math.sqrt((double)frameData.length));
-            if (n2 * n2 != frameData.length) {
-               frameData = new int[1];
-               n2 = 1;
+   public static void generateCustomMipmaps(TextureAtlasSprite sprite, int levels) {
+      int width = sprite.getIconWidth();
+      int height = sprite.getIconHeight();
+      int area = Math.multiplyExact(width, height);
+      int count = Math.max(1, sprite.getFrameCount());
+      List<int[][]> frames = new ArrayList<>(count);
+      for (int frame = 0; frame < count; ++frame) {
+         int[] pixels = getFrameData(sprite, frame, 0);
+         if (pixels == null || pixels.length == 0) {
+            pixels = new int[area];
+         } else if (pixels.length != area) {
+            int side = (int)Math.sqrt(pixels.length);
+            if (side * side == pixels.length) {
+               BufferedImage image = new BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB);
+               image.setRGB(0, 0, side, side, pixels, 0, side);
+               pixels = resize(image, width, height).getRGB(0, 0, width, height, null, 0, width);
+            } else {
+               pixels = new int[area];
             }
-
-            BufferedImage image = new BufferedImage(n2, n2, 2);
-            image.setRGB(0, 0, n2, n2, frameData, 0, n2);
-            BufferedImage image2 = scaleImage(image, iconWidth);
-            int[] ints2 = new int[iconWidth * iconHeight];
-            image2.getRGB(0, 0, iconWidth, iconHeight, ints2, 0, iconWidth);
-            frameData = ints2;
          }
-
-         int[][] intsArr2 = new int[n + 1][];
-         intsArr2[0] = frameData;
-         list2.add(intsArr2);
+         frames.add(new int[][]{pixels});
       }
-
-      textureAtlasSprite.setFramesTextureData(list2);
-      textureAtlasSprite.generateMipmaps(n);
+      sprite.setFramesTextureData(frames);
+      sprite.generateMipmaps(levels);
    }
 
 

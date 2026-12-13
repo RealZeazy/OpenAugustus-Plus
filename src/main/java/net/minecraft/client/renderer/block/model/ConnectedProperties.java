@@ -21,7 +21,7 @@ import net.optifine.config.NbtTagValue;
 import net.optifine.config.RangeInt;
 import net.optifine.config.RangeListInt;
 import net.optifine.util.MathUtils;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class ConnectedProperties {
    public String name = null;

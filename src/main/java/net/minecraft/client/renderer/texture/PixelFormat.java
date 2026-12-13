@@ -1,4 +1,4 @@
-package net.optifine.texture;
+package net.minecraft.client.renderer.texture;
 
 public enum PixelFormat {
    RED(6403),
@@ -14,7 +14,7 @@ public enum PixelFormat {
    RGBA_INTEGER(36249),
    BGRA_INTEGER(36251);
 
-private int id;
+private final int id;
 
    public int getId() {
       return this.id;

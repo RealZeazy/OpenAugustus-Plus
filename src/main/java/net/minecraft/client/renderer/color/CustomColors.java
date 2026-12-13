@@ -48,7 +48,7 @@ import net.optifine.util.EntityUtils;
 import net.optifine.util.PropertiesOrdered;
 import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 
 public class CustomColors {
    private static String paletteFormatDefault = "vanilla";

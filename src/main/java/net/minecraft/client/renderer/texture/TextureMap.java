@@ -1,18 +1,17 @@
 package net.minecraft.client.renderer.texture;
 
+import java.nio.ByteBuffer;
 import java.util.concurrent.Callable;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import java.awt.Dimension;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.Map.Entry;
+import java.util.zip.CRC32;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.StitcherException;
 import net.minecraft.client.resources.IResource;
@@ -30,7 +29,6 @@ import net.minecraft.client.resources.model.CustomItems;
 import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;
 import net.optifine.util.CounterInt;
-import net.optifine.util.TextureUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -69,63 +67,72 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       return this.countAnimationsActive;
    }
 
-   private int detectMinimumSpriteSize(Map map, IResourceManager resourceManager, int n) {
-      HashMap map2 = new HashMap();
-
-      for (Object obj : map.entrySet()) {
-         TextureAtlasSprite value = (TextureAtlasSprite)((Entry)obj).getValue();
-         ResourceLocation location = new ResourceLocation(value.getIconName());
-         ResourceLocation location2 = this.completeResourceLocation(location);
-         if (!value.hasCustomLoader(resourceManager, location)) {
-            try {
-               IResource resource = resourceManager.getResource(location2);
-               if (resource != null) {
-                  InputStream inputStream = resource.getInputStream();
-                  if (inputStream != null) {
-                     Dimension imageSize = TextureUtils.getImageSize(inputStream, "png");
-                     inputStream.close();
-                     if (imageSize != null) {
-                        int n2 = MathHelper.roundUpToPowerOfTwo(imageSize.width);
-                        if (!map2.containsKey(n2)) {
-                           map2.put(n2, 1);
-                        } else {
-                           int n3 = (Integer)map2.get(n2);
-                           map2.put(n2, n3 + 1);
-                        }
-                     }
+   private int detectMinimumSpriteSize(Map<?, TextureAtlasSprite> sprites, IResourceManager resources, int percentile) {
+      SpriteSizes sizes = new SpriteSizes();
+      for (TextureAtlasSprite sprite : sprites.values()) {
+         ResourceLocation location = new ResourceLocation(sprite.getIconName());
+         if (sprite.hasCustomLoader(resources, location)) {
+            continue;
+         }
+         try {
+            IResource resource = resources.getResource(this.completeResourceLocation(location));
+            if (resource != null) {
+               try (InputStream stream = resource.getInputStream()) {
+                  if (stream != null) {
+                     sizes.add(stream);
                   }
                }
-            } catch (Exception e) {
+            }
+         } catch (IOException | RuntimeException ignored) {
+            // Only a size estimate. The real load reports missing or damaged sprites.
+         }
+      }
+      return sizes.select(percentile);
+   }
+
+   static final class SpriteSizes {
+      private final ByteBuffer header = ByteBuffer.allocate(33);
+      private final CRC32 checksum = new CRC32();
+      private final int[] counts = new int[31];
+      private int total;
+
+      void add(InputStream stream) throws IOException {
+         byte[] bytes = header.array();
+         int offset = 0;
+         while (offset < bytes.length) {
+            int n = stream.read(bytes, offset, bytes.length - offset);
+            if (n <= 0) {
+               return;
+            }
+            offset += n;
+         }
+         // Eight-byte PNG signature, then IHDR (13 bytes) and its CRC, all big endian.
+         if (header.getLong(0) != 0x89504E470D0A1A0AL || header.getInt(8) != 13 || header.getInt(12) != 0x49484452) {
+            return;
+         }
+         checksum.reset();
+         checksum.update(bytes, 12, 17);
+         int width = header.getInt(16);
+         if ((int)checksum.getValue() != header.getInt(29) || width <= 0 || width > 1 << 30 || header.getInt(20) <= 0) {
+            return;
+         }
+         ++counts[32 - Integer.numberOfLeadingZeros(width - 1)];
+         ++total;
+      }
+
+      int select(int percentile) {
+         long skip = (long)total * percentile / 100;
+         int size = 16;
+         for (int level = 0; level < counts.length; ++level) {
+            if (counts[level] != 0) {
+               size = Math.max(size, 1 << level);
+               if ((skip -= counts[level]) < 0) {
+                  break;
+               }
             }
          }
+         return size;
       }
-
-      int n4 = 0;
-      Set keys = map2.keySet();
-      TreeSet treeSet = new TreeSet(keys);
-
-      for (int n5 : (Iterable<Integer>)(treeSet)) {
-         int n6 = (Integer)map2.get(n5);
-         n4 += n6;
-      }
-
-      int n7 = 16;
-      int n8 = 0;
-      int n9 = n4 * n / 100;
-
-      for (int n10 : (Iterable<Integer>)(treeSet)) {
-         int n11 = (Integer)map2.get(n10);
-         n8 += n11;
-         if (n10 > n7) {
-            n7 = n10;
-         }
-
-         if (n8 > n9) {
-            return n7;
-         }
-      }
-
-      return n7;
    }
 
    public TextureAtlasSprite getAtlasSprite(String str) {

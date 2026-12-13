@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.config.Config;
-import net.optifine.util.TextureUtils;
 import org.lwjgl.opengl.GL11;
 
 public class TextureAnimation {

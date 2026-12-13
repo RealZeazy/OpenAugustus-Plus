@@ -11,7 +11,7 @@ import net.optifine.config.ConnectedParser;
 import net.optifine.config.MatchBlock;
 import net.optifine.shaders.BlockAliases;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.ResUtils;
 
 public class CustomBlockLayers {
    private static volatile EnumWorldBlockLayer[] renderLayers;

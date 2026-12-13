@@ -19,7 +19,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.optifine.config.Config;
 import net.optifine.render.Blender;
-import net.optifine.util.TextureUtils;
+import net.minecraft.client.renderer.texture.TextureUtils;
 
 public final class CustomSky {
    private static final Pattern LAYER = Pattern.compile("(?:mcpatcher|optifine)/sky/world(-?[0-9]+)/sky([0-9]+)[.]properties");
