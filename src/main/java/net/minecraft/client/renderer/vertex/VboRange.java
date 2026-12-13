@@ -1,4 +1,4 @@
-package net.optifine.render;
+package net.minecraft.client.renderer.vertex;
 
 import net.optifine.util.LinkedList;
 

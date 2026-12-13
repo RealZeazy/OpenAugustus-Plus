@@ -2,12 +2,10 @@ package net.minecraft.client.renderer.vertex;
 
 import java.nio.ByteBuffer;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.optifine.render.VboRange;
-import net.optifine.render.VboRegion;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.client.renderer.GlStateManager;
 
 public class VertexBuffer {
-   private int glBufferId;
+   private int glBufferId = -1;
    private final VertexFormat vertexFormat;
    private int count;
    private VboRegion vboRegion;
@@ -15,22 +13,32 @@ public class VertexBuffer {
    private int drawMode;
 
    public void bindBuffer() {
+      if (this.glBufferId < 0) this.glBufferId = OpenGlHelper.glGenBuffers();
       OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, this.glBufferId);
    }
 
    public VertexBuffer(VertexFormat vertexFormat2) {
       this.vertexFormat = vertexFormat2;
-      this.glBufferId = OpenGlHelper.glGenBuffers();
+   }
+
+   public void discard() {
+      if (this.vboRegion != null) this.vboRegion.free(this.vboRange);
+      if (this.glBufferId >= 0) OpenGlHelper.glDeleteBuffers(this.glBufferId);
+      this.glBufferId = -1;
+      this.count = 0;
    }
 
    public void deleteGlBuffers() {
-      if (this.glBufferId >= 0) {
-         OpenGlHelper.glDeleteBuffers(this.glBufferId);
-         this.glBufferId = -1;
+      if (this.vboRegion != null) {
+         this.vboRegion.release(this.vboRange);
+         this.vboRegion = null;
+         this.vboRange = null;
       }
+      this.discard();
    }
 
    public VboRange getVboRange() {
+      if (this.vboRange == null && this.vboRegion != null) this.vboRange = new VboRange();
       return this.vboRange;
    }
 
@@ -38,35 +46,31 @@ public class VertexBuffer {
       OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, 0);
    }
 
-   public void setVboRegion(VboRegion vboRegion2) {
-      if (vboRegion2 != null) {
-         this.deleteGlBuffers();
-         this.vboRegion = vboRegion2;
-         this.vboRange = new VboRange();
-      }
+   public void setVboRegion(VboRegion region) {
+      if (this.vboRegion == region) return;
+      this.deleteGlBuffers();
+      this.vboRegion = region;
+      if (region != null) region.retain();
    }
 
-   public void bufferData(ByteBuffer buf) {
+   public void bufferData(ByteBuffer data) {
       if (this.vboRegion != null) {
-         this.vboRegion.bufferData(buf, this.vboRange);
+         this.vboRegion.bufferData(data, this.getVboRange());
       } else {
          this.bindBuffer();
-         OpenGlHelper.glBufferData(OpenGlHelper.GL_ARRAY_BUFFER, buf, 35044);
-         this.unbindBuffer();
-         this.count = buf.limit() / this.vertexFormat.getNextOffset();
+         try {
+            OpenGlHelper.glBufferData(OpenGlHelper.GL_ARRAY_BUFFER, data, OpenGlHelper.GL_STATIC_DRAW);
+            this.count = data.remaining() / this.vertexFormat.getNextOffset();
+         } finally {
+            this.unbindBuffer();
+         }
       }
    }
 
-   public void drawArrays(int n) {
-      if (this.drawMode > 0) {
-         n = this.drawMode;
-      }
-
-      if (this.vboRegion != null) {
-         this.vboRegion.drawArrays(n, this.vboRange);
-      } else {
-         GL11.glDrawArrays(n, 0, this.count);
-      }
+   public void drawArrays(int mode) {
+      if (this.drawMode > 0) mode = this.drawMode;
+      if (this.vboRegion != null) this.vboRegion.drawArrays(mode, this.vboRange);
+      else if (this.count != 0) GlStateManager.glDrawArrays(mode, 0, this.count);
    }
 
    public int getDrawMode() {

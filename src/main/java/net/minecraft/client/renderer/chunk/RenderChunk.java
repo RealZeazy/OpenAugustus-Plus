@@ -44,7 +44,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.optifine.BlockPosM;
 import net.optifine.CustomBlockLayers;
 import net.optifine.config.Config;
-import net.optifine.render.AabbFrame;
+import net.minecraft.client.renderer.culling.AabbFrame;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;
 
@@ -334,6 +334,12 @@ public class RenderChunk {
       CompiledChunk old = this.compiledChunk;
       if (!old.globalTiles().isEmpty() || !mesh.globalTiles().isEmpty()) {
          this.renderGlobal.updateTileEntities(old.globalTiles(), mesh.globalTiles());
+      }
+      if (!old.isEmpty()) {
+         for (EnumWorldBlockLayer layer : ENUM_WORLD_BLOCK_LAYERS) {
+            VertexBuffer buffer = this.vertexBuffers[layer.ordinal()];
+            if (buffer != null && !old.isLayerEmpty(layer) && mesh.isLayerEmpty(layer)) buffer.discard();
+         }
       }
       this.compiledChunk = mesh;
    }
