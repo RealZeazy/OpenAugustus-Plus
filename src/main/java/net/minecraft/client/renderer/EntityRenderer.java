@@ -36,7 +36,6 @@ import net.augustus.utils.input.MouseInputUtil;
 import net.augustus.utils.MoveUtil;
 import net.augustus.events.listeners.ZoomListener;
 import net.augustus.events.listeners.PerspectiveListener;
-import net.optifine.gui.GuiChatOF;
 import net.augustus.events.listeners.BlockOverlayListener;
 import net.augustus.events.listeners.NightVisionListener;
 import net.augustus.events.WorldColorType;
@@ -56,10 +55,8 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiMainMenu;
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.MapItemRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -2304,10 +2301,6 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
       if (!this.setFxaaShader(Shaders.configAntialiasingLevel)) {
          Shaders.configAntialiasingLevel = 0;
-      }
-
-      if (this.mc.currentScreen != null && this.mc.currentScreen.getClass() == GuiChat.class) {
-         this.mc.displayGuiScreen((GuiScreen)new GuiChatOF((GuiChat)this.mc.currentScreen));
       }
    }
 

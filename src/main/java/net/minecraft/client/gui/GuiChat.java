@@ -1,5 +1,6 @@
 package net.minecraft.client.gui;
 
+import net.optifine.shaders.Shaders;
 import net.minecraft.util.MovingObjectPosition;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
@@ -207,6 +208,23 @@ public class GuiChat extends GuiScreen {
 
          this.mc.ingameGUI.getChatGUI().scroll(eventDWheel);
       }
+   }
+
+   @Override
+   public void sendChatMessage(String message) {
+      String command = this.getClass() == GuiChat.class && message != null ? message.trim() : "";
+      if (command.equals("/reloadShaders")) {
+         if (Shaders.shaderPackLoaded) {
+            Shaders.uninit();
+            Shaders.loadShaderPack();
+         }
+      } else if (command.equals("/reloadChunks")) {
+         this.mc.renderGlobal.loadRenderers();
+      } else {
+         super.sendChatMessage(message);
+         return;
+      }
+      this.mc.ingameGUI.getChatGUI().addToSentMessages(message);
    }
 
    public GuiChat(String str) {

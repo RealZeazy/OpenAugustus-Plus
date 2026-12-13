@@ -197,10 +197,6 @@ public class GuiVideoSettings extends GuiScreen {
       return button.height;
    }
 
-   public static String getGuiChatText(GuiChat guiChat) {
-      return guiChat.inputField.getText();
-   }
-
    public static void drawGradientRect(GuiScreen screen, int n, int n2, int n3, int n4, int n5, int n6) {
       screen.drawGradientRect(n, n2, n3, n4, n5, n6);
    }
