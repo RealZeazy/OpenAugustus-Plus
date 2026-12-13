@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.resources.model;
 
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import java.util.ArrayList;
@@ -193,7 +193,10 @@ public class CustomItemProperties {
    }
 
    public void updateModelsFull() {
-      ModelManager modelManager = Config.getModelManager();
+      this.updateModelsFull(Config.getModelManager());
+   }
+
+   void updateModelsFull(ModelManager modelManager) {
       IBakedModel missingModel = modelManager.getMissingModel();
       if (this.model != null) {
          ResourceLocation modelLocation = getModelLocation(this.model);
@@ -378,7 +381,7 @@ public class CustomItemProperties {
 
    private static String fixTextureName(String str, String str2) {
       str = TextureUtils.fixResourcePath(str, str2);
-      if (!str.startsWith(str2) && !str.startsWith("textures/") && !str.startsWith("mcpatcher/")) {
+      if (!str.startsWith(str2) && !str.startsWith("textures/") && !str.startsWith("mcpatcher/") && !str.startsWith("optifine/")) {
          str = str2 + "/" + str;
       }
 
@@ -429,6 +432,8 @@ public class CustomItemProperties {
    }
 
    public void updateIcons(TextureMap textureMap) {
+      this.textureWidth = 0;
+      this.textureHeight = 0;
       if (this.texture != null) {
          this.textureLocation = this.getTextureLocation(this.texture);
          if (this.type == 1) {
@@ -495,7 +500,7 @@ public class CustomItemProperties {
    private static String fixModelName(String str, String str2) {
       str = TextureUtils.fixResourcePath(str, str2);
       boolean flag = str.startsWith("block/") || str.startsWith("item/");
-      if (!str.startsWith(str2) && !flag && !str.startsWith("mcpatcher/")) {
+      if (!str.startsWith(str2) && !flag && !str.startsWith("mcpatcher/") && !str.startsWith("optifine/")) {
          str = str2 + "/" + str;
       }
 
@@ -750,7 +755,7 @@ public class CustomItemProperties {
             String str3 = strings[i];
             int n = Config.parseInt(str3, -1);
             if (n >= 0) {
-               treeSet.add(new Integer(n));
+               treeSet.add(n);
             } else {
                if (str3.contains("-")) {
                   String[] strings2 = Config.tokenize(str3, "-");
@@ -759,10 +764,10 @@ public class CustomItemProperties {
                      int n3 = Config.parseInt(strings2[1], -1);
                      if (n2 >= 0 && n3 >= 0) {
                         int n4 = Math.min(n2, n3);
-                        int n5 = Math.max(n2, n3);
+                        int n5 = Math.min(65535, Math.max(n2, n3));
 
                         for (int j = n4; j <= n5; j++) {
-                           treeSet.add(new Integer(j));
+                           treeSet.add(j);
                         }
                         continue;
                      }
@@ -777,7 +782,7 @@ public class CustomItemProperties {
                   if (idFromItem <= 0) {
                      Config.warn("Item not found: " + str3);
                   } else {
-                     treeSet.add(new Integer(idFromItem));
+                     treeSet.add(idFromItem);
                   }
                }
             }
@@ -838,7 +843,8 @@ public class CustomItemProperties {
          strings2[i] = StrUtils.removePrefix(strings[i], "textures/");
       }
 
-      return bakeModel(textureMap, itemModelGenerator.makeItemModel(textureMap, makeModelBlock(strings2)), flag);
+      ModelBlock generated = itemModelGenerator.makeItemModel(textureMap, makeModelBlock(strings2));
+      return generated == null ? null : bakeModel(textureMap, generated, flag);
    }
 
    private static String parseModel(String str, String str2, String str3, int n, Map map) {

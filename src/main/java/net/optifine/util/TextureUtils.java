@@ -35,7 +35,6 @@ import net.optifine.BetterSnow;
 import net.optifine.CustomBlockLayers;
 import net.optifine.CustomColors;
 import net.optifine.CustomGuis;
-import net.optifine.CustomItems;
 import net.optifine.CustomLoadingScreens;
 import net.optifine.CustomPanorama;
 import net.optifine.CustomSky;
@@ -177,7 +176,6 @@ public class TextureUtils {
          CustomColors.update();
          CustomSky.update();
          RandomEntities.update();
-         CustomItems.updateModels();
          CustomEntityModels.update();
          Shaders.resourcesReloaded();
          Lang.resourcesReloaded();

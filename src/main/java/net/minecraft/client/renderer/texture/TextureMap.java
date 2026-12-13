@@ -27,7 +27,7 @@ import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.BetterGrass;
 import net.optifine.ConnectedTextures;
-import net.optifine.CustomItems;
+import net.minecraft.client.resources.model.CustomItems;
 import net.optifine.EmissiveTextures;
 import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;

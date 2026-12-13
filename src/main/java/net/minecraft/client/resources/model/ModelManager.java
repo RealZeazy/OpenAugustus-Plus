@@ -16,6 +16,7 @@ public class ModelManager implements IResourceManagerReloadListener {
    public void onResourceManagerReload(IResourceManager resourceManager) {
       this.modelRegistry = new ModelBakery(resourceManager, this.texMap, this.modelProvider).setupModelRegistry();
       this.defaultModel = (IBakedModel)this.modelRegistry.getObject(ModelBakery.MODEL_MISSING);
+      CustomItems.bindModels(this);
       this.modelProvider.reloadModels();
    }
 
