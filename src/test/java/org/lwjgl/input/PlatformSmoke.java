@@ -66,11 +66,23 @@ public final class PlatformSmoke {
             Display.update();
             check(Display.getWidth() != old && Display.getHeight() > 0 && Display.wasResized() && !Display.wasResized(), "Resize");
             check(glfwGetCurrentContext() == window, "Context survived resize");
+            check(!GlStateManager.isBlendEnabled() && !glIsEnabled(GL_BLEND), "Fresh context blend state");
+            check(GlStateManager.isDepthMaskEnabled() && glGetBoolean(GL_DEPTH_WRITEMASK)
+               && glGetInteger(GL_DEPTH_WRITEMASK) == GL_TRUE, "Fresh context depth mask");
+            check(GlStateManager.getActiveShadeModel() == GL_SMOOTH && glGetInteger(GL_SHADE_MODEL) == GL_SMOOTH,
+               "Fresh context shade model");
+            check(GlStateManager.getBoundTexture() == 0 && glGetInteger(GL_TEXTURE_BINDING_2D) == 0, "Fresh context texture");
             checkRenderThread(window);
             graphics();
             shader();
             font();
             input(window);
+            // Leave non-default state and a bound texture for the next context to catch.
+            GlStateManager.enableBlend();
+            GlStateManager.depthMask(false);
+            GlStateManager.shadeModel(GL_FLAT);
+            GlStateManager.bindTexture(GlStateManager.generateTexture());
+            check(glGetError() == GL_NO_ERROR, "State before context teardown");
             glfwSetWindowShouldClose(window, true);
             check(Display.isCloseRequested(), "Close flag");
          } finally {

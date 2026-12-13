@@ -3,6 +3,7 @@ package org.lwjgl.opengl;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.concurrent.locks.LockSupport;
+import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.LWJGLException;
 import org.lwjgl.PointerBuffer;
@@ -129,6 +130,8 @@ public final class Display {
          if (glfwGetCurrentContext() != window || GL.createCapabilities().glBegin == NULL) {
             throw new OpenGLException("A compatibility OpenGL context is required");
          }
+         // WGL can report the previous context's depth write mask until it is set explicitly.
+         GL11.glDepthMask(true);
          applyVsync();
          installCallbacks();
          if (icons != null) applyIcons();
@@ -419,6 +422,7 @@ public final class Display {
             GL.setCapabilities(null);
             glfwMakeContextCurrent(NULL);
             glfwDestroyWindow(window);
+            GlStateManager.resetContextState();
          }
       } finally {
          terminate();

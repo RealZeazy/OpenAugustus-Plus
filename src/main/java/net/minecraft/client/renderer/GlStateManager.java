@@ -15,32 +15,70 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
 public class GlStateManager {
-   private static GlStateManager.AlphaState alphaState = new GlStateManager.AlphaState(null);
-   private static GlStateManager.BooleanState lightingState = new GlStateManager.BooleanState(2896);
-   private static GlStateManager.BooleanState[] lightState = new GlStateManager.BooleanState[8];
-   private static GlStateManager.ColorMaterialState colorMaterialState = new GlStateManager.ColorMaterialState(null);
-   private static GlStateManager.BlendState blendState = new GlStateManager.BlendState(null);
-   private static GlStateManager.DepthState depthState = new GlStateManager.DepthState(null);
-   private static GlStateManager.FogState fogState = new GlStateManager.FogState(null);
-   private static GlStateManager.CullState cullState = new GlStateManager.CullState(null);
-   private static GlStateManager.PolygonOffsetState polygonOffsetState = new GlStateManager.PolygonOffsetState(null);
-   private static GlStateManager.ColorLogicState colorLogicState = new GlStateManager.ColorLogicState(null);
-   private static GlStateManager.TexGenState texGenState = new GlStateManager.TexGenState(null);
-   private static GlStateManager.ClearState clearState = new GlStateManager.ClearState(null);
-   private static GlStateManager.StencilState stencilState = new GlStateManager.StencilState(null);
-   private static GlStateManager.BooleanState normalizeState = new GlStateManager.BooleanState(2977);
-   private static int activeTextureUnit = 0;
-   private static GlStateManager.TextureState[] textureState = new GlStateManager.TextureState[32];
-   private static int activeShadeModel = 7425;
-   private static GlStateManager.BooleanState rescaleNormalState = new GlStateManager.BooleanState(32826);
-   private static GlStateManager.ColorMask colorMaskState = new GlStateManager.ColorMask(null);
-   public static GlStateManager.Color colorState = new GlStateManager.Color();
-   public static boolean clearEnabled = true;
-   private static LockCounter alphaLock = new LockCounter();
-   private static GlAlphaState alphaLockState = new GlAlphaState();
-   private static LockCounter blendLock = new LockCounter();
-   private static GlBlendState blendLockState = new GlBlendState();
-   private static boolean creatingDisplayList = false;
+   private static GlStateManager.AlphaState alphaState;
+   private static GlStateManager.BooleanState lightingState;
+   private static final GlStateManager.BooleanState[] lightState = new GlStateManager.BooleanState[8];
+   private static GlStateManager.ColorMaterialState colorMaterialState;
+   private static GlStateManager.BlendState blendState;
+   private static GlStateManager.DepthState depthState;
+   private static GlStateManager.FogState fogState;
+   private static GlStateManager.CullState cullState;
+   private static GlStateManager.PolygonOffsetState polygonOffsetState;
+   private static GlStateManager.ColorLogicState colorLogicState;
+   private static GlStateManager.TexGenState texGenState;
+   private static GlStateManager.ClearState clearState;
+   private static GlStateManager.StencilState stencilState;
+   private static GlStateManager.BooleanState normalizeState;
+   private static int activeTextureUnit;
+   private static final GlStateManager.TextureState[] textureState = new GlStateManager.TextureState[32];
+   private static int activeShadeModel;
+   private static GlStateManager.BooleanState rescaleNormalState;
+   private static GlStateManager.ColorMask colorMaskState;
+   public static GlStateManager.Color colorState;
+   public static boolean clearEnabled;
+   private static LockCounter alphaLock;
+   private static GlAlphaState alphaLockState;
+   private static LockCounter blendLock;
+   private static GlBlendState blendLockState;
+   private static boolean creatingDisplayList;
+
+   static {
+      resetContextState();
+   }
+
+   // Only reset the Java cache. A new context may reuse texture names from the old one.
+   public static void resetContextState() {
+      alphaState = new GlStateManager.AlphaState(null);
+      lightingState = new GlStateManager.BooleanState(2896);
+      colorMaterialState = new GlStateManager.ColorMaterialState(null);
+      blendState = new GlStateManager.BlendState(null);
+      depthState = new GlStateManager.DepthState(null);
+      fogState = new GlStateManager.FogState(null);
+      cullState = new GlStateManager.CullState(null);
+      polygonOffsetState = new GlStateManager.PolygonOffsetState(null);
+      colorLogicState = new GlStateManager.ColorLogicState(null);
+      texGenState = new GlStateManager.TexGenState(null);
+      clearState = new GlStateManager.ClearState(null);
+      stencilState = new GlStateManager.StencilState(null);
+      normalizeState = new GlStateManager.BooleanState(2977);
+      activeTextureUnit = 0;
+      activeShadeModel = 7425;
+      rescaleNormalState = new GlStateManager.BooleanState(32826);
+      colorMaskState = new GlStateManager.ColorMask(null);
+      colorState = new GlStateManager.Color();
+      clearEnabled = true;
+      alphaLock = new LockCounter();
+      alphaLockState = new GlAlphaState();
+      blendLock = new LockCounter();
+      blendLockState = new GlBlendState();
+      creatingDisplayList = false;
+      for (int i = 0; i < lightState.length; i++) {
+         lightState[i] = new GlStateManager.BooleanState(16384 + i);
+      }
+      for (int j = 0; j < textureState.length; j++) {
+         textureState[j] = new GlStateManager.TextureState(null);
+      }
+   }
 
    public static int getDepthFunc() {
       return depthState.depthFunc;
@@ -71,16 +109,6 @@ public class GlStateManager {
       if (n != cullState.mode) {
          cullState.mode = n;
          GL11.glCullFace(n);
-      }
-   }
-
-   static {
-      for (int i = 0; i < 8; i++) {
-         lightState[i] = new GlStateManager.BooleanState(16384 + i);
-      }
-
-      for (int j = 0; j < textureState.length; j++) {
-         textureState[j] = new GlStateManager.TextureState(null);
       }
    }
 
