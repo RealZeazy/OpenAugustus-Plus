@@ -1,8 +1,6 @@
 package net.optifine.util;
 
-import net.minecraft.client.renderer.texture.ITickableTextureObject;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
-import net.optifine.shaders.MultiTexID;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -17,7 +15,6 @@ import java.util.Iterator;
 import java.util.List;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
@@ -28,22 +25,22 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.PackIndex;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.BetterGrass;
-import net.optifine.BetterSnow;
-import net.optifine.CustomBlockLayers;
+import net.minecraft.client.renderer.block.model.BetterGrass;
+import net.minecraft.client.renderer.block.model.BetterSnow;
+import net.minecraft.client.renderer.block.model.CustomBlockLayers;
 import net.optifine.CustomColors;
 import net.optifine.CustomGuis;
-import net.optifine.CustomItems;
 import net.optifine.CustomLoadingScreens;
 import net.optifine.CustomPanorama;
 import net.optifine.CustomSky;
 import net.optifine.Lang;
-import net.optifine.NaturalTextures;
+import net.minecraft.client.renderer.block.model.NaturalTextures;
 import net.optifine.RandomEntities;
-import net.optifine.SmartLeaves;
-import net.optifine.TextureAnimations;
+import net.minecraft.client.renderer.block.model.SmartLeaves;
+import net.minecraft.client.renderer.texture.TextureAnimations;
 import net.optifine.config.Config;
 import net.optifine.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;
@@ -155,12 +152,11 @@ public class TextureUtils {
       ITextureObject texture = Config.getTextureManager().getTexture(location);
       if (texture != null) {
          return texture;
-      } else if (!Config.hasResource(location)) {
+      } else if (!PackIndex.contains(Config.getResourceManager(), location)) {
          return null;
       } else {
          SimpleTexture simpleTexture = new SimpleTexture(location, true);
-         Config.getTextureManager().loadTexture(location, simpleTexture);
-         return simpleTexture;
+         return Config.getTextureManager().loadTexture(location, simpleTexture) ? simpleTexture : null;
       }
    }
 
@@ -173,11 +169,10 @@ public class TextureUtils {
          NaturalTextures.update();
          BetterGrass.update();
          BetterSnow.update();
-         TextureAnimations.update();
+         TextureAnimations.reload(resourceManager);
          CustomColors.update();
          CustomSky.update();
          RandomEntities.update();
-         CustomItems.updateModels();
          CustomEntityModels.update();
          Shaders.resourcesReloaded();
          Lang.resourcesReloaded();
@@ -278,10 +273,6 @@ public class TextureUtils {
       if (resourceManager instanceof IReloadableResourceManager) {
          ((IReloadableResourceManager)resourceManager).registerReloadListener(new TextureUtils.DefaultResourceManagerReloadListener());
       }
-
-      TextureUtils.DefaultTickableTextureObject obj2 = new TextureUtils.DefaultTickableTextureObject();
-      ResourceLocation location = new ResourceLocation("optifine/TickableTextures");
-      Config.getTextureManager().loadTickableTexture(location, obj2);
    }
 
    public static String getBasePath(String str) {
@@ -516,35 +507,6 @@ public class TextureUtils {
       @Override
       public void onResourceManagerReload(IResourceManager resourceManager) {
          TextureUtils.resourcesReloaded(resourceManager);
-      }
-   }
-
-   public static final class DefaultTickableTextureObject implements ITickableTextureObject {
-      @Override
-      public void restoreLastBlurMipmap() {
-      }
-
-      @Override
-      public int getGlTextureId() {
-         return 0;
-      }
-
-      @Override
-      public MultiTexID getMultiTexID() {
-         return null;
-      }
-
-      @Override
-      public void tick() {
-         TextureAnimations.updateAnimations();
-      }
-
-      @Override
-      public void setBlurMipmap(boolean flag, boolean flag2) {
-      }
-
-      @Override
-      public void loadTexture(IResourceManager resourceManager) throws IOException {
       }
    }
 }

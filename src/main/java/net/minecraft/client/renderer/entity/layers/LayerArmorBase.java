@@ -16,7 +16,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.CustomItems;
+import net.minecraft.client.resources.model.CustomItems;
 import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersRender;

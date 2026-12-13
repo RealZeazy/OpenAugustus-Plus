@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -156,7 +156,7 @@ public class ConnectedProperties {
          for (int k = 0; k < strings3.length; k++) {
             String str3 = strings3[k];
             str3 = TextureUtils.fixResourcePath(str3, this.basePath);
-            if (!str3.startsWith(this.basePath) && !str3.startsWith("textures/") && !str3.startsWith("mcpatcher/")) {
+            if (!str3.startsWith(this.basePath) && !str3.startsWith("textures/") && !str3.startsWith("mcpatcher/") && !str3.startsWith("optifine/")) {
                str3 = this.basePath + "/" + str3;
             }
 
@@ -421,10 +421,6 @@ public class ConnectedProperties {
             } else if (flag2 && str2.endsWith("<default>.png")) {
                list.add(ConnectedTextures.SPRITE_DEFAULT);
             } else {
-               if (!Config.hasResource(new ResourceLocation(resourceDomain, str2))) {
-                  Config.warn("File not found: " + str2);
-               }
-
                String str3 = "textures/";
                String str4 = resourcePath;
                if (resourcePath.startsWith(str3)) {

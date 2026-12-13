@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.Mipmaps;
 import net.optifine.config.Config;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
@@ -43,59 +42,13 @@ public class TextureUtil {
       uploadTextureSub(0, ints, n2, n3, 0, 0, false, false, false);
    }
 
-   public static int[][] generateMipmapData(int n, int n2, int[][] intsArr) {
-      int[][] intsArr2 = new int[n + 1][];
-      intsArr2[0] = intsArr[0];
-      if (n > 0) {
-         boolean flag = false;
-
-         for (int i = 0; i < intsArr[0].length; i++) {
-            if (intsArr[0][i] >> 24 == 0) {
-               flag = true;
-               break;
-            }
-         }
-
-         for (int j = 1; j <= n; j++) {
-            if (intsArr[j] != null) {
-               intsArr2[j] = intsArr[j];
-            } else {
-               int[] ints = intsArr2[j - 1];
-               int[] ints2 = new int[ints.length >> 2];
-               int n3 = n2 >> j;
-               int n4 = ints2.length / n3;
-               int n5 = n3 << 1;
-
-               for (int k = 0; k < n3; k++) {
-                  for (int m = 0; m < n4; m++) {
-                     int n6 = 2 * (k + m * n5);
-                     ints2[k + m * n3] = blendColors(ints[n6 + 0], ints[n6 + 1], ints[n6 + 0 + n5], ints[n6 + 1 + n5], flag);
-                  }
-               }
-
-               intsArr2[j] = ints2;
-            }
-         }
-      }
-
-      return intsArr2;
-   }
-
-   private static int blendColors(int n, int n2, int n3, int n4, boolean flag) {
-      return Mipmaps.alphaBlend(n, n2, n3, n4);
-   }
-
-   private static int blendColorComponent(int n, int n2, int n3, int n4, int n5) {
-      float f = (float)Math.pow((double)((float)(n >> n5 & 0xFF) / 255.0F), 2.2);
-      float f2 = (float)Math.pow((double)((float)(n2 >> n5 & 0xFF) / 255.0F), 2.2);
-      float f3 = (float)Math.pow((double)((float)(n3 >> n5 & 0xFF) / 255.0F), 2.2);
-      float f4 = (float)Math.pow((double)((float)(n4 >> n5 & 0xFF) / 255.0F), 2.2);
-      return (int)((double)((float)Math.pow((double)(f + f2 + f3 + f4) * 0.25, 0.45454545454545453)) * 255.0);
+   public static int[][] generateMipmapData(int levels, int width, int[][] source) {
+      return Mipmaps.generate(levels, width, source);
    }
 
    public static void uploadTextureMipmap(int[][] intsArr, int n, int n2, int n3, int n4, boolean flag, boolean flag2) {
       for (int i = 0; i < intsArr.length; i++) {
-         uploadTextureSub(i, intsArr[i], n >> i, n2 >> i, n3 >> i, n4 >> i, flag, flag2, intsArr.length > 1);
+         uploadTextureSub(i, intsArr[i], Math.max(1, n >> i), Math.max(1, n2 >> i), n3 >> i, n4 >> i, flag, flag2, intsArr.length > 1);
       }
    }
 

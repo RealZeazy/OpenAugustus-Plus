@@ -10,7 +10,6 @@ import com.google.common.collect.Queues;
 import com.google.common.collect.Sets;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.StringReader;
@@ -42,7 +41,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IRegistry;
 import net.minecraft.util.RegistrySimple;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.CustomItems;
 import net.optifine.util.StrUtils;
 import net.optifine.util.TextureUtils;
 import org.apache.commons.io.IOUtils;
@@ -173,7 +171,7 @@ public class ModelBakery {
    private ResourceLocation getModelLocation(ResourceLocation location) {
       ResourceLocation location2 = location;
       String resourcePath = location.getResourcePath();
-      if (!resourcePath.startsWith("mcpatcher") && !resourcePath.startsWith("optifine")) {
+      if (!resourcePath.startsWith("mcpatcher/") && !resourcePath.startsWith("optifine/")) {
          return new ResourceLocation(location.getResourceDomain(), "models/" + location.getResourcePath() + ".json");
       } else {
          if (!resourcePath.endsWith(".json")) {
@@ -240,6 +238,7 @@ public class ModelBakery {
       this.loadVariantItemModels();
       this.loadModelsCheck();
       this.loadSprites();
+      CustomItems.bakeTextures(this.textureMap);
       this.bakeItemModels();
       this.bakeBlockModels();
       return this.bakedRegistry;
@@ -512,7 +511,7 @@ public class ModelBakery {
       this.variantNames.put(Item.getItemFromBlock(Blocks.oak_fence_gate), Lists.newArrayList(new String[]{"oak_fence_gate"}));
       this.variantNames.put(Item.getItemFromBlock(Blocks.oak_fence), Lists.newArrayList(new String[]{"oak_fence"}));
       this.variantNames.put(Items.oak_door, Lists.newArrayList(new String[]{"oak_door"}));
-      CustomItems.update();
+      CustomItems.update(this.resourceManager);
       CustomItems.loadModels(this);
    }
 
@@ -829,35 +828,27 @@ public class ModelBakery {
       ResourceLocation blockstateLocation = this.getBlockstateLocation(location);
       ModelBlockDefinition modelBlockDefinition = (ModelBlockDefinition)this.blockDefinitions.get(blockstateLocation);
       if (modelBlockDefinition == null) {
-         ArrayList list = Lists.newArrayList();
-
+         List<IResource> sources;
          try {
-            for (IResource resource : (Iterable<IResource>)(this.resourceManager.getAllResources(blockstateLocation))) {
-               InputStream in = null;
-
+            sources = this.resourceManager.getAllResources(blockstateLocation);
+         } catch (IOException e) {
+            throw new RuntimeException("Cannot read blockstate " + blockstateLocation, e);
+         }
+         List<ModelBlockDefinition> definitions = Lists.newArrayList();
+         try {
+            for (IResource resource : sources) {
                try {
-                  in = resource.getInputStream();
-                  list.add(ModelBlockDefinition.parseFromReader(new InputStreamReader(in, Charsets.UTF_8)));
+                  definitions.add(ModelBlockDefinition.parseFromReader(new InputStreamReader(resource.getInputStream(), Charsets.UTF_8)));
                } catch (Exception e) {
-                  throw new RuntimeException(
-                     "Encountered an exception when loading model definition of '"
-                        + location
-                        + "' from: '"
-                        + resource.getResourceLocation()
-                        + "' in resourcepack: '"
-                        + resource.getResourcePackName()
-                        + "'",
-                     e
-                  );
-               } finally {
-                  IOUtils.closeQuietly(in);
+                  throw new RuntimeException("Invalid blockstate " + resource.getResourceLocation() + " in " + resource.getResourcePackName(), e);
                }
             }
-         } catch (IOException e2) {
-            throw new RuntimeException("Encountered an exception when loading model definition of model " + blockstateLocation, e2);
+         } finally {
+            for (IResource resource : sources) {
+               IOUtils.closeQuietly(resource.getInputStream());
+            }
          }
-
-         modelBlockDefinition = new ModelBlockDefinition((List)list);
+         modelBlockDefinition = new ModelBlockDefinition(definitions);
          this.blockDefinitions.put(blockstateLocation, modelBlockDefinition);
       }
 

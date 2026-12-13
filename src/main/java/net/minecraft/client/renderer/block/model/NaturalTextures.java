@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
 import java.io.FileNotFoundException;
 import java.io.InputStream;
@@ -12,7 +12,7 @@ import net.optifine.config.Config;
 import net.optifine.util.TextureUtils;
 
 public class NaturalTextures {
-   private static NaturalProperties[] propertiesByIndex = new NaturalProperties[0];
+   private static volatile NaturalProperties[] propertiesByIndex = new NaturalProperties[0];
 
    public static BakedQuad getNaturalTexture(BlockPos pos, BakedQuad bakedQuad) {
       TextureAtlasSprite sprite = bakedQuad.getSprite();
@@ -56,10 +56,11 @@ public class NaturalTextures {
             }
 
             boolean flag = Config.isFromDefaultResourcePack(location);
-            InputStream resourceStream = Config.getResourceStream(location);
             ArrayList list = new ArrayList(256);
-            String str2 = Config.readInputStream(resourceStream);
-            resourceStream.close();
+            String str2;
+            try (InputStream input = Config.getResourceStream(location)) {
+               str2 = Config.readInputStream(input);
+            }
             String[] strings = Config.tokenize(str2, "\n\r");
             if (flag) {
                Config.dbg("Natural Textures: Parsing default configuration \"" + str + "\"");

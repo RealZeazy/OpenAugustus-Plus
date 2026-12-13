@@ -36,7 +36,7 @@ import net.optifine.CustomGuis;
 import net.optifine.CustomSky;
 import net.minecraft.client.renderer.lighting.DynamicLights;
 import net.optifine.Lang;
-import net.optifine.NaturalTextures;
+import net.minecraft.client.renderer.block.model.NaturalTextures;
 import net.optifine.RandomEntities;
 import net.optifine.config.Config;
 import net.optifine.shaders.Shaders;

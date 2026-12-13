@@ -32,7 +32,7 @@ import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ReportedException;
 import net.minecraft.world.World;
-import net.optifine.EmissiveTextures;
+import net.minecraft.client.renderer.texture.EmissiveTextures;
 
 public class TileEntityRendererDispatcher {
    public Map mapSpecialRenderers = Maps.newHashMap();

@@ -22,7 +22,7 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.optifine.ConnectedProperties;
+import net.minecraft.client.renderer.block.model.ConnectedProperties;
 import net.optifine.util.EntityUtils;
 
 public class ConnectedParser {

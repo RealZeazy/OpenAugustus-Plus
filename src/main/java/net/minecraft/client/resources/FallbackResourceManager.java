@@ -47,47 +47,59 @@ public class FallbackResourceManager implements IResourceManager {
 
    @Override
    public List getAllResources(ResourceLocation location) throws IOException {
-      ArrayList list = Lists.newArrayList();
-      ResourceLocation locationMcmeta = getLocationMcmeta(location);
+      List<IResource> result = new ArrayList<>();
+      ResourceLocation metadata = getLocationMcmeta(location);
+      try {
+         for (IResourcePack pack : (Iterable<IResourcePack>)this.resourcePacks) {
+            if (pack.resourceExists(location)) {
+               result.add(this.open(location, pack, pack.resourceExists(metadata) ? pack : null));
+            }
+         }
+      } catch (IOException | RuntimeException e) {
+         for (IResource resource : result) {
+            try {
+               resource.getInputStream().close();
+            } catch (IOException closeError) {
+               e.addSuppressed(closeError);
+            }
+         }
+         throw e;
+      }
+      if (result.isEmpty()) {
+         throw new FileNotFoundException(location.toString());
+      }
+      return result;
+   }
 
-      for (IResourcePack resourcePack : (Iterable<IResourcePack>)(this.resourcePacks)) {
-         if (resourcePack.resourceExists(location)) {
-            InputStream in = resourcePack.resourceExists(locationMcmeta) ? this.getInputStream(locationMcmeta, resourcePack) : null;
-            list.add(new SimpleResource(resourcePack.getPackName(), location, this.getInputStream(location, resourcePack), in, this.frmMetadataSerializer));
+   private IResource open(ResourceLocation location, IResourcePack pack, IResourcePack metadata) throws IOException {
+      return new SimpleResource(pack.getPackName(), location, this.getInputStream(location, pack), null, this.frmMetadataSerializer, metadata);
+   }
+
+   IResourcePack getDefiningPack(ResourceLocation location) {
+      for (int i = this.resourcePacks.size() - 1; i >= 0; i--) {
+         IResourcePack pack = (IResourcePack)this.resourcePacks.get(i);
+         if (pack.resourceExists(location)) {
+            return pack;
          }
       }
-
-      if (list.isEmpty()) {
-         throw new FileNotFoundException(location.toString());
-      } else {
-         return list;
-      }
+      return null;
    }
 
    @Override
    public IResource getResource(ResourceLocation location) throws IOException {
-      IResourcePack resourcePack = null;
-      ResourceLocation locationMcmeta = getLocationMcmeta(location);
-
+      ResourceLocation metadata = getLocationMcmeta(location);
+      IResourcePack overlay = null;
       for (int i = this.resourcePacks.size() - 1; i >= 0; i--) {
-         IResourcePack resourcePack2 = (IResourcePack)this.resourcePacks.get(i);
-         if (resourcePack == null && resourcePack2.resourceExists(locationMcmeta)) {
-            resourcePack = resourcePack2;
+         IResourcePack pack = (IResourcePack)this.resourcePacks.get(i);
+         if (overlay == null && pack.resourceExists(metadata)) {
+            overlay = pack;
          }
-
-         if (resourcePack2.resourceExists(location)) {
-            InputStream in = null;
-            if (resourcePack != null) {
-               in = this.getInputStream(locationMcmeta, resourcePack);
-            }
-
-            return new SimpleResource(resourcePack2.getPackName(), location, this.getInputStream(location, resourcePack2), in, this.frmMetadataSerializer);
+         if (pack.resourceExists(location)) {
+            return this.open(location, pack, overlay);
          }
       }
-
       throw new FileNotFoundException(location.toString());
    }
-
 
    public static class InputStreamLeakedResourceLogger extends InputStream {
       private final InputStream inputStream;
@@ -113,6 +125,11 @@ public class FallbackResourceManager implements IResourceManager {
       @Override
       public int read() throws IOException {
          return this.inputStream.read();
+      }
+
+      @Override
+      public int read(byte[] bytes, int offset, int length) throws IOException {
+         return this.inputStream.read(bytes, offset, length);
       }
 
       @Override

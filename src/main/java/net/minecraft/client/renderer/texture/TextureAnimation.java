@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.texture;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
@@ -50,11 +50,10 @@ public class TextureAnimation {
       this.dstY = n2;
       this.frameWidth = n3;
       this.frameHeight = n4;
-      int n5 = n3 * n4 * 4;
-      if (bytes.length % n5 != 0) {
-         Config.warn("Invalid animated texture length: " + bytes.length + ", frameWidth: " + n3 + ", frameHeight: " + n4);
+      if (n3 <= 0 || n4 <= 0 || (long)n3 * n4 > Integer.MAX_VALUE / 4 || bytes.length == 0 || bytes.length % (n3 * n4 * 4) != 0) {
+         throw new IllegalArgumentException("Invalid animation dimensions for " + str);
       }
-
+      int n5 = n3 * n4 * 4;
       this.srcData = bytes;
       int n6 = bytes.length / n5;
       if (properties.get("tile.0") != null) {
@@ -68,6 +67,9 @@ public class TextureAnimation {
 
       for (int j = 0; j < this.frames.length; j++) {
          int n8 = Config.parseInt((String)properties.get("tile." + j), j);
+         if (n8 < 0 || n8 >= bytes.length / n5) {
+            throw new IllegalArgumentException("Invalid tile " + n8 + " in " + str);
+         }
          int n9 = Math.max(Config.parseInt((String)properties.get("duration." + j), n7), 1);
          TextureAnimationFrame textureAnimationFrame = new TextureAnimationFrame(n8, n9);
          this.frames[j] = textureAnimationFrame;
@@ -75,9 +77,6 @@ public class TextureAnimation {
 
       this.interpolate = Config.parseBoolean2(properties.getProperty("interpolate"), false);
       this.interpolateSkip = Config.parseInt(properties.getProperty("skip"), 0);
-      if (this.interpolate) {
-         this.interpolateData = GLAllocation.createDirectByteBuffer(n5);
-      }
    }
 
    private void updateTextureInterpolate(TextureAnimationFrame textureAnimationFrame, TextureAnimationFrame textureAnimationFrame2, double d) {
@@ -86,6 +85,9 @@ public class TextureAnimation {
       if (n2 + n <= this.imageData.limit()) {
          int n3 = n * textureAnimationFrame2.index;
          if (n3 + n <= this.imageData.limit()) {
+            if (this.interpolateData == null) {
+               this.interpolateData = GLAllocation.createDirectByteBuffer(n);
+            }
             ((Buffer)this.interpolateData).clear();
 
             for (int i = 0; i < n; i++) {
@@ -156,6 +158,12 @@ public class TextureAnimation {
             this.dstTextId = texture.getGlTextureId();
          }
 
+         boolean visible = !SmartAnimations.isActive() || SmartAnimations.isTextureRendered(this.dstTextId);
+         boolean resumed = !this.active && visible;
+         this.active = visible;
+         if ((!this.nextFrame() && !resumed) || !visible) {
+            return;
+         }
          if (this.imageData == null) {
             this.imageData = GLAllocation.createDirectByteBuffer(this.srcData.length);
             this.imageData.put(this.srcData);
@@ -163,20 +171,18 @@ public class TextureAnimation {
             this.srcData = null;
          }
 
-         this.active = SmartAnimations.isActive() ? SmartAnimations.isTextureRendered(this.dstTextId) : true;
-         if (this.nextFrame() && this.active) {
-            int n = this.frameWidth * this.frameHeight * 4;
-            TextureAnimationFrame currentFrame = this.getCurrentFrame();
-            if (currentFrame != null) {
-               int n2 = n * currentFrame.index;
-               if (n2 + n <= this.imageData.limit()) {
-                  if (!this.interpolate || currentFrame.counter <= 0) {
-                     ((Buffer)this.imageData).position(n2);
-                     GlStateManager.bindTexture(this.dstTextId);
-                     GL11.glTexSubImage2D(3553, 0, this.dstX, this.dstY, this.frameWidth, this.frameHeight, 6408, 5121, this.imageData);
-                  } else if (this.interpolateSkip <= 1 || currentFrame.counter % this.interpolateSkip == 0) {
-                     this.updateTextureInterpolate(currentFrame, this.getFrame(this.currentFrameIndex + 1), 1.0 * (double)currentFrame.counter / (double)currentFrame.duration);
-                  }
+
+         int n = this.frameWidth * this.frameHeight * 4;
+         TextureAnimationFrame currentFrame = this.getCurrentFrame();
+         if (currentFrame != null) {
+            int n2 = n * currentFrame.index;
+            if (n2 + n <= this.imageData.limit()) {
+               if (!this.interpolate || currentFrame.counter <= 0) {
+                  ((Buffer)this.imageData).position(n2);
+                  GlStateManager.bindTexture(this.dstTextId);
+                  GL11.glTexSubImage2D(3553, 0, this.dstX, this.dstY, this.frameWidth, this.frameHeight, 6408, 5121, this.imageData);
+               } else if (resumed || this.interpolateSkip <= 1 || currentFrame.counter % this.interpolateSkip == 0) {
+                  this.updateTextureInterpolate(currentFrame, this.getFrame(this.currentFrameIndex + 1), 1.0 * (double)currentFrame.counter / (double)currentFrame.duration);
                }
             }
          }

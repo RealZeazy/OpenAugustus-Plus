@@ -39,7 +39,7 @@ import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
-import net.optifine.EmissiveTextures;
+import net.minecraft.client.renderer.texture.EmissiveTextures;
 import net.optifine.config.Config;
 import net.optifine.entity.model.CustomEntityModels;
 import net.optifine.shaders.Shaders;

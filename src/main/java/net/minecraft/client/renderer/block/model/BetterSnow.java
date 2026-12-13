@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;

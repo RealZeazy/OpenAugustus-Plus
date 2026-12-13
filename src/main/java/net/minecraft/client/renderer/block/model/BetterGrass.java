@@ -1,4 +1,4 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,7 +18,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 import net.optifine.config.Config;
-import net.optifine.model.BlockModelUtils;
 import net.optifine.util.PropertiesOrdered;
 
 public class BetterGrass {
@@ -113,6 +112,10 @@ public class BetterGrass {
    public static void updateIcons(TextureMap textureMap) {
       spritesLoaded = false;
       modelsLoaded = false;
+      modelCubeGrass = null;
+      modelCubeSnow = null;
+      modelCubeMycelium = null;
+      modelCubePodzol = null;
       loadProperties(textureMap);
    }
 
@@ -192,20 +195,10 @@ public class BetterGrass {
             return;
          }
 
-         InputStream resourceStream = Config.getResourceStream(location);
-         if (resourceStream == null) {
-            return;
-         }
-
-         if (Config.isFromDefaultResourcePack(location)) {
-            Config.dbg("BetterGrass: Parsing default configuration " + str);
-         } else {
-            Config.dbg("BetterGrass: Parsing configuration " + str);
-         }
-
          PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
-         propertiesOrdered.load(resourceStream);
-         resourceStream.close();
+         try (InputStream resourceStream = Config.getResourceStream(location)) {
+            propertiesOrdered.load(resourceStream);
+         }
          betterGrass = getBoolean(propertiesOrdered, "grass", true);
          betterMycelium = getBoolean(propertiesOrdered, "mycelium", true);
          betterPodzol = getBoolean(propertiesOrdered, "podzol", true);

@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.BlockModelRenderer;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
-import net.optifine.model.ListQuadsOverlay;
+import net.minecraft.client.renderer.block.model.ListQuadsOverlay;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.state.BlockStateBase;

@@ -72,7 +72,7 @@ import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import net.optifine.CustomBlockLayers;
+import net.minecraft.client.renderer.block.model.CustomBlockLayers;
 import net.optifine.CustomColors;
 import net.optifine.Lang;
 import net.optifine.config.Config;

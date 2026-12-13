@@ -1,15 +1,12 @@
-package net.optifine;
+package net.minecraft.client.renderer.block.model;
 
-import java.io.FileNotFoundException;
+import net.optifine.BlockDir;
+
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
-import net.optifine.model.ListQuadsOverlay;
 import net.optifine.config.Matches;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockGlass;
@@ -31,18 +28,14 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.biome.BiomeGenBase;
 import net.optifine.config.Config;
-import net.optifine.model.BlockModelUtils;
 import net.optifine.render.RenderEnv;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.TileEntityUtils;
 
 public class ConnectedTextures {
-   private static Map[] spriteQuadMaps = null;
-   private static Map[] spriteQuadFullMaps = null;
-   private static Map[][] spriteQuadCompactMaps = (Map[][])null;
+   static volatile QuadCache quads;
    private static ConnectedProperties[][] blockProperties = (ConnectedProperties[][])null;
    private static ConnectedProperties[][] tileProperties = (ConnectedProperties[][])null;
    private static boolean multipass = false;
@@ -108,10 +101,6 @@ public class ConnectedTextures {
 
    private static boolean isNeighbour(ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, TextureAtlasSprite textureAtlasSprite, int n2) {
       return isNeighbour(connectedProperties, world, state, pos, world.getBlockState(pos), n, textureAtlasSprite, n2);
-   }
-
-   public static Map[][] getSpriteQuadCompactMaps() {
-      return spriteQuadCompactMaps;
    }
 
    private static BakedQuad makeSpriteQuad(BakedQuad bakedQuad, TextureAtlasSprite textureAtlasSprite) {
@@ -763,29 +752,13 @@ public class ConnectedTextures {
       }
    }
 
-   private static synchronized BakedQuad getQuad(TextureAtlasSprite textureAtlasSprite, BakedQuad bakedQuad) {
-      if (spriteQuadMaps == null) {
-         return bakedQuad;
-      } else {
-         int indexInMap = textureAtlasSprite.getIndexInMap();
-         if (indexInMap >= 0 && indexInMap < spriteQuadMaps.length) {
-            Object obj = spriteQuadMaps[indexInMap];
-            if (obj == null) {
-               obj = new IdentityHashMap(1);
-               spriteQuadMaps[indexInMap] = (Map)obj;
-            }
-
-            BakedQuad bakedQuad2 = (BakedQuad)((Map)obj).get(bakedQuad);
-            if (bakedQuad2 == null) {
-               bakedQuad2 = makeSpriteQuad(bakedQuad, textureAtlasSprite);
-               ((Map)obj).put(bakedQuad, bakedQuad2);
-            }
-
-            return bakedQuad2;
-         } else {
-            return bakedQuad;
-         }
+   static BakedQuad getQuad(TextureAtlasSprite sprite, BakedQuad source) {
+      QuadCache cache = quads;
+      if (cache == null || sprite == null || sprite.getIndexInMap() < 0 || source.getSprite() == sprite) {
+         return source;
       }
+      BakedQuad value = cache.find(source, sprite, 0);
+      return value != null ? value : cache.store(source, sprite, 0, makeSpriteQuad(source, sprite));
    }
 
    private static boolean isNeighbourMatching(ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, TextureAtlasSprite textureAtlasSprite, int n2) {
@@ -1240,68 +1213,14 @@ public class ConnectedTextures {
       }
    }
 
-   private static boolean detectMultipass() {
-      ArrayList list = new ArrayList();
-
-      for (int i = 0; i < tileProperties.length; i++) {
-         ConnectedProperties[] connectedPropertiesArr = tileProperties[i];
-         if (connectedPropertiesArr != null) {
-            list.addAll(Arrays.asList(connectedPropertiesArr));
-         }
-      }
-
-      for (int j = 0; j < blockProperties.length; j++) {
-         ConnectedProperties[] connectedPropertiesArr2 = blockProperties[j];
-         if (connectedPropertiesArr2 != null) {
-            list.addAll(Arrays.asList(connectedPropertiesArr2));
-         }
-      }
-
-      ConnectedProperties[] connectedPropertiesArr3 = (ConnectedProperties[])list.toArray(new ConnectedProperties[list.size()]);
-      HashSet set = new HashSet();
-      HashSet set2 = new HashSet();
-
-      for (int k = 0; k < connectedPropertiesArr3.length; k++) {
-         ConnectedProperties connectedProperties = connectedPropertiesArr3[k];
-         if (connectedProperties.matchTileIcons != null) {
-            set.addAll(Arrays.asList(connectedProperties.matchTileIcons));
-         }
-
-         if (connectedProperties.tileIcons != null) {
-            set2.addAll(Arrays.asList(connectedProperties.tileIcons));
-         }
-      }
-
-      set.retainAll(set2);
-      return !set.isEmpty();
-   }
-
-   private static synchronized BakedQuad getQuadFull(TextureAtlasSprite textureAtlasSprite, BakedQuad bakedQuad, int n) {
-      if (spriteQuadFullMaps == null) {
+   static BakedQuad getQuadFull(TextureAtlasSprite sprite, BakedQuad source, int tint) {
+      QuadCache cache = quads;
+      if (cache == null || sprite == null || sprite.getIndexInMap() < 0) {
          return null;
-      } else if (textureAtlasSprite == null) {
-         return null;
-      } else {
-         int indexInMap = textureAtlasSprite.getIndexInMap();
-         if (indexInMap >= 0 && indexInMap < spriteQuadFullMaps.length) {
-            Object obj = spriteQuadFullMaps[indexInMap];
-            if (obj == null) {
-               obj = new EnumMap<>(EnumFacing.class);
-               spriteQuadFullMaps[indexInMap] = (Map)obj;
-            }
-
-            EnumFacing face = bakedQuad.getFace();
-            BakedQuad bakedQuad2 = (BakedQuad)((Map)obj).get(face);
-            if (bakedQuad2 == null) {
-               bakedQuad2 = BlockModelUtils.makeBakedQuad(face, textureAtlasSprite, n);
-               ((Map)obj).put(face, bakedQuad2);
-            }
-
-            return bakedQuad2;
-         } else {
-            return null;
-         }
       }
+      EnumFacing side = source.getFace();
+      BakedQuad value = cache.find(side, sprite, tint);
+      return value != null ? value : cache.store(side, sprite, tint, BlockModelUtils.makeBakedQuad(side, sprite, tint));
    }
 
    private static BakedQuad[] getConnectedTextureOverlayFixed(ConnectedProperties connectedProperties, BakedQuad bakedQuad, RenderEnv renderEnv) {
@@ -1342,31 +1261,65 @@ public class ConnectedTextures {
       ((List)obj).add(connectedProperties);
    }
 
-   public static void updateIcons(TextureMap textureMap) {
-      blockProperties = (ConnectedProperties[][])null;
-      tileProperties = (ConnectedProperties[][])null;
-      spriteQuadMaps = null;
-      spriteQuadCompactMaps = (Map[][])null;
+   public static void updateIcons(TextureMap atlas) {
+      reset();
       if (Config.isConnectedTextures()) {
-         IResourcePack[] resourcePacks = Config.getResourcePacks();
+         PackIndex packs = PackIndex.current();
+         load(atlas, packs, packs.getPacks(), Config.getDefaultResourcePack());
+      }
+   }
 
-         for (int i = resourcePacks.length - 1; i >= 0; i--) {
-            updateIcons(textureMap, resourcePacks[i]);
-         }
+   static void reset() {
+      quads = null;
+      blockProperties = null;
+      tileProperties = null;
+      multipass = false;
+      emptySprite = null;
+   }
 
-         updateIcons(textureMap, Config.getDefaultResourcePack());
-         emptySprite = textureMap.registerSprite(new ResourceLocation("mcpatcher/ctm/default/empty"));
-         spriteQuadMaps = new Map[textureMap.getCountRegisteredSprites() + 1];
-         spriteQuadFullMaps = new Map[textureMap.getCountRegisteredSprites() + 1];
-         spriteQuadCompactMaps = new Map[textureMap.getCountRegisteredSprites() + 1][];
-         if (blockProperties.length <= 0) {
-            blockProperties = (ConnectedProperties[][])null;
-         }
+   static void load(TextureMap atlas, PackIndex index, IResourcePack[] packs, IResourcePack defaults) {
+      List<List<ConnectedProperties>> tiles = new ArrayList<>();
+      List<List<ConnectedProperties>> blocks = new ArrayList<>();
+      HashSet<String> claimed = new HashSet<>();
+      for (int i = packs.length - 1; i >= 0; i--) {
+         collect(atlas, index, packs[i], null, tiles, blocks, claimed);
+      }
+      if (defaults != null) {
+         collect(atlas, index, defaults, getDefaultCtmPaths(), tiles, blocks, claimed);
+      }
+      emptySprite = atlas.registerSprite(new ResourceLocation("mcpatcher/ctm/default/empty"));
+      publish(tiles, blocks);
+   }
 
-         if (tileProperties.length <= 0) {
-            tileProperties = (ConnectedProperties[][])null;
+   private static void publish(List tiles, List blocks) {
+      tileProperties = tiles.isEmpty() ? null : propertyListToArray(tiles);
+      blockProperties = blocks.isEmpty() ? null : propertyListToArray(blocks);
+      multipass = tileProperties != null && (chains(tileProperties) || chains(blockProperties));
+      quads = new QuadCache(32768);
+   }
+
+   private static boolean chains(ConnectedProperties[][] rules) {
+      if (rules != null) {
+         for (ConnectedProperties[] bucket : rules) {
+            if (bucket == null) {
+               continue;
+            }
+            for (ConnectedProperties rule : bucket) {
+               if (rule.tileIcons == null) {
+                  continue;
+               }
+               for (TextureAtlasSprite target : rule.tileIcons) {
+                  if (target != null) {
+                     int id = target.getIndexInMap();
+                     if (id >= 0 && id < tileProperties.length && tileProperties[id] != null) {
+                        return true;
+                     }
+                  }
+               }
+            }
          }
       }
+      return false;
    }
 
    private static BakedQuad[] getConnectedTextureOverlayRepeat(ConnectedProperties connectedProperties, BlockPos pos, int n, BakedQuad bakedQuad, RenderEnv renderEnv) {
@@ -1514,45 +1467,37 @@ public class ConnectedTextures {
       return (String[])list.toArray(new String[list.size()]);
    }
 
-   public static void updateIcons(TextureMap textureMap, IResourcePack resourcePack) {
-      String[] strings = ResUtils.collectFiles(resourcePack, "mcpatcher/ctm/", ".properties", getDefaultCtmPaths());
-      Arrays.sort((Object[])strings);
-      List list = makePropertyList(tileProperties);
-      List list2 = makePropertyList(blockProperties);
-
-      for (int i = 0; i < strings.length; i++) {
-         String str = strings[i];
-         Config.dbg("ConnectedTextures: " + str);
-
-         try {
-            InputStream inputStream = resourcePack.getInputStream(new ResourceLocation(str));
-            if (inputStream == null) {
-               Config.warn("ConnectedTextures file not found: " + str);
-            } else {
-               PropertiesOrdered propertiesOrdered = new PropertiesOrdered();
-               propertiesOrdered.load(inputStream);
-               inputStream.close();
-               ConnectedProperties connectedProperties = new ConnectedProperties(propertiesOrdered, str);
-               if (connectedProperties.isValid(str)) {
-                  connectedProperties.updateIcons(textureMap);
-                  addToTileList(connectedProperties, list);
-                  addToBlockList(connectedProperties, list2);
-               }
-            }
-         } catch (FileNotFoundException e) {
-            Config.warn("ConnectedTextures file not found: " + str);
-         } catch (Exception e2) {
-            e2.printStackTrace();
-         }
-      }
-
-      blockProperties = propertyListToArray(list2);
-      tileProperties = propertyListToArray(list);
-      multipass = detectMultipass();
-      Config.dbg("Multipass connected textures: " + multipass);
+   public static void updateIcons(TextureMap atlas, IResourcePack pack) {
+      List tiles = makePropertyList(tileProperties);
+      List blocks = makePropertyList(blockProperties);
+      collect(atlas, PackIndex.current(), pack, getDefaultCtmPaths(), tiles, blocks, new HashSet<>());
+      publish(tiles, blocks);
    }
 
-   private static synchronized BakedQuad[] getConnectedTextureCtmCompact(
+   private static void collect(TextureMap atlas, PackIndex index, IResourcePack pack, String[] defaults,
+         List tiles, List blocks, HashSet<String> claimed) {
+      String[] files = index.find(pack, new String[]{"mcpatcher/ctm/", "optifine/ctm/"}, new String[]{".properties"}, defaults);
+      Arrays.sort(files);
+      for (String path : files) {
+         if (!claimed.add(path)) {
+            continue;
+         }
+         try (InputStream input = pack.getInputStream(new ResourceLocation(path))) {
+            PropertiesOrdered options = new PropertiesOrdered();
+            options.load(input);
+            ConnectedProperties rule = new ConnectedProperties(options, path);
+            if (rule.isValid(path)) {
+               rule.updateIcons(atlas);
+               addToTileList(rule, tiles);
+               addToBlockList(rule, blocks);
+            }
+         } catch (Exception e) {
+            Config.warn("Invalid CTM rule " + pack.getPackName() + ":" + path + ": " + e);
+         }
+      }
+   }
+
+   private static BakedQuad[] getConnectedTextureCtmCompact(
       ConnectedProperties connectedProperties, IBlockAccess world, IBlockState state, BlockPos pos, int n, int n2, BakedQuad bakedQuad, int n3, RenderEnv renderEnv
    ) {
       return ConnectedTexturesCompact.getConnectedTextureCtmCompact(getConnectedTextureCtmIndex(connectedProperties, world, state, pos, n, n2, bakedQuad.getSprite(), n3, renderEnv), connectedProperties, n2, bakedQuad, renderEnv);

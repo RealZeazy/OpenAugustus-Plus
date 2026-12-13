@@ -1,4 +1,4 @@
-package net.optifine.model;
+package net.minecraft.client.renderer.block.model;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -8,9 +8,9 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.init.Blocks;
 
 public class ListQuadsOverlay {
-   private List listQuads = new ArrayList();
-   private List listBlockStates = new ArrayList();
-   private List listQuadsSingle = Arrays.asList();
+   private final List<BakedQuad> listQuads = new ArrayList<>();
+   private final List<IBlockState> listBlockStates = new ArrayList<>();
+   private final List<BakedQuad> listQuadsSingle = Arrays.asList((BakedQuad)null);
 
    public void addQuad(BakedQuad bakedQuad, IBlockState state) {
       if (bakedQuad != null) {
@@ -20,7 +20,7 @@ public class ListQuadsOverlay {
    }
 
    public BakedQuad getQuad(int n) {
-      return (BakedQuad)this.listQuads.get(n);
+      return this.listQuads.get(n);
    }
 
    public List getListQuadsSingle(BakedQuad bakedQuad) {
@@ -33,10 +33,11 @@ public class ListQuadsOverlay {
    }
 
    public IBlockState getBlockState(int n) {
-      return n >= 0 && n < this.listBlockStates.size() ? (IBlockState)this.listBlockStates.get(n) : Blocks.air.getDefaultState();
+      return n >= 0 && n < this.listBlockStates.size() ? this.listBlockStates.get(n) : Blocks.air.getDefaultState();
    }
 
    public void clear() {
+      this.listQuadsSingle.set(0, null);
       this.listQuads.clear();
       this.listBlockStates.clear();
    }

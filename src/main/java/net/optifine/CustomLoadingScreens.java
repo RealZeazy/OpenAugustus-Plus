@@ -6,6 +6,7 @@ import java.util.Properties;
 import java.util.Set;
 import net.minecraft.network.PacketThreadUtil;
 import net.optifine.config.Config;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.ResUtils;
 import net.optifine.util.StrUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -18,7 +19,7 @@ public class CustomLoadingScreens {
    private static Pair parseScreens() {
       String str = "optifine/gui/loading/background";
       String str2 = ".png";
-      String[] strings = ResUtils.collectFiles2(str, str2);
+      String[] strings = PackIndex.current().find(str, str2);
       HashMap map = new HashMap();
 
       for (int i = 0; i < strings.length; i++) {

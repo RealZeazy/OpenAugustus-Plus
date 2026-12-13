@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.Map.Entry;
-import net.optifine.SmartAnimations;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.StitcherException;
 import net.minecraft.client.resources.IResource;
@@ -25,10 +24,9 @@ import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.BetterGrass;
-import net.optifine.ConnectedTextures;
-import net.optifine.CustomItems;
-import net.optifine.EmissiveTextures;
+import net.minecraft.client.renderer.block.model.BetterGrass;
+import net.minecraft.client.renderer.block.model.ConnectedTextures;
+import net.minecraft.client.resources.model.CustomItems;
 import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;
 import net.optifine.util.CounterInt;
@@ -53,8 +51,6 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
    private int iconGridSize = -1;
    private int iconGridCountX = -1;
    private int iconGridCountY = -1;
-   private double iconGridSizeU = -1.0;
-   private double iconGridSizeV = -1.0;
    private CounterInt counterIndexInMap = new CounterInt(0);
    public int atlasWidth = 0;
    public int atlasHeight = 0;
@@ -173,12 +169,8 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
             if (this.isTerrainAnimationActive(textureAtlasSprite2)) {
                TextureAtlasSprite spriteSingle = textureAtlasSprite2.spriteSingle;
                if (spriteSingle != null) {
-                  if (textureAtlasSprite2 == TextureUtils.iconClock || textureAtlasSprite2 == TextureUtils.iconCompass) {
-                     spriteSingle.frameCounter = textureAtlasSprite2.frameCounter;
-                  }
-
                   textureAtlasSprite2.bindSpriteTexture();
-                  spriteSingle.updateAnimation();
+                  spriteSingle.updateCompanion(textureAtlasSprite2);
                   if (spriteSingle.isAnimationActive()) {
                      n++;
                   }
@@ -195,11 +187,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
             for (TextureAtlasSprite textureAtlasSprite3 : (Iterable<TextureAtlasSprite>)(this.listAnimatedSprites)) {
                if (textureAtlasSprite3.spriteNormal != null && this.isTerrainAnimationActive(textureAtlasSprite3)) {
-                  if (textureAtlasSprite3 == TextureUtils.iconClock || textureAtlasSprite3 == TextureUtils.iconCompass) {
-                     textureAtlasSprite3.spriteNormal.frameCounter = textureAtlasSprite3.frameCounter;
-                  }
-
-                  textureAtlasSprite3.spriteNormal.updateAnimation();
+                  textureAtlasSprite3.spriteNormal.updateCompanion(textureAtlasSprite3);
                   if (textureAtlasSprite3.spriteNormal.isAnimationActive()) {
                      n++;
                   }
@@ -212,11 +200,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
             for (TextureAtlasSprite textureAtlasSprite4 : (Iterable<TextureAtlasSprite>)(this.listAnimatedSprites)) {
                if (textureAtlasSprite4.spriteSpecular != null && this.isTerrainAnimationActive(textureAtlasSprite4)) {
-                  if (textureAtlasSprite4 == TextureUtils.iconClock || textureAtlasSprite4 == TextureUtils.iconCompass) {
-                     textureAtlasSprite4.spriteNormal.frameCounter = textureAtlasSprite4.frameCounter;
-                  }
-
-                  textureAtlasSprite4.spriteSpecular.updateAnimation();
+                  textureAtlasSprite4.spriteSpecular.updateCompanion(textureAtlasSprite4);
                   if (textureAtlasSprite4.spriteSpecular.isAnimationActive()) {
                      n++;
                   }
@@ -274,6 +258,9 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
    }
 
    public void loadSprites(IResourceManager resourceManager, IIconCreator iconCreator2) {
+      SmartAnimations.resetSpritesRendered();
+      SmartAnimations.resetTexturesRendered();
+      this.iconGrid = null;
       this.mapRegisteredSprites.clear();
       this.counterIndexInMap.reset();
       iconCreator2.registerSprites(this);
@@ -287,45 +274,33 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       this.loadTextureAtlas(resourceManager);
    }
 
-   private void updateIconGrid(int n, int n2) {
-      this.iconGridCountX = -1;
-      this.iconGridCountY = -1;
+   private void updateIconGrid(int width, int height) {
       this.iconGrid = null;
-      if (this.iconGridSize > 0) {
-         this.iconGridCountX = n / this.iconGridSize;
-         this.iconGridCountY = n2 / this.iconGridSize;
-         this.iconGrid = new TextureAtlasSprite[this.iconGridCountX * this.iconGridCountY];
-         this.iconGridSizeU = 1.0 / (double)this.iconGridCountX;
-         this.iconGridSizeV = 1.0 / (double)this.iconGridCountY;
-
-         for (TextureAtlasSprite textureAtlasSprite : (Iterable<TextureAtlasSprite>)(this.mapUploadedSprites.values())) {
-            double d = 0.5 / (double)n;
-            double d2 = 0.5 / (double)n2;
-            double d3 = (double)Math.min(textureAtlasSprite.getMinU(), textureAtlasSprite.getMaxU()) + d;
-            double d4 = (double)Math.min(textureAtlasSprite.getMinV(), textureAtlasSprite.getMaxV()) + d2;
-            double d5 = (double)Math.max(textureAtlasSprite.getMinU(), textureAtlasSprite.getMaxU()) - d;
-            double d6 = (double)Math.max(textureAtlasSprite.getMinV(), textureAtlasSprite.getMaxV()) - d2;
-            int n3 = (int)(d3 / this.iconGridSizeU);
-            int n4 = (int)(d4 / this.iconGridSizeV);
-            int n5 = (int)(d5 / this.iconGridSizeU);
-            int n6 = (int)(d6 / this.iconGridSizeV);
-
-            for (int i = n3; i <= n5; i++) {
-               if (i >= 0 && i < this.iconGridCountX) {
-                  for (int j = n4; j <= n6; j++) {
-                     if (j >= 0 && j < this.iconGridCountX) {
-                        int n7 = j * this.iconGridCountX + i;
-                        this.iconGrid[n7] = textureAtlasSprite;
-                     } else {
-                        Config.warn("Invalid grid V: " + j + ", icon: " + textureAtlasSprite.getIconName());
-                     }
-                  }
-               } else {
-                  Config.warn("Invalid grid U: " + i + ", icon: " + textureAtlasSprite.getIconName());
-               }
+      if (this.iconGridSize <= 0) {
+         return;
+      }
+      int cols = width / this.iconGridSize;
+      int rows = height / this.iconGridSize;
+      if (cols == 0 || rows == 0) {
+         return;
+      }
+      TextureAtlasSprite[] grid = new TextureAtlasSprite[cols * rows];
+      double halfU = 0.5 / width;
+      double halfV = 0.5 / height;
+      for (TextureAtlasSprite sprite : (Iterable<TextureAtlasSprite>)this.mapUploadedSprites.values()) {
+         int left = Math.max(0, (int)((Math.min(sprite.getMinU(), sprite.getMaxU()) + halfU) * cols));
+         int top = Math.max(0, (int)((Math.min(sprite.getMinV(), sprite.getMaxV()) + halfV) * rows));
+         int right = Math.min(cols - 1, (int)((Math.max(sprite.getMinU(), sprite.getMaxU()) - halfU) * cols));
+         int bottom = Math.min(rows - 1, (int)((Math.max(sprite.getMinV(), sprite.getMaxV()) - halfV) * rows));
+         for (int y = top; y <= bottom; y++) {
+            for (int x = left; x <= right; x++) {
+               grid[y * cols + x] = sprite;
             }
          }
       }
+      this.iconGridCountX = cols;
+      this.iconGridCountY = rows;
+      this.iconGrid = grid;
    }
 
    public boolean setTextureEntry(String str, TextureAtlasSprite textureAtlasSprite) {
@@ -342,14 +317,13 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
       this.mipmapLevels = n;
    }
 
-   public TextureAtlasSprite getIconByUV(double d, double d2) {
-      if (this.iconGrid == null) {
+   public TextureAtlasSprite getIconByUV(double u, double v) {
+      if (this.iconGrid == null || !(u >= 0.0 && u < 1.0 && v >= 0.0 && v < 1.0)) {
          return null;
-      } else {
-         int n = (int)(d / this.iconGridSizeU);
-         int n3 = ((int)(d2 / this.iconGridSizeV)) * this.iconGridCountX + n;
-         return n3 >= 0 && n3 <= this.iconGrid.length ? this.iconGrid[n3] : null;
       }
+      int x = (int)(u * this.iconGridCountX);
+      int y = (int)(v * this.iconGridCountY);
+      return this.iconGrid[y * this.iconGridCountX + x];
    }
 
    public TextureMap(String str, IIconCreator iconCreator2, boolean flag) {
@@ -424,10 +398,8 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
    public void loadTextureAtlas(IResourceManager resourceManager) {
       Config.dbg("Multitexture: " + Config.isMultiTexture());
-      if (Config.isMultiTexture()) {
-         for (TextureAtlasSprite textureAtlasSprite : (Iterable<TextureAtlasSprite>)(this.mapUploadedSprites.values())) {
-            textureAtlasSprite.deleteSpriteTexture();
-         }
+      for (TextureAtlasSprite sprite : (Iterable<TextureAtlasSprite>)this.mapUploadedSprites.values()) {
+         sprite.deleteSpriteTexture();
       }
 
       ConnectedTextures.updateIcons(this);
@@ -498,7 +470,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                      }
 
                      for (int n6 : (Iterable<Integer>)(listMipmaps)) {
-                        if (n6 > 0 && n6 < images.length - 1 && images[n6] == null) {
+                        if (n6 > 0 && n6 < images.length && images[n6] == null) {
                            ResourceLocation location3 = this.completeResourceLocation(location, n6);
 
                            try {
@@ -604,7 +576,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                ShadersTex.uploadTexSubForLoadAtlas(
                   this,
                   textureAtlasSprite3.getIconName(),
-                  textureAtlasSprite3.getFrameTextureData(0),
+                  textureAtlasSprite3.getInitialFrameData(),
                   textureAtlasSprite3.getIconWidth(),
                   textureAtlasSprite3.getIconHeight(),
                   textureAtlasSprite3.getOriginX(),
@@ -614,7 +586,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                );
             } else {
                TextureUtil.uploadTextureMipmap(
-                  textureAtlasSprite3.getFrameTextureData(0), textureAtlasSprite3.getIconWidth(), textureAtlasSprite3.getIconHeight(), textureAtlasSprite3.getOriginX(), textureAtlasSprite3.getOriginY(), false, false
+                  textureAtlasSprite3.getInitialFrameData(), textureAtlasSprite3.getIconWidth(), textureAtlasSprite3.getIconHeight(), textureAtlasSprite3.getOriginX(), textureAtlasSprite3.getOriginY(), false, false
                );
             }
          } catch (Throwable e6) {
@@ -650,7 +622,6 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                   spriteSingle.setIconWidth(textureAtlasSprite5.getIconWidth());
                   spriteSingle.setIconHeight(textureAtlasSprite5.getIconHeight());
                   spriteSingle.initSprite(textureAtlasSprite5.getIconWidth(), textureAtlasSprite5.getIconHeight(), 0, 0, false);
-                  spriteSingle.clearFramesTextureData();
                   spriteSingle.setFramesTextureData(textureAtlasSprite5.getFramesTextureData());
                   spriteSingle.setAnimationMetadata(textureAtlasSprite5.getAnimationMetadata());
                }
@@ -663,7 +634,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 
                try {
                   TextureUtil.uploadTextureMipmap(
-                     spriteSingle.getFrameTextureData(0), spriteSingle.getIconWidth(), spriteSingle.getIconHeight(), spriteSingle.getOriginX(), spriteSingle.getOriginY(), false, true
+                     spriteSingle.getInitialFrameData(), spriteSingle.getIconWidth(), spriteSingle.getIconHeight(), spriteSingle.getOriginX(), spriteSingle.getOriginY(), false, true
                   );
                } catch (Exception e7) {
                   Config.dbg("Error uploading sprite single: " + spriteSingle + ", parent: " + textureAtlasSprite5);

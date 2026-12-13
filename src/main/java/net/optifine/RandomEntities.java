@@ -21,7 +21,7 @@ import net.minecraft.world.World;
 import net.optifine.config.Config;
 import net.optifine.util.IntegratedServerUtils;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
 
 public class RandomEntities {
@@ -51,7 +51,7 @@ public class RandomEntities {
       tileEntityRendererDispatcher = TileEntityRendererDispatcher.instance;
       String[] strings = new String[]{"optifine/random/", "mcpatcher/mob/"};
       String[] strings2 = new String[]{".png", ".properties"};
-      String[] strings3 = ResUtils.collectFiles(strings, strings2);
+      String[] strings3 = PackIndex.current().find(strings, strings2);
       HashSet set = new HashSet();
 
       for (int i = 0; i < strings3.length; i++) {

@@ -7,7 +7,6 @@ import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.data.TextureMetadataSection;
 import net.minecraft.util.ResourceLocation;
-import net.optifine.EmissiveTextures;
 import net.optifine.config.Config;
 import net.optifine.shaders.ShadersTex;
 import org.apache.logging.log4j.LogManager;
@@ -28,6 +27,8 @@ public class SimpleTexture extends AbstractTexture {
    @Override
    public void loadTexture(IResourceManager resourceManager) throws IOException {
       this.deleteGlTexture();
+      this.locationEmissive = null;
+      this.isEmissive = false;
       InputStream in = null;
 
       try {
@@ -58,7 +59,7 @@ public class SimpleTexture extends AbstractTexture {
             }
 
             if (EmissiveTextures.isActive()) {
-               EmissiveTextures.loadTexture(this.textureLocation, this);
+               EmissiveTextures.loadTexture(this.textureLocation, this, resourceManager);
             }
 
             return;

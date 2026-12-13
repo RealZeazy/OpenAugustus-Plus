@@ -43,7 +43,7 @@ import net.optifine.config.MatchBlock;
 import net.optifine.render.RenderEnv;
 import net.optifine.util.EntityUtils;
 import net.optifine.util.PropertiesOrdered;
-import net.optifine.util.ResUtils;
+import net.minecraft.client.resources.PackIndex;
 import net.optifine.util.StrUtils;
 import net.optifine.util.TextureUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -205,7 +205,7 @@ public class CustomColors {
    private static Pair parseLightMapPacks() {
       String str = "mcpatcher/lightmap/world";
       String str2 = ".png";
-      String[] strings = ResUtils.collectFiles2(str, str2);
+      String[] strings = PackIndex.current().find(str, str2);
       HashMap map = new HashMap();
 
       for (int i = 0; i < strings.length; i++) {
@@ -363,7 +363,7 @@ public class CustomColors {
    }
 
    private static CustomColormap[][] readBlockColormaps(String[] strings, CustomColormap[] customColormaps, int n, int n2) {
-      String[] strings2 = ResUtils.collectFiles(strings, new String[]{".properties"});
+      String[] strings2 = PackIndex.current().find(strings, new String[]{".properties"});
       Arrays.sort(strings2);
       ArrayList list = new ArrayList();
 

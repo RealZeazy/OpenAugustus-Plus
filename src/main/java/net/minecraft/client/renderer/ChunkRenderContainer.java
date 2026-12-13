@@ -6,7 +6,7 @@ import java.util.BitSet;
 import java.util.List;
 import net.augustus.modules.Module;
 import net.augustus.Augustus;
-import net.optifine.SmartAnimations;
+import net.minecraft.client.renderer.texture.SmartAnimations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.util.BlockPos;
