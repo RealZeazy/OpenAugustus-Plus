@@ -2,6 +2,7 @@ package org.lwjgl.input;
 
 import java.util.ArrayDeque;
 import java.util.concurrent.atomic.AtomicIntegerArray;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.system.Platform;
 
 import static org.lwjgl.glfw.GLFW.*;
@@ -196,8 +197,13 @@ public final class Keyboard {
    }
 
    public static void attach(long handle) {
-      glfwSetKeyCallback(handle, (window, key, scan, action, mods) -> key(key, scan, action));
-      glfwSetCharCallback(handle, (window, codePoint) -> character(codePoint));
+      // Focus loss already released all keys. Late repeats must not press them again.
+      glfwSetKeyCallback(handle, (window, key, scan, action, mods) -> {
+         if (Display.isActive()) key(key, scan, action);
+      });
+      glfwSetCharCallback(handle, (window, codePoint) -> {
+         if (Display.isActive()) character(codePoint);
+      });
       created = true;
    }
 
