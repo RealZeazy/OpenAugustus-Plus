@@ -1,194 +1,141 @@
 package net.minecraft.client.renderer.chunk;
 
-import java.util.ArrayDeque;
-import java.util.BitSet;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 import net.augustus.modules.render.XRay;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.IntegerCache;
 
 public class VisGraph {
-   private static final int DX = (int)Math.pow(16.0, 0.0);
-   private static final int DZ = (int)Math.pow(16.0, 1.0);
-   private static final int DY = (int)Math.pow(16.0, 2.0);
-   private final BitSet bitSet = new BitSet(4096);
-   private static final int[] INDEX_OF_EDGES = new int[1352];
-   private int empty = 4096;
+   private static final int WEST = 1 << EnumFacing.WEST.ordinal();
+   private static final int EAST = 1 << EnumFacing.EAST.ordinal();
+   private static final int NORTH = 1 << EnumFacing.NORTH.ordinal();
+   private static final int SOUTH = 1 << EnumFacing.SOUTH.ordinal();
+   private static final int DOWN = 1 << EnumFacing.DOWN.ordinal();
+   private static final int UP = 1 << EnumFacing.UP.ordinal();
+   private final int[] opaque = new int[256];
+   private final int[] open = new int[256];
+   private int[] queue;
+   private int tail;
+   private int count;
 
-   static {
-      int n = 0;
-
-      for (int i = 0; i < 16; i++) {
-         for (int j = 0; j < 16; j++) {
-            for (int k = 0; k < 16; k++) {
-               if (i == 0 || i == 15 || j == 0 || j == 15 || k == 0 || k == 15) {
-                  INDEX_OF_EDGES[n++] = getIndex(i, j, k);
-               }
-            }
-         }
-      }
-   }
-
-   private void addEdges(int n, Set set) {
-      int n2 = n >> 0 & 15;
-      if (n2 == 0) {
-         set.add(EnumFacing.WEST);
-      } else if (n2 == 15) {
-         set.add(EnumFacing.EAST);
-      }
-
-      int n3 = n >> 8 & 15;
-      if (n3 == 0) {
-         set.add(EnumFacing.DOWN);
-      } else if (n3 == 15) {
-         set.add(EnumFacing.UP);
-      }
-
-      int n4 = n >> 4 & 15;
-      if (n4 == 0) {
-         set.add(EnumFacing.NORTH);
-      } else if (n4 == 15) {
-         set.add(EnumFacing.SOUTH);
-      }
-   }
-
-   public Set getVisibleFacings(BlockPos pos) {
-      return this.floodFill(getIndex(pos));
-   }
-
-   public SetVisibility computeVisibility() {
-      SetVisibility setVisibility = new SetVisibility();
-      if (4096 - this.empty < 256) {
-         setVisibility.setAllVisible(true);
-      } else if (this.empty == 0) {
-         setVisibility.setAllVisible(false);
-      } else {
-         for (int n : INDEX_OF_EDGES) {
-            if (!this.bitSet.get(n)) {
-               setVisibility.setManyVisible(this.floodFill(n));
-            }
-         }
-      }
-
-      return setVisibility;
+   void reset() {
+      Arrays.fill(this.opaque, 0);
+      this.count = 0;
    }
 
    public void setOpaqueCube(BlockPos pos) {
       if (!XRay.enabled) {
-         this.bitSet.set(getIndex(pos), true);
-         this.empty--;
+         this.mark(pos.getX(), pos.getY(), pos.getZ());
       }
    }
 
-   private Set floodFill(int n) {
-      EnumSet enumSet = EnumSet.noneOf(EnumFacing.class);
-      ArrayDeque arrayDeque = new ArrayDeque(384);
-      arrayDeque.add(IntegerCache.getInteger(n));
-      this.bitSet.set(n, true);
-
-      while (!arrayDeque.isEmpty()) {
-         int n2 = (Integer)arrayDeque.poll();
-         this.addEdges(n2, enumSet);
-
-         for (EnumFacing facing : EnumFacing.VALUES) {
-            int neighborIndexAtFace = this.getNeighborIndexAtFace(n2, facing);
-            if (neighborIndexAtFace >= 0 && !this.bitSet.get(neighborIndexAtFace)) {
-               this.bitSet.set(neighborIndexAtFace, true);
-               arrayDeque.add(IntegerCache.getInteger(neighborIndexAtFace));
-            }
-         }
-      }
-
-      return enumSet;
-   }
-
-   private static int getIndex(int n, int n2, int n3) {
-      return n << 0 | n2 << 8 | n3 << 4;
-   }
-
-   private int getNeighborIndexAtFace(int n, EnumFacing facing) {
-      switch (VisGraph.EnumFacingSwitchMap.ORDINAL_MAP[facing.ordinal()]) {
-         case 1:
-            if ((n >> 8 & 15) == 0) {
-               return -1;
-            }
-
-            return n - DY;
-         case 2:
-            if ((n >> 8 & 15) == 15) {
-               return -1;
-            }
-
-            return n + DY;
-         case 3:
-            if ((n >> 4 & 15) == 0) {
-               return -1;
-            }
-
-            return n - DZ;
-         case 4:
-            if ((n >> 4 & 15) == 15) {
-               return -1;
-            }
-
-            return n + DZ;
-         case 5:
-            if ((n >> 0 & 15) == 0) {
-               return -1;
-            }
-
-            return n - DX;
-         case 6:
-            if ((n >> 0 & 15) == 15) {
-               return -1;
-            }
-
-            return n + DX;
-         default:
-            return -1;
+   void mark(int x, int y, int z) {
+      int row = (y & 15) << 4 | (z & 15);
+      int bit = 1 << (x & 15);
+      if ((this.opaque[row] & bit) == 0) {
+         this.opaque[row] |= bit;
+         ++this.count;
       }
    }
 
-   private static int getIndex(BlockPos pos) {
-      return getIndex(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
-   }
-
-
-   public static class EnumFacingSwitchMap {
-      public static final int[] ORDINAL_MAP = new int[EnumFacing.values().length];
-
-      static {
-         try {
-            ORDINAL_MAP[EnumFacing.DOWN.ordinal()] = 1;
-         } catch (NoSuchFieldError e) {
-         }
-
-         try {
-            ORDINAL_MAP[EnumFacing.UP.ordinal()] = 2;
-         } catch (NoSuchFieldError e2) {
-         }
-
-         try {
-            ORDINAL_MAP[EnumFacing.NORTH.ordinal()] = 3;
-         } catch (NoSuchFieldError e3) {
-         }
-
-         try {
-            ORDINAL_MAP[EnumFacing.SOUTH.ordinal()] = 4;
-         } catch (NoSuchFieldError e4) {
-         }
-
-         try {
-            ORDINAL_MAP[EnumFacing.WEST.ordinal()] = 5;
-         } catch (NoSuchFieldError e5) {
-         }
-
-         try {
-            ORDINAL_MAP[EnumFacing.EAST.ordinal()] = 6;
-         } catch (NoSuchFieldError e6) {
+   public Set<EnumFacing> getVisibleFacings(BlockPos pos) {
+      this.prepare();
+      int row = (pos.getY() & 15) << 4 | (pos.getZ() & 15);
+      int start = 1 << (pos.getX() & 15);
+      this.open[row] |= start;
+      int faces = this.flood(row, start);
+      Set<EnumFacing> result = EnumSet.noneOf(EnumFacing.class);
+      for (EnumFacing face : EnumFacing.VALUES) {
+         if ((faces & 1 << face.ordinal()) != 0) {
+            result.add(face);
          }
       }
+      return result;
+   }
+
+   public SetVisibility computeVisibility() {
+      SetVisibility result = new SetVisibility();
+      if (this.count < 256) {
+         result.setAllVisible(true);
+      } else if (this.count < 4096) {
+         this.prepare();
+         for (int row = 0; row < 256; ++row) {
+            int boundary = row < 16 || row >= 240 || (row & 15) == 0 || (row & 15) == 15 ? 0xffff : 0x8001;
+            int seeds;
+            while ((seeds = this.open[row] & boundary) != 0) {
+               int faces = this.flood(row, Integer.lowestOneBit(seeds));
+               result.connect(faces);
+               if (faces == 63) {
+                  return result;
+               }
+            }
+         }
+      }
+      return result;
+   }
+
+   private void prepare() {
+      if (this.queue == null) {
+         this.queue = new int[4096];
+      }
+      for (int row = 0; row < 256; ++row) {
+         this.open[row] = this.opaque[row] ^ 0xffff;
+      }
+   }
+
+   // A queue entry owns at least one previously unvisited voxel in a 16-wide X row.
+   private void visit(int row, int incoming) {
+      int available = this.open[row];
+      int run = incoming & available;
+      if (run == 0) {
+         return;
+      }
+      int old;
+      do {
+         old = run;
+         run |= ((run << 1) | (run >>> 1)) & available;
+      } while (run != old);
+      this.open[row] = available ^ run;
+      this.queue[this.tail++] = row << 16 | run;
+   }
+
+   private int flood(int startRow, int seed) {
+      this.tail = 0;
+      this.visit(startRow, seed);
+      int faces = 0;
+      for (int head = 0; head < this.tail; ++head) {
+         int entry = this.queue[head];
+         int row = entry >>> 16;
+         int run = entry & 0xffff;
+         if ((run & 1) != 0) {
+            faces |= WEST;
+         }
+         if ((run & 0x8000) != 0) {
+            faces |= EAST;
+         }
+         if ((row & 15) == 0) {
+            faces |= NORTH;
+         } else {
+            this.visit(row - 1, run);
+         }
+         if ((row & 15) == 15) {
+            faces |= SOUTH;
+         } else {
+            this.visit(row + 1, run);
+         }
+         if (row < 16) {
+            faces |= DOWN;
+         } else {
+            this.visit(row - 16, run);
+         }
+         if (row >= 240) {
+            faces |= UP;
+         } else {
+            this.visit(row + 16, run);
+         }
+      }
+      return faces;
    }
 }

@@ -42,6 +42,10 @@ public class CompiledChunk {
       return this.setVisibility.isVisible(facing, facing2);
    }
 
+   public int getVisibleExits(int entrances) {
+      return this == DUMMY || entrances == 0 ? 63 : this.setVisibility.exits(entrances);
+   }
+
    public void setLayerUsed(EnumWorldBlockLayer enumWorldBlockLayer) {
       this.empty = false;
       this.layersUsed[enumWorldBlockLayer.ordinal()] = true;
