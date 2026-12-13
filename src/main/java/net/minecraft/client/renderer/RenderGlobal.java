@@ -701,6 +701,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
 
       this.renderContainer.renderChunkLayer(enumWorldBlockLayer);
+      this.renderContainer.finishLayer();
       if (Config.isShaderPackLoaded()) {
          ShadersRender.postRenderChunkLayer(enumWorldBlockLayer);
       }

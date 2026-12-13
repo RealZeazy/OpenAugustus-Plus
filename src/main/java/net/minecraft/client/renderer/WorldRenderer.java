@@ -187,7 +187,7 @@ public class WorldRenderer {
       this.vertexFormatElement = null;
       this.vertexFormatIndex = 0;
       this.quadSprite = null;
-      if (SmartAnimations.isActive()) {
+      if (this.blockLayer != null || SmartAnimations.isActive()) {
          if (this.animatedSprites == null) {
             this.animatedSprites = this.animatedSpritesCached;
          }
@@ -223,72 +223,58 @@ public class WorldRenderer {
       return this.xOffset;
    }
 
-   public void sortVertexData(float f, float f2, float f3) {
-      int n = this.vertexCount / 4;
-      float[] floats = new float[n];
+   private long[] quadOrder;
+   private int[] savedQuad;
 
-      for (int i = 0; i < n; i++) {
-         floats[i] = getDistanceSq(
-            this.rawFloatBuffer,
-            (float)((double)f + this.xOffset),
-            (float)((double)f2 + this.yOffset),
-            (float)((double)f3 + this.zOffset),
-            this.vertexFormat.getIntegerSize(),
-            i * this.vertexFormat.getNextOffset()
-         );
+   public void sortVertexData(float eyeX, float eyeY, float eyeZ) {
+      int count = this.vertexCount / 4;
+      if (count < 2) return;
+      int stride = this.vertexFormat.getIntegerSize();
+      int words = 4 * stride;
+      float x = (float)(eyeX + this.xOffset);
+      float y = (float)(eyeY + this.yOffset);
+      float z = (float)(eyeZ + this.zOffset);
+      if (this.quadOrder == null || this.quadOrder.length < count) {
+         this.quadOrder = new long[Integer.highestOneBit(count - 1) << 1];
       }
-
-      Integer[] nums = new Integer[n];
-
-      for (int j = 0; j < nums.length; j++) {
-         nums[j] = j;
+      long[] order = this.quadOrder;
+      boolean sorted = true;
+      for (int i = 0; i < count; ++i) {
+         float distance = getDistanceSq(this.rawFloatBuffer, x, y, z, stride, i * words);
+         // Non-negative squared distance, descending. The source index breaks ties stably.
+         order[i] = (long)~Float.floatToIntBits(distance) << 32 | i;
+         if (i != 0 && order[i] < order[i - 1]) sorted = false;
       }
-
-      Arrays.sort(nums, new WorldRenderer.EntryComparator(this, floats));
-      BitSet bitSet = new BitSet();
-      int nextOffset = this.vertexFormat.getNextOffset();
-      int[] ints = new int[nextOffset];
-
-      for (int k = 0; (k = bitSet.nextClearBit(k)) < nums.length; k++) {
-         int n2 = nums[k];
-         if (n2 != k) {
-            ((Buffer)this.rawIntBuffer).limit(n2 * nextOffset + nextOffset);
-            ((Buffer)this.rawIntBuffer).position(n2 * nextOffset);
-            this.rawIntBuffer.get(ints);
-            int n3 = n2;
-
-            for (int m = nums[n2]; n3 != k; m = nums[m]) {
-               ((Buffer)this.rawIntBuffer).limit(m * nextOffset + nextOffset);
-               ((Buffer)this.rawIntBuffer).position(m * nextOffset);
-               IntBuffer intBuffer = this.rawIntBuffer.slice();
-               ((Buffer)this.rawIntBuffer).limit(n3 * nextOffset + nextOffset);
-               ((Buffer)this.rawIntBuffer).position(n3 * nextOffset);
-               this.rawIntBuffer.put(intBuffer);
-               bitSet.set(n3);
-               n3 = m;
-            }
-
-            ((Buffer)this.rawIntBuffer).limit(k * nextOffset + nextOffset);
-            ((Buffer)this.rawIntBuffer).position(k * nextOffset);
-            this.rawIntBuffer.put(ints);
+      if (!sorted) {
+         Arrays.sort(order, 0, count);
+         if (this.savedQuad == null || this.savedQuad.length < words) this.savedQuad = new int[words];
+         IntBuffer buffer = this.rawIntBuffer;
+         IntBuffer from = buffer.duplicate();
+         ((Buffer)buffer).clear();
+         for (int start = 0; start < count; ++start) {
+            int src = (int)order[start];
+            if (src == start) continue;
+            ((Buffer)buffer).position(start * words);
+            buffer.get(this.savedQuad, 0, words);
+            TextureAtlasSprite sprite = this.quadSprites == null ? null : this.quadSprites[start];
+            int dst = start;
+            do {
+               ((Buffer)from).limit((src + 1) * words);
+               ((Buffer)from).position(src * words);
+               ((Buffer)buffer).position(dst * words);
+               buffer.put(from);
+               if (this.quadSprites != null) this.quadSprites[dst] = this.quadSprites[src];
+               order[dst] = dst;
+               dst = src;
+               src = (int)order[dst];
+            } while (src != start);
+            ((Buffer)buffer).position(dst * words);
+            buffer.put(this.savedQuad, 0, words);
+            if (this.quadSprites != null) this.quadSprites[dst] = sprite;
+            order[dst] = dst;
          }
-
-         bitSet.set(k);
       }
-
-      ((Buffer)this.rawIntBuffer).limit(this.rawIntBuffer.capacity());
       ((Buffer)this.rawIntBuffer).position(this.getBufferSize());
-      if (this.quadSprites != null) {
-         TextureAtlasSprite[] textureAtlasSprites = new TextureAtlasSprite[this.vertexCount / 4];
-         int n4 = this.vertexFormat.getNextOffset() / 4 * 4;
-
-         for (int idx = 0; idx < nums.length; idx++) {
-            int n5 = nums[idx];
-            textureAtlasSprites[idx] = this.quadSprites[n5];
-         }
-
-         System.arraycopy(textureAtlasSprites, 0, this.quadSprites, 0, textureAtlasSprites.length);
-      }
    }
 
    public RenderEnv getRenderEnv(IBlockState state, BlockPos pos) {
@@ -319,7 +305,7 @@ public class WorldRenderer {
       ((Buffer)this.rawIntBuffer).position(used);
       ((Buffer)this.rawShortBuffer).position(used * 2);
       if (this.quadSprites != null) {
-         this.quadSprites = java.util.Arrays.copyOf(this.quadSprites, this.getBufferQuadSize());
+         this.quadSprites = Arrays.copyOf(this.quadSprites, this.getBufferQuadSize());
          this.quadSpritesPrev = null;
       }
    }
@@ -729,7 +715,8 @@ public class WorldRenderer {
    }
 
    private int getBufferQuadSize() {
-      return this.rawIntBuffer.capacity() * 4 / (this.vertexFormat.getIntegerSize() * 4);
+      int words = this.vertexFormat.getIntegerSize() * 4;
+      return (this.rawIntBuffer.capacity() + words - 1) / words;
    }
 
    public void putColor4(int n) {
@@ -775,10 +762,10 @@ public class WorldRenderer {
    public void setVertexState(WorldRenderer.State state) {
       ((Buffer)this.rawIntBuffer).clear();
       this.vertexCount = 0;
+      this.vertexFormat = new VertexFormat(state.getVertexFormat());
       this.growBuffer(state.getRawBuffer().length);
       this.rawIntBuffer.put(state.getRawBuffer());
       this.vertexCount = state.getVertexCount();
-      this.vertexFormat = new VertexFormat(state.getVertexFormat());
       if (WorldRenderer.State.getStateQuadSprites(state) != null) {
          if (this.quadSprites == null) {
             this.quadSprites = this.quadSpritesPrev;

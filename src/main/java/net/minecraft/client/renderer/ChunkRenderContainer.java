@@ -60,17 +60,14 @@ public abstract class ChunkRenderContainer {
       this.viewEntityX = d;
       this.viewEntityY = d2;
       this.viewEntityZ = d3;
-      if (SmartAnimations.isActive()) {
-         if (this.animatedSpritesRendered != null) {
-            SmartAnimations.spritesRendered(this.animatedSpritesRendered);
-         } else {
-            this.animatedSpritesRendered = this.animatedSpritesCached;
-         }
+      this.animatedSpritesRendered = SmartAnimations.isActive() ? this.animatedSpritesCached : null;
+      this.animatedSpritesCached.clear();
+   }
 
-         this.animatedSpritesRendered.clear();
-      } else if (this.animatedSpritesRendered != null) {
+   void finishLayer() {
+      if (this.animatedSpritesRendered != null && !this.animatedSpritesRendered.isEmpty()) {
          SmartAnimations.spritesRendered(this.animatedSpritesRendered);
-         this.animatedSpritesRendered = null;
+         this.animatedSpritesRendered.clear();
       }
    }
 }
