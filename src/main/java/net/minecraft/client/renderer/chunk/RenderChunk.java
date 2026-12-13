@@ -422,7 +422,7 @@ public class RenderChunk {
    }
 
    public void multModelviewMatrix() {
-      this.initModelviewMatrix();
+      if (modelviewMatrix == null) this.initModelviewMatrix();
       GlStateManager.multMatrix(modelviewMatrix);
    }
 

@@ -29,6 +29,7 @@ public class ChunkRenderDispatcher {
    private final WorldVertexBufferUploader worldVertexUploader = new WorldVertexBufferUploader();
    private final VertexBufferUploader vertexUploader = new VertexBufferUploader();
    private final ChunkRenderWorker immediate = new ChunkRenderWorker(this, new RegionRenderCacheBuilder());
+   private final ChunkCompileTaskGenerator[] batch = new ChunkCompileTaskGenerator[4];
    private long sequence;
    private int pauses;
 
@@ -116,11 +117,14 @@ public class ChunkRenderDispatcher {
             return true;
          }
          this.immediate.processTask(task);
-         return this.publish(task);
+         this.batch[0] = task;
+         this.publish(1);
+         return task.published;
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
          return false;
       } finally {
+         if (now) this.batch[0] = null;
          if (!submitted) this.release(task, false);
       }
    }
@@ -152,30 +156,60 @@ public class ChunkRenderDispatcher {
       }
    }
 
-   private boolean publish(ChunkCompileTaskGenerator task) {
-      RenderChunk section = task.getRenderChunk();
-      section.getLockCompileTask().lock();
+   // Locks span validation, upload and publication. Dirtying takes only one section lock;
+   // the only multi-lock consumer is this thread. Stale work never mutates a live range.
+   private boolean publish(int count) {
+      int locked = 0;
+      boolean changed = false;
       try {
-         if (task.failure != null) throw new IllegalStateException("Building terrain at " + task.origin, task.failure);
-         if (!section.accepts(task) || !task.advance(Status.UPLOADING, Status.DONE)) return false;
-         CompiledChunk mesh = task.getCompiledChunk();
-         if (task.getType() == Type.RESORT_TRANSPARENCY) {
-            this.upload(task, EnumWorldBlockLayer.TRANSLUCENT);
-         } else {
-            for (EnumWorldBlockLayer layer : RenderChunk.ENUM_WORLD_BLOCK_LAYERS) {
-               if (!mesh.isLayerEmpty(layer)) this.upload(task, layer);
+         for (int i = 0; i < count; ++i) {
+            ChunkCompileTaskGenerator task = this.batch[i];
+            RenderChunk section = task.getRenderChunk();
+            section.getLockCompileTask().lock();
+            ++locked;
+            if (task.failure != null) throw new IllegalStateException("Building terrain at " + task.origin, task.failure);
+            if (!section.accepts(task) || !task.advance(Status.UPLOADING, Status.DONE)) {
+               changed |= section.isNeedsUpdate();
+               continue;
+            }
+            task.accepted = true;
+            if (task.getType() == Type.RESORT_TRANSPARENCY) {
+               this.upload(task, EnumWorldBlockLayer.TRANSLUCENT);
+            } else {
+               for (EnumWorldBlockLayer layer : RenderChunk.ENUM_WORLD_BLOCK_LAYERS) {
+                  if (!task.getCompiledChunk().isLayerEmpty(layer)) this.upload(task, layer);
+               }
             }
          }
-         section.publish(task);
-         return true;
+         this.vertexUploader.flush();
+         for (int i = 0; i < count; ++i) {
+            ChunkCompileTaskGenerator task = this.batch[i];
+            if (task.accepted) {
+               task.getRenderChunk().publish(task);
+               task.published = true;
+               changed |= task.getType() == Type.REBUILD_CHUNK;
+            }
+         }
+         return changed;
       } finally {
-         section.getLockCompileTask().unlock();
+         this.vertexUploader.clear();
+         for (int i = locked - 1; i >= 0; --i) {
+            ChunkCompileTaskGenerator task = this.batch[i];
+            RenderChunk section = task.getRenderChunk();
+            if (task.accepted && !task.published) section.cancel(task);
+            section.getLockCompileTask().unlock();
+         }
       }
    }
 
    private void upload(ChunkCompileTaskGenerator task, EnumWorldBlockLayer layer) {
       WorldRenderer vertices = task.getRegionRenderCacheBuilder().getWorldRendererByLayer(layer);
-      this.uploadChunk(layer, vertices, task.getRenderChunk(), task.getCompiledChunk());
+      RenderChunk section = task.getRenderChunk();
+      if (section instanceof ListedRenderChunk) {
+         this.uploadChunk(layer, vertices, section, task.getCompiledChunk());
+      } else {
+         this.vertexUploader.queue(section.getVertexBufferByLayer(layer.ordinal()), vertices);
+      }
    }
 
    public ListenableFuture<Void> uploadChunk(EnumWorldBlockLayer layer, WorldRenderer vertices, RenderChunk section, CompiledChunk mesh) {
@@ -202,13 +236,20 @@ public class ChunkRenderDispatcher {
       this.checkOwner();
       boolean changed = false;
       do {
-         ChunkCompileTaskGenerator task = this.ready.poll();
-         if (task == null) break;
+         int count = 0;
+         do {
+            ChunkCompileTaskGenerator task = this.ready.poll();
+            if (task == null) break;
+            this.batch[count++] = task;
+         } while (count < this.batch.length && deadline != 0L && System.nanoTime() < deadline);
+         if (count == 0) break;
          try {
-            boolean published = this.publish(task);
-            changed |= task.getType() == Type.REBUILD_CHUNK && (published || task.getRenderChunk().isNeedsUpdate());
+            changed |= this.publish(count);
          } finally {
-            this.release(task, true);
+            for (int i = 0; i < count; ++i) {
+               this.release(this.batch[i], true);
+               this.batch[i] = null;
+            }
          }
       } while (deadline != 0L && System.nanoTime() < deadline);
       return changed;
@@ -238,12 +279,17 @@ public class ChunkRenderDispatcher {
             continue;
          }
          try {
-            if (!cancel && failure == null) this.publish(task);
-            else if (task.failure != null && failure == null) failure = task.failure;
+            if (!cancel && failure == null) {
+               this.batch[0] = task;
+               this.publish(1);
+            } else if (task.failure != null && failure == null) {
+               failure = task.failure;
+            }
          } catch (Throwable thrown) {
             failure = thrown;
          } finally {
             this.release(task, true);
+            this.batch[0] = null;
          }
       }
       if (interrupted) Thread.currentThread().interrupt();

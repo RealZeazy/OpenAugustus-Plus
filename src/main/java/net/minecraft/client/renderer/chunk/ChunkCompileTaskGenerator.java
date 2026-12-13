@@ -24,6 +24,8 @@ public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGen
    float eyeZ;
    long priority;
    long sequence;
+   boolean accepted;
+   boolean published;
    Throwable failure;
 
    public ChunkCompileTaskGenerator(RenderChunk section, Type type) {
