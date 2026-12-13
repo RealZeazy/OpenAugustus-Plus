@@ -1641,8 +1641,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.chunksToUpdateForced.clear();
       this.chunksToResortTransparency.clear();
       this.preferRebuild = false;
-      if (this.renderDispatcher != null) this.renderDispatcher.stopChunkUpdates();
       this.displayListEntitiesDirty = true;
+      if (this.renderDispatcher != null) this.renderDispatcher.stopChunkUpdates();
    }
 
    public static void drawOutlinedBoundingBox(double d, double d2, double d3, double d4, double d5, double d6, int n, int n2, int n3, int n4) {
