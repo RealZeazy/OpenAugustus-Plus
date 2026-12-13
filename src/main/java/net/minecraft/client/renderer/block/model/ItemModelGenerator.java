@@ -69,7 +69,11 @@ public class ItemModelGenerator {
       ArrayList list = Lists.newArrayList();
 
       for (int i = 0; i < textureAtlasSprite.getFrameCount(); i++) {
-         int[] ints = textureAtlasSprite.getFrameTextureData(i)[0];
+         int[][] frame = textureAtlasSprite.getFrameTextureData(i);
+         if (frame == null) {
+            continue;
+         }
+         int[] ints = frame[0];
 
          for (int j = 0; j < iconHeight; j++) {
             for (int k = 0; k < iconWidth; k++) {
