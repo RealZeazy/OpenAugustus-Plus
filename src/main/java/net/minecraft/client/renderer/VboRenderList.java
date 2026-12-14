@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL40;
 import org.lwjgl.opengl.GLCapabilities;
 
 public class VboRenderList extends ChunkRenderContainer {
@@ -22,7 +23,7 @@ public class VboRenderList extends ChunkRenderContainer {
 
    private final List<VboRegion> regions = new ArrayList<>();
 
-   private void drawRegion(VboRegion region, RenderChunk section, boolean arrays) {
+   private void drawRegion(VboRegion region, RenderChunk section, boolean arrays, EnumWorldBlockLayer indirectLayer) {
       GlStateManager.pushMatrix();
       try {
          if (section == null) {
@@ -31,7 +32,7 @@ public class VboRenderList extends ChunkRenderContainer {
             // Run animation and cached-chunk blending at the original section origin.
             this.preRenderChunk(section, region.x, region.y, region.z);
          }
-         region.finishDraw(this, arrays);
+         region.finishDraw(this, arrays, indirectLayer);
       } finally {
          GlStateManager.popMatrix();
       }
@@ -60,7 +61,7 @@ public class VboRenderList extends ChunkRenderContainer {
             VertexBuffer buffer = section.getVertexBufferByLayer(layer.ordinal());
             VboRegion region = buffer.getVboRegion();
             if (pending != null && pending != region) {
-               this.drawRegion(pending, null, arrays);
+               this.drawRegion(pending, null, arrays, null);
                pending = null;
             }
             if (region == null) {
@@ -86,14 +87,14 @@ public class VboRenderList extends ChunkRenderContainer {
                pending = region;
                buffer.drawArrays(GL11.GL_QUADS);
                if (separate) {
-                  this.drawRegion(region, section, arrays);
+                  this.drawRegion(region, section, arrays, null);
                   pending = null;
                }
             }
             if (cached) GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
          }
-         if (pending != null) this.drawRegion(pending, null, arrays);
-         for (int i = 0; i < this.regions.size(); ++i) this.drawRegion(this.regions.get(i), null, arrays);
+         if (pending != null) this.drawRegion(pending, null, arrays, null);
+         if (!this.regions.isEmpty()) this.drawGroups(layer, arrays);
       } catch (RuntimeException | Error failure) {
          if (pending != null) pending.clearDraws();
          for (int i = 0; i < this.regions.size(); ++i) this.regions.get(i).clearDraws();
@@ -105,6 +106,19 @@ public class VboRenderList extends ChunkRenderContainer {
          OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, restoreBuffer);
          GlStateManager.resetColor();
          this.renderChunks.clear();
+      }
+   }
+
+   private void drawGroups(EnumWorldBlockLayer layer, boolean arrays) {
+      GLCapabilities gl = GL.getCapabilities();
+      boolean indirect = arrays && (gl.OpenGL43 || gl.GL_ARB_multi_draw_indirect && (gl.OpenGL40 || gl.GL_ARB_draw_indirect));
+      int previous = indirect ? GL11.glGetInteger(GL40.GL_DRAW_INDIRECT_BUFFER_BINDING) : 0;
+      try {
+         for (int i = 0; i < this.regions.size(); ++i) {
+            this.drawRegion(this.regions.get(i), null, arrays, indirect ? layer : null);
+         }
+      } finally {
+         if (indirect) OpenGlHelper.glBindBuffer(GL40.GL_DRAW_INDIRECT_BUFFER, previous);
       }
    }
 

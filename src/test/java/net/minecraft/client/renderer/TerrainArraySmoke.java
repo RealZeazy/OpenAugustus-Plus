@@ -15,6 +15,7 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
+import org.lwjgl.opengl.GL40;
 
 public final class TerrainArraySmoke {
    public static void main(String[] args) throws Exception {
@@ -74,6 +75,7 @@ public final class TerrainArraySmoke {
       VboRenderList list = new VboRenderList();
       VertexBuffer b = new VertexBuffer(DefaultVertexFormats.BLOCK);
       b.setVboRegion(region);
+      int commands = 0;
       try {
          a.bufferData(quad(255, 0));
          b.bufferData(quad(0, 255));
@@ -95,6 +97,21 @@ public final class TerrainArraySmoke {
          check(GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) == array, "shared region array");
          pixel(0, 255);
          GL30.glBindVertexArray(0);
+         if (GL.getCapabilities().OpenGL43) {
+            b.drawArrays(GL11.GL_QUADS);
+            a.drawArrays(GL11.GL_QUADS);
+            region.finishDraw(list, true, EnumWorldBlockLayer.SOLID);
+            pixel(255, 0);
+            commands = GL11.glGetInteger(GL40.GL_DRAW_INDIRECT_BUFFER_BINDING);
+            check(commands != 0, "indirect buffer");
+            b.drawArrays(GL11.GL_QUADS);
+            b.drawArrays(GL11.GL_QUADS);
+            region.finishDraw(list, true, EnumWorldBlockLayer.SOLID);
+            pixel(0, 255);
+            check(GL11.glGetInteger(GL40.GL_DRAW_INDIRECT_BUFFER_BINDING) == commands, "reuse updated draw commands");
+            GL15.glBindBuffer(GL40.GL_DRAW_INDIRECT_BUFFER, 0);
+            GL30.glBindVertexArray(0);
+         }
          if (GL.getCapabilities().OpenGL31 || GL.getCapabilities().GL_ARB_copy_buffer) {
             b.bufferData(ByteBuffer.allocateDirect(8192 * 28));
             check(!GL30.glIsVertexArray(array) && !GL15.glIsBuffer(buffer), "retire replaced arena");
@@ -110,6 +127,7 @@ public final class TerrainArraySmoke {
             region.deleteGlBuffers();
          }
       }
+      if (last && commands != 0) check(!GL15.glIsBuffer(commands), "release command buffer");
       check(GL11.glGetError() == GL11.GL_NO_ERROR, "region GL state");
    }
 

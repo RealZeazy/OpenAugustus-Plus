@@ -13,13 +13,17 @@ import net.minecraft.client.renderer.chunk.LinkedList;
 import net.minecraft.util.EnumWorldBlockLayer;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL40;
+import org.lwjgl.opengl.GL43;
 import org.lwjgl.opengl.GLCapabilities;
 
 public class VboRegion {
    public static final int WIDTH = 128;
    public static final int HEIGHT = 64;
    private int terrainArray;
+   private DrawCommands[] batches;
    private final int vertexBytes = DefaultVertexFormats.BLOCK.getNextOffset();
    private final LinkedList live = new LinkedList();
    private final TreeMap<Long, VboRange> gaps = new TreeMap<>();
@@ -224,6 +228,10 @@ public class VboRegion {
    }
 
    public void finishDraw(VboRenderList list, boolean arrays) {
+      this.finishDraw(list, arrays, null);
+   }
+
+   public void finishDraw(VboRenderList list, boolean arrays, EnumWorldBlockLayer indirectLayer) {
       int draws = this.drawCount();
       if (draws == 0) return;
       if (this.context != GL.getCapabilities()) {
@@ -242,10 +250,47 @@ public class VboRegion {
             this.bindBuffer();
             this.terrainArray = VertexBuffer.createTerrainArray(list);
          }
-         if (draws == 1) GlStateManager.glDrawArrays(this.mode, this.starts.get(0), this.counts.get(0));
-         else GlStateManager.glMultiDrawArrays(this.mode, this.starts, this.counts);
+         if (draws == 1) {
+            GlStateManager.glDrawArrays(this.mode, this.starts.get(0), this.counts.get(0));
+         } else if (indirectLayer != null) {
+            if (this.batches == null) this.batches = new DrawCommands[EnumWorldBlockLayer.values().length];
+            int pass = indirectLayer.ordinal();
+            if (this.batches[pass] == null) this.batches[pass] = new DrawCommands();
+            this.batches[pass].draw(this.mode, this.starts, this.counts, draws);
+         } else {
+            GlStateManager.glMultiDrawArrays(this.mode, this.starts, this.counts);
+         }
       } finally {
          this.clearDraws();
+      }
+   }
+
+   private static final class DrawCommands {
+      private final int buffer = OpenGlHelper.glGenBuffers();
+      private IntBuffer commands;
+
+      private boolean matches(IntBuffer starts, IntBuffer counts, int draws) {
+         if (this.commands == null || this.commands.limit() != draws * 4) return false;
+         for (int i = 0; i < draws; ++i) {
+            if (this.commands.get(i * 4) != counts.get(i) || this.commands.get(i * 4 + 2) != starts.get(i)) return false;
+         }
+         return true;
+      }
+
+      void draw(int mode, IntBuffer starts, IntBuffer counts, int draws) {
+         OpenGlHelper.glBindBuffer(GL40.GL_DRAW_INDIRECT_BUFFER, this.buffer);
+         if (!this.matches(starts, counts, draws)) {
+            IntBuffer data = this.commands;
+            this.commands = null;
+            if (data == null || data.capacity() < draws * 4) data = GLAllocation.createDirectIntBuffer(starts.capacity() * 4);
+            ((Buffer)data).clear();
+            // DrawArraysIndirectCommand: count, instances, first, base instance (zero on ARB).
+            for (int i = 0; i < draws; ++i) data.put(counts.get(i)).put(1).put(starts.get(i)).put(0);
+            ((Buffer)data).flip();
+            GL15.glBufferData(GL40.GL_DRAW_INDIRECT_BUFFER, data, GL15.GL_DYNAMIC_DRAW);
+            this.commands = data;
+         }
+         GL43.glMultiDrawArraysIndirect(mode, 0L, draws, 0);
       }
    }
 
@@ -260,8 +305,12 @@ public class VboRegion {
       if (this.glBufferId >= 0 && Display.isCreated() && GL.getCapabilities() == this.context) {
          Display.requireCurrent();
          if (this.terrainArray != 0) GL30.glDeleteVertexArrays(this.terrainArray);
+         if (this.batches != null) {
+            for (DrawCommands batch : this.batches) if (batch != null) OpenGlHelper.glDeleteBuffers(batch.buffer);
+         }
          OpenGlHelper.glDeleteBuffers(this.glBufferId);
       }
+      this.batches = null;
       this.context = null;
       this.terrainArray = 0;
       this.glBufferId = -1;
