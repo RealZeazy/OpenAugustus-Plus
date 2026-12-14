@@ -181,7 +181,18 @@ public class RenderPlayer extends RendererLivingEntity {
       }
    }
 
-   private void setModelVisibilities(AbstractClientPlayer clientPlayer) {
+   @Override
+   public void renderLivingLabel(Entity entity, String text, double x, double y, double z, int distance) {
+      if (!RenderManager.PLAYERS.defer(this, entity, text, x, y, z, distance)) {
+         super.renderLivingLabel(entity, text, x, y, z, distance);
+      }
+   }
+
+   boolean hasSmallArms() {
+      return this.smallArms;
+   }
+
+   void setModelVisibilities(AbstractClientPlayer clientPlayer) {
       ModelPlayer playerModel = this.getPlayerModel();
       if (clientPlayer.isSpectator()) {
          playerModel.setInvisible(false);

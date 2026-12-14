@@ -113,6 +113,33 @@ import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 
 public class RenderManager {
+   static final PlayerInstances PLAYERS = new PlayerInstances();
+
+   public boolean beginEntityPass() {
+      if (this.renderOutlines || PLAYERS.active(this)) {
+         flushEntityPass();
+         return false;
+      }
+      PLAYERS.begin(this);
+      return PLAYERS.active(this);
+   }
+
+   public static void flushEntityPass() {
+      PLAYERS.flush();
+   }
+
+   public void endEntityPass(boolean complete) {
+      try {
+         if (complete) flushEntityPass();
+      } finally {
+         PLAYERS.end();
+      }
+   }
+
+   public static void releasePlayerInstances() {
+      PLAYERS.release();
+   }
+
    private Map entityRenderMap = Maps.newHashMap();
    private Map skinMap = Maps.newHashMap();
    private RenderPlayer playerRenderer;
@@ -308,6 +335,12 @@ public class RenderManager {
          brightnessForRender = 15728880;
       }
 
+      if (PLAYERS.active(this)) {
+         if (!flag && !this.renderOutlines && PLAYERS.record(entity, d - this.renderPosX, d2 - this.renderPosY, d3 - this.renderPosZ, f, brightnessForRender)) {
+            return true;
+         }
+         flushEntityPass();
+      }
       int n = brightnessForRender % 65536;
       int n2 = brightnessForRender / 65536;
       OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)n / 1.0F, (float)n2 / 1.0F);
@@ -316,6 +349,7 @@ public class RenderManager {
    }
 
    public void renderWitherSkull(Entity entity, float f) {
+      flushEntityPass();
       double d = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * (double)f;
       double d2 = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)f;
       double d3 = entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * (double)f;

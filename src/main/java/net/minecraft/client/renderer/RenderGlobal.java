@@ -398,47 +398,57 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
          RenderEntitiesListener.onRenderEntities(camera, d, d2, d3, f, isShaderPackLoaded);
 
-         for (int k = 0; k < this.renderInfosEntities.size(); k++) {
-            RenderGlobal.ContainerLocalRenderInformation information = (RenderGlobal.ContainerLocalRenderInformation)this.renderInfosEntities.get(k);
-            ClassInheritanceMultiMap classInheritanceMultiMap = information.renderChunk.getChunk().getEntityLists()[information.renderChunk.getPosition().getY() / 16];
-            if (!classInheritanceMultiMap.isEmpty()) {
-               for (Entity entity5 : (Iterable<Entity>)(classInheritanceMultiMap)) {
-                  boolean flag7 = this.renderManager.shouldRender(entity5, camera, d, d2, d3) || entity5.riddenByEntity == this.mc.thePlayer;
-                  if (flag7) {
-                     boolean flag8 = this.mc.getRenderViewEntity() instanceof EntityLivingBase
-                        && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping();
-                     if (entity5 == this.mc.getRenderViewEntity() && this.mc.gameSettings.thirdPersonView == 0 && !flag8
-                        || !(entity5.posY < 0.0)
-                           && !(entity5.posY >= 256.0)
-                           && !this.theWorld
-                              .isBlockLoaded(MathHelper.floor_double(entity5.posX), MathHelper.floor_double(entity5.posY), MathHelper.floor_double(entity5.posZ))) {
-                        continue;
+         boolean playerPass = this.renderManager.beginEntityPass();
+         boolean complete = false;
+         try {
+            for (int k = 0; k < this.renderInfosEntities.size(); k++) {
+               RenderGlobal.ContainerLocalRenderInformation information = (RenderGlobal.ContainerLocalRenderInformation)this.renderInfosEntities.get(k);
+               ClassInheritanceMultiMap classInheritanceMultiMap = information.renderChunk.getChunk().getEntityLists()[information.renderChunk.getPosition().getY() / 16];
+               if (!classInheritanceMultiMap.isEmpty()) {
+                  for (Entity entity5 : (Iterable<Entity>)(classInheritanceMultiMap)) {
+                     boolean flag7 = this.renderManager.shouldRender(entity5, camera, d, d2, d3) || entity5.riddenByEntity == this.mc.thePlayer;
+                     if (flag7) {
+                        boolean flag8 = this.mc.getRenderViewEntity() instanceof EntityLivingBase
+                           && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping();
+                        if (entity5 == this.mc.getRenderViewEntity() && this.mc.gameSettings.thirdPersonView == 0 && !flag8
+                           || !(entity5.posY < 0.0)
+                              && !(entity5.posY >= 256.0)
+                              && !this.theWorld
+                                 .isBlockLoaded(MathHelper.floor_double(entity5.posX), MathHelper.floor_double(entity5.posY), MathHelper.floor_double(entity5.posZ))) {
+                           continue;
+                        }
+
+                        this.countEntitiesRendered++;
+                        this.renderedEntity = entity5;
+                        if (isShaderPackLoaded) {
+                           ShaderPipeline.nextEntity(entity5);
+                        }
+
+                        this.renderManager.renderEntitySimple(entity5, f);
+                        this.renderedEntity = null;
                      }
 
-                     this.countEntitiesRendered++;
-                     this.renderedEntity = entity5;
-                     if (isShaderPackLoaded) {
-                        ShaderPipeline.nextEntity(entity5);
+                     if (!flag7 && entity5 instanceof EntityWitherSkull) {
+                        this.renderedEntity = entity5;
+                        if (isShaderPackLoaded) {
+                           ShaderPipeline.nextEntity(entity5);
+                        }
+
+                        this.mc.getRenderManager().renderWitherSkull(entity5, f);
+                        this.renderedEntity = null;
                      }
-
-                     this.renderManager.renderEntitySimple(entity5, f);
-                     this.renderedEntity = null;
-                  }
-
-                  if (!flag7 && entity5 instanceof EntityWitherSkull) {
-                     this.renderedEntity = entity5;
-                     if (isShaderPackLoaded) {
-                        ShaderPipeline.nextEntity(entity5);
-                     }
-
-                     this.mc.getRenderManager().renderWitherSkull(entity5, f);
-                     this.renderedEntity = null;
                   }
                }
             }
+            complete = true;
+         } finally {
+            try {
+               if (playerPass) this.renderManager.endEntityPass(complete);
+            } finally {
+               this.renderedEntity = null;
+               this.mc.gameSettings.fancyGraphics = fancyGraphics;
+            }
          }
-
-         this.mc.gameSettings.fancyGraphics = fancyGraphics;
          FontRenderer fontRenderer = TileEntityRendererDispatcher.instance.getFontRenderer();
          if (isShaderPackLoaded) {
             ShaderPipeline.endEntities();

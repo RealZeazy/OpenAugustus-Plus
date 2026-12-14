@@ -131,7 +131,7 @@ public abstract class LayerArmorBase implements LayerRenderer {
       return entity.getCurrentArmor(n - 1);
    }
 
-   private ResourceLocation getArmorResource(ItemArmor itemArmor, boolean flag, boolean flag2) {
+   public ResourceLocation getArmorResource(ItemArmor itemArmor, boolean flag, boolean flag2) {
       int n = itemArmor.getArmorMaterial().ordinal();
       if (flag) {
          if (!flag2) {

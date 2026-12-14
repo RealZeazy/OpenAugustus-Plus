@@ -64,6 +64,7 @@ import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.particle.EffectRenderer;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.color.CustomColors;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -272,6 +273,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
    private void releaseWorldGeometry(EventLoadWorld event) {
       try {
+         RenderManager.releasePlayerInstances();
          this.bipedStream.release();
       } finally {
          // Minecraft only calls setWorldAndLoadRenderers when entering a non-null world.
@@ -1340,6 +1342,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
    }
 
    public void onResourceManagerReload(IResourceManager resourceManager2) {
+      RenderManager.releasePlayerInstances();
       this.bipedStream.release();
       if (this.theShaderGroup != null) {
          this.theShaderGroup.deleteShaderGroup();
