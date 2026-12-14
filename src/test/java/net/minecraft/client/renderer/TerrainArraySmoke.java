@@ -14,10 +14,14 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL31;
 
 public final class TerrainArraySmoke {
    public static void main(String[] args) throws Exception {
       VertexBuffer carried = new VertexBuffer(DefaultVertexFormats.BLOCK);
+      VboRegion region = new VboRegion(EnumWorldBlockLayer.SOLID);
+      VertexBuffer shared = new VertexBuffer(DefaultVertexFormats.BLOCK);
+      shared.setVboRegion(region);
       for (int i = 0; i < 2; ++i) {
          Display.setVisible(false);
          Display.setDisplayMode(new DisplayMode(64, 64));
@@ -26,6 +30,7 @@ public final class TerrainArraySmoke {
             check(GL.getCapabilities().OpenGL30 || GL.getCapabilities().GL_ARB_vertex_array_object, "VAO support");
             OpenGlHelper.GL_ARRAY_BUFFER = GL15.GL_ARRAY_BUFFER;
             OpenGlHelper.GL_STATIC_DRAW = GL15.GL_STATIC_DRAW;
+            OpenGlHelper.GL_COPY_READ_BUFFER = GL31.GL_COPY_READ_BUFFER;
             OpenGlHelper.defaultTexUnit = GL13.GL_TEXTURE0;
             OpenGlHelper.lightmapTexUnit = GL13.GL_TEXTURE1;
             VboRenderList list = new VboRenderList();
@@ -37,6 +42,7 @@ public final class TerrainArraySmoke {
                checkRecreatedContext(carried, list);
             }
             checkBuffers();
+            checkRegion(region, shared, i == 1);
          } finally {
             Display.destroy();
          }
@@ -62,6 +68,49 @@ public final class TerrainArraySmoke {
          carried.deleteGlBuffers();
          current.deleteGlBuffers();
       }
+   }
+
+   private static void checkRegion(VboRegion region, VertexBuffer a, boolean last) {
+      VboRenderList list = new VboRenderList();
+      VertexBuffer b = new VertexBuffer(DefaultVertexFormats.BLOCK);
+      b.setVboRegion(region);
+      try {
+         a.bufferData(quad(255, 0));
+         b.bufferData(quad(0, 255));
+         b.drawArrays(GL11.GL_QUADS);
+         a.drawArrays(GL11.GL_QUADS);
+         check(region.drawCount() == 2, "reversed ranges");
+         region.finishDraw(list, true);
+         pixel(255, 0);
+         int array = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+         int buffer = GL11.glGetInteger(GL15.GL_VERTEX_ARRAY_BUFFER_BINDING);
+         check(array != 0 && buffer != 0, "region bindings");
+         checkTexture(buffer, GL11.GL_FLOAT);
+         GL13.glClientActiveTexture(GL13.GL_TEXTURE1);
+         checkTexture(buffer, GL11.GL_SHORT);
+         GL13.glClientActiveTexture(GL13.GL_TEXTURE0);
+         GL30.glBindVertexArray(0);
+         b.drawArrays(GL11.GL_QUADS);
+         region.finishDraw(list, true);
+         check(GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) == array, "shared region array");
+         pixel(0, 255);
+         GL30.glBindVertexArray(0);
+         if (GL.getCapabilities().OpenGL31 || GL.getCapabilities().GL_ARB_copy_buffer) {
+            b.bufferData(ByteBuffer.allocateDirect(8192 * 28));
+            check(!GL30.glIsVertexArray(array) && !GL15.glIsBuffer(buffer), "retire replaced arena");
+            a.drawArrays(GL11.GL_QUADS);
+            region.finishDraw(list, true);
+            pixel(255, 0);
+         }
+      } finally {
+         GL30.glBindVertexArray(0);
+         b.deleteGlBuffers();
+         if (last) {
+            a.deleteGlBuffers();
+            region.deleteGlBuffers();
+         }
+      }
+      check(GL11.glGetError() == GL11.GL_NO_ERROR, "region GL state");
    }
 
    private static void checkBuffers() {

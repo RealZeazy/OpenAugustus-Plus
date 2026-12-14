@@ -1,11 +1,8 @@
 package net.minecraft.client.renderer;
 
-import baritone.Baritone;
 import java.nio.Buffer;
 import java.nio.IntBuffer;
 import net.augustus.Augustus;
-import net.augustus.modules.Module;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ListedRenderChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.settings.VideoSettings;
@@ -30,30 +27,19 @@ public class RenderList extends ChunkRenderContainer {
    @Override
    public void renderChunkLayer(EnumWorldBlockLayer enumWorldBlockLayer) {
       if (this.initialized) {
-         if (VideoSettings.current().ofRenderRegions && Augustus.getInstance().getModuleManager().chunkAnimator.isToggled()) {
+         boolean cached = renderCachedChunks();
+         boolean regions = useRenderRegions();
+         if (!regions || cached || Augustus.getInstance().getModuleManager().chunkAnimator.isToggled()) {
             for (RenderChunk section : (Iterable<RenderChunk>)this.renderChunks) {
                GlStateManager.pushMatrix();
                try {
-                  this.preRenderRegion(section.regionX, 0, section.regionZ);
-                  Augustus.getInstance().getModuleManager().chunkAnimator.applyChunkAnimation(section);
+                  if (regions) this.preRenderChunk(section, section.regionX, 0, section.regionZ);
+                  else this.preRenderChunk(section);
                   GL11.glCallList(((ListedRenderChunk)section).getDisplayList(enumWorldBlockLayer, section.getCompiledChunk()));
                } finally {
+                  if (cached) GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
                   GlStateManager.popMatrix();
                }
-            }
-         } else if (!VideoSettings.current().ofRenderRegions) {
-            for (RenderChunk renderChunk : (Iterable<RenderChunk>)(this.renderChunks)) {
-               ListedRenderChunk listedRenderChunk = (ListedRenderChunk)renderChunk;
-               GlStateManager.pushMatrix();
-               this.preRenderChunk(renderChunk);
-               GL11.glCallList(listedRenderChunk.getDisplayList(enumWorldBlockLayer, listedRenderChunk.getCompiledChunk()));
-               if (((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()
-                  && (Boolean)Baritone.settings().renderCachedChunks.value
-                  && !Minecraft.getMinecraft().isSingleplayer()) {
-                  GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-               }
-
-               GlStateManager.popMatrix();
             }
          } else {
             int n = -2147483648;

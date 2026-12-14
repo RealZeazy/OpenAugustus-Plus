@@ -6,7 +6,9 @@ import java.util.BitSet;
 import java.util.List;
 import net.augustus.modules.Module;
 import net.augustus.Augustus;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.SmartAnimations;
+import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.util.BlockPos;
@@ -44,10 +46,23 @@ public abstract class ChunkRenderContainer {
       }
    }
 
+   public static boolean useRenderRegions() {
+      return OpenGlHelper.vboRegions && !ShaderPipeline.shaderPackLoaded && VideoSettings.current().ofRenderRegions;
+   }
+
+   protected static boolean renderCachedChunks() {
+      return ((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()
+         && (Boolean)Baritone.settings().renderCachedChunks.value && !Minecraft.getMinecraft().isSingleplayer();
+   }
+
+   protected void preRenderChunk(RenderChunk section, int originX, int originY, int originZ) {
+      this.preRenderChunk(section);
+      BlockPos pos = section.getPosition();
+      GlStateManager.translate((float)(originX - pos.getX()), (float)(originY - pos.getY()), (float)(originZ - pos.getZ()));
+   }
+
    private BlockPos getRenderChunkPosition(RenderChunk renderChunk) {
-      if (((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()
-         && (Boolean)Baritone.settings().renderCachedChunks.value
-         && !Minecraft.getMinecraft().isSingleplayer()
+      if (renderCachedChunks()
          && Minecraft.getMinecraft().theWorld.getChunkFromBlockCoords(renderChunk.getPosition()).isEmpty()) {
          GlStateManager.enableAlpha();
          GlStateManager.enableBlend();

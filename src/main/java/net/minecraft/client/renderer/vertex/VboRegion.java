@@ -13,9 +13,13 @@ import net.minecraft.client.renderer.chunk.LinkedList;
 import net.minecraft.util.EnumWorldBlockLayer;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
 
 public class VboRegion {
+   public static final int WIDTH = 128;
+   public static final int HEIGHT = 64;
+   private int terrainArray;
    private final int vertexBytes = DefaultVertexFormats.BLOCK.getNextOffset();
    private final LinkedList live = new LinkedList();
    private final TreeMap<Long, VboRange> gaps = new TreeMap<>();
@@ -28,6 +32,7 @@ public class VboRegion {
    private IntBuffer starts;
    private IntBuffer counts;
    public final int x;
+   public final int y;
    public final int z;
    public final EnumWorldBlockLayer layer;
 
@@ -36,6 +41,11 @@ public class VboRegion {
    }
 
    public VboRegion(EnumWorldBlockLayer layer, int x, int z) {
+      this(layer, x, 0, z);
+   }
+
+   public VboRegion(EnumWorldBlockLayer layer, int x, int y, int z) {
+      this.y = y;
       this.layer = layer;
       this.x = x;
       this.z = z;
@@ -128,8 +138,8 @@ public class VboRegion {
    public void bufferData(ByteBuffer buffer, VboRange range) {
       this.reserve(range, buffer.remaining());
       if (range.getSize() == 0) return;
-      this.beginUpload();
       try {
+         this.beginUpload();
          this.write(range.getPosition(), buffer);
       } finally {
          this.unbindBuffer();
@@ -145,14 +155,24 @@ public class VboRegion {
       Display.requireCurrent();
       this.context = GL.getCapabilities();
       int next = OpenGlHelper.glGenBuffers();
-      OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, next);
-      OpenGlHelper.glBufferData2(OpenGlHelper.GL_ARRAY_BUFFER, (long)capacity * this.vertexBytes, OpenGlHelper.GL_STATIC_DRAW);
-      if (this.glBufferId >= 0) {
-         OpenGlHelper.glBindBuffer(OpenGlHelper.GL_COPY_READ_BUFFER, this.glBufferId);
-         OpenGlHelper.glCopyBufferSubData(OpenGlHelper.GL_COPY_READ_BUFFER, OpenGlHelper.GL_ARRAY_BUFFER, 0L, 0L, (long)this.capacity * this.vertexBytes);
-         OpenGlHelper.glBindBuffer(OpenGlHelper.GL_COPY_READ_BUFFER, 0);
-         OpenGlHelper.glDeleteBuffers(this.glBufferId);
+      try {
+         OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, next);
+         OpenGlHelper.glBufferData2(OpenGlHelper.GL_ARRAY_BUFFER, (long)capacity * this.vertexBytes, OpenGlHelper.GL_STATIC_DRAW);
+         if (this.glBufferId >= 0) {
+            OpenGlHelper.glBindBuffer(OpenGlHelper.GL_COPY_READ_BUFFER, this.glBufferId);
+            try {
+               OpenGlHelper.glCopyBufferSubData(OpenGlHelper.GL_COPY_READ_BUFFER, OpenGlHelper.GL_ARRAY_BUFFER, 0L, 0L, (long)this.capacity * this.vertexBytes);
+            } finally {
+               OpenGlHelper.glBindBuffer(OpenGlHelper.GL_COPY_READ_BUFFER, 0);
+            }
+         }
+      } catch (RuntimeException | Error failure) {
+         OpenGlHelper.glDeleteBuffers(next);
+         throw failure;
       }
+      if (this.terrainArray != 0) GL30.glDeleteVertexArrays(this.terrainArray);
+      if (this.glBufferId >= 0) OpenGlHelper.glDeleteBuffers(this.glBufferId);
+      this.terrainArray = 0;
       this.glBufferId = next;
       this.capacity = capacity;
    }
@@ -200,17 +220,28 @@ public class VboRegion {
    }
 
    public void finishDraw(VboRenderList list) {
+      this.finishDraw(list, false);
+   }
+
+   public void finishDraw(VboRenderList list, boolean arrays) {
       int draws = this.drawCount();
       if (draws == 0) return;
       if (this.context != GL.getCapabilities()) {
          this.deleteGlBuffers();
          return;
       }
-      this.bindBuffer();
       ((Buffer)this.starts).flip();
       ((Buffer)this.counts).flip();
       try {
-         list.setupArrayPointers();
+         if (!arrays) {
+            this.bindBuffer();
+            list.setupArrayPointers();
+         } else if (this.terrainArray != 0) {
+            GL30.glBindVertexArray(this.terrainArray);
+         } else {
+            this.bindBuffer();
+            this.terrainArray = VertexBuffer.createTerrainArray(list);
+         }
          if (draws == 1) GlStateManager.glDrawArrays(this.mode, this.starts.get(0), this.counts.get(0));
          else GlStateManager.glMultiDrawArrays(this.mode, this.starts, this.counts);
       } finally {
@@ -228,9 +259,11 @@ public class VboRegion {
    public void deleteGlBuffers() {
       if (this.glBufferId >= 0 && Display.isCreated() && GL.getCapabilities() == this.context) {
          Display.requireCurrent();
+         if (this.terrainArray != 0) GL30.glDeleteVertexArrays(this.terrainArray);
          OpenGlHelper.glDeleteBuffers(this.glBufferId);
       }
       this.context = null;
+      this.terrainArray = 0;
       this.glBufferId = -1;
       this.capacity = 0;
       this.starts = this.counts = null;
