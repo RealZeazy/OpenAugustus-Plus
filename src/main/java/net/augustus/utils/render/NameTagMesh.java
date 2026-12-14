@@ -1,8 +1,10 @@
 package net.augustus.utils.render;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import org.lwjgl.opengl.GL11;
@@ -45,6 +47,18 @@ public final class NameTagMesh {
    static int capacity() {
       // Two layers, at most two quads per character (bold).
       return 2 * MAX_LENGTH * 8 * DefaultVertexFormats.POSITION_TEX_COLOR.getNextOffset();
+   }
+
+   public static void reuseOpaqueLayer(WorldRenderer renderer, int vertices) {
+      // begin() resets the writer but keeps the first layer's positions, UVs and RGB in order.
+      ByteBuffer data = renderer.getByteBuffer();
+      VertexFormat format = renderer.getVertexFormat();
+      int stride = format.getNextOffset();
+      int alpha = format.getColorOffset() + (ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN ? 3 : 0);
+      for (int i = alpha; i < vertices * stride; i += stride) {
+         data.put(i, (byte)255);
+      }
+      renderer.vertexCount = vertices;
    }
 
    static NameTagMesh upload(ByteBuffer data) {
