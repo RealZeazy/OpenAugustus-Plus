@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer.entity;
 
+import net.augustus.cosmetics.CosmeticRenderState;
+import net.augustus.cosmetics.render.CosmeticLayerRenderer;
 import net.augustus.events.EventEntityColor;
 import net.augustus.events.EventItemGlint;
 import net.augustus.events.listeners.EntityColorListener;
@@ -45,7 +47,7 @@ final class PlayerPose {
    }
 
    private static boolean rigid(ModelRenderer part) {
-      return part != null && part.getClass() == ModelRenderer.class && part.instanceBox() != null;
+      return part != null && !part.isHidden && part.getClass() == ModelRenderer.class && part.instanceBox() != null;
    }
 
    void record(PlayerBatch batch, RenderPlayer renderer, AbstractClientPlayer player, ResourceLocation skin, PlayerMesh item,
@@ -70,7 +72,10 @@ final class PlayerPose {
          LayerRenderer layer = (LayerRenderer)renderer.layerRenderers.get(i);
          // setBrightness posts the colour event even for layers with nothing to draw.
          this.overlay(player, layer.shouldCombineTextures());
-         if (layer instanceof LayerBipedArmor) {
+         if (layer instanceof CosmeticLayerRenderer) {
+            CosmeticRenderState.ageInTicks = this.age;
+            CosmeticRenderState.partialTicks = partial;
+         } else if (layer instanceof LayerBipedArmor) {
             this.armor(batch, (LayerBipedArmor)layer, model, player, partial);
          } else if (layer instanceof LayerHeldItem && item != null) {
             this.item(batch, item, model, renderer.hasSmallArms(), player.getHeldItem());

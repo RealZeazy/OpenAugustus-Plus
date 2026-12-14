@@ -173,6 +173,9 @@ public final class PlayerInstancesSmoke {
       m.heldItemRight = 1;
       m.setRotationAngles(2.37F, 0.73F, 11.4F, 45, -17, 0.0625F, null);
       ModelPlayer p = m instanceof ModelPlayer ? (ModelPlayer)m : null;
+      ResourceLocation texture = name.equals("second skin") ? OTHER : SKIN;
+      boolean glint = name.equals("enchanted");
+      this.textures.bindTexture(texture);
       ModelRenderer[] parts = {m.bipedHead, m.bipedBody, m.bipedRightArm, m.bipedLeftArm, m.bipedRightLeg, m.bipedLeftLeg,
          m.bipedHeadwear, p == null ? null : p.bipedLeftLegwear, p == null ? null : p.bipedRightLegwear,
          p == null ? null : p.bipedLeftArmwear, p == null ? null : p.bipedRightArmwear, p == null ? null : p.bipedBodyWear};
@@ -193,17 +196,41 @@ public final class PlayerInstancesSmoke {
       glColor4ub((byte)(tint >> 16), (byte)(tint >> 8), (byte)tint, (byte)255);
       if (hurt) damage(overlay);
       for (ModelRenderer part : parts) if (part != null) part.render(0.0625F);
+      if (glint) {
+         glPushAttrib(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+         glDepthMask(false);
+         glDepthFunc(GL_EQUAL);
+         glDisable(GL_LIGHTING);
+         glEnable(GL_BLEND);
+         glBlendFunc(GL_SRC_COLOR, GL_ONE);
+         glColor4ub((byte)128, (byte)64, (byte)204, (byte)255);
+         for (int i = 0; i < 2; ++i) {
+            glMatrixMode(GL_TEXTURE);
+            glPushMatrix();
+            glLoadIdentity();
+            glScalef(1F / 3, 1F / 3, 1F / 3);
+            glRotatef(30 - 60 * i, 0, 0, 1);
+            glTranslatef(0, 4.5F * (0.001F + i * 0.003F) * 20, 0);
+            glMatrixMode(GL_MODELVIEW);
+            for (ModelRenderer part : parts) if (part != null) part.render(0.0625F);
+            glMatrixMode(GL_TEXTURE);
+            glPopMatrix();
+            glMatrixMode(GL_MODELVIEW);
+         }
+         glPopAttrib();
+      }
       glPopMatrix();
       glPopAttrib();
       this.reference();
       this.root.player(0, -0.9F, -1, 156);
-      PlayerBatch.Group group = this.batch.group(p == null ? 1 : 0, SKIN, null, false);
+      PlayerBatch.Group group = this.batch.group(p == null ? 1 : 0, texture, null, false);
       for (ModelRenderer part : parts) {
          if (part == null) continue;
          this.part.part(this.root, part, 0);
          group.add(this.part, part.instanceBox(), LIGHT, tint, overlay, 0, 0);
+         if (glint) this.batch.group(3, SKIN, null, true).add(this.part, part.instanceBox(), LIGHT, 0xFF8040CC, overlay, 0, 4.5F);
       }
-      check(this.batch.flush(this.textures) == 1, "one draw");
+      check(this.batch.flush(this.textures) == (glint ? 3 : 1), "pass order");
       check(glGetInteger(GL_CURRENT_PROGRAM) == 0 && glGetInteger(GL_VERTEX_ARRAY_BINDING) == 0, "restore");
       this.compare(name);
    }
@@ -285,6 +312,8 @@ public final class PlayerInstancesSmoke {
       this.setup();
       this.model(new ModelPlayer(0, false), "normal", 0, -1, false);
       this.model(new ModelPlayer(0, true), "slim", GL_LINEAR, -1, false);
+      this.model(new ModelPlayer(0, true), "second skin", 0, -1, false);
+      this.model(new ModelBiped(1), "enchanted", 0, -1, false);
       this.model(new ModelBiped(1), "armor", GL_EXP, -1, false);
       this.model(new ModelBiped(0.5F), "leggings", 0, -1, false);
       this.model(new ModelBiped(0.5F), "team tint", GL_EXP2, 0xFFECB183, false);
@@ -309,6 +338,14 @@ public final class PlayerInstancesSmoke {
       PlayerInstancesSmoke test = new PlayerInstancesSmoke();
       try {
          test.run();
+         Display.destroy();
+         Display.setVisible(false);
+         Display.create(new PixelFormat().withDepthBits(24));
+         int foreign = glGenBuffers();
+         glBindBuffer(GL_ARRAY_BUFFER, foreign);
+         check(test.batch.begin() && glIsBuffer(foreign), "rebuild without deleting names in new context");
+         glDeleteBuffers(foreign);
+         check(glGetError() == 0, "recreated context");
       } finally {
          test.batch.release();
          Display.destroy();
