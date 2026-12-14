@@ -21,7 +21,8 @@ public final class BipedStream {
    private static final int PAGE_VERTICES = 32768;
    private static final int FLAGS = GL30.GL_MAP_WRITE_BIT | GL44.GL_MAP_PERSISTENT_BIT | GL44.GL_MAP_COHERENT_BIT;
    private static BipedStream active;
-   private final long[] fences = new long[3];
+   // Two pairs keep two intervening passes before we poll the fence for a pair.
+   private final long[] fences = new long[2];
    private GLCapabilities context;
    private int array;
    private int buffer;
@@ -46,14 +47,15 @@ public final class BipedStream {
       }
 
       // Never wait for the GPU or overwrite a page that is still in use.
-      long fence = this.fences[this.page];
+      int pair = this.page / 2;
+      long fence = this.fences[pair];
       if (fence != 0L) {
          int state = GL32.glClientWaitSync(fence, 0, 0L);
          if (state != GL32.GL_ALREADY_SIGNALED && state != GL32.GL_CONDITION_SATISFIED) {
             return false;
          }
          GL32.glDeleteSync(fence);
-         this.fences[this.page] = 0L;
+         this.fences[pair] = 0L;
       }
 
       this.used = 0;
@@ -64,15 +66,21 @@ public final class BipedStream {
    public void end() {
       if (active == this) {
          active = null;
-         if (this.used != 0) {
+         if (this.used == 0) {
+            return;
+         }
+
+         // Draws stay immediate. A fence after the second page covers both pages in order.
+         if ((this.page & 1) != 0) {
+            this.unavailable = true;
             long fence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
             if (fence == 0L) {
-               this.unavailable = true;
                return;
             }
-            this.fences[this.page] = fence;
-            this.page = (this.page + 1) % this.fences.length;
+            this.fences[this.page / 2] = fence;
+            this.unavailable = false;
          }
+         this.page = (this.page + 1) % (2 * this.fences.length);
       }
    }
 
@@ -87,7 +95,7 @@ public final class BipedStream {
          }
          GL30.glBindVertexArray(this.array);
          OpenGlHelper.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.buffer);
-         long bytes = (long)PAGE_VERTICES * this.fences.length * BipedBatch.STRIDE * Float.BYTES;
+         long bytes = 2L * PAGE_VERTICES * this.fences.length * BipedBatch.STRIDE * Float.BYTES;
          GL44.glBufferStorage(GL15.GL_ARRAY_BUFFER, bytes, FLAGS);
          ByteBuffer memory = GL30.glMapBufferRange(GL15.GL_ARRAY_BUFFER, 0L, bytes, FLAGS);
          if (memory != null) {
