@@ -21,6 +21,7 @@ import net.augustus.font.IFontRenderer;
 import net.augustus.modules.misc.IRC;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.NameTagBackground;
+import net.augustus.utils.render.NameTagBatch;
 import net.augustus.utils.render.NameTagMesh;
 import net.augustus.utils.render.TextListCache;
 import net.minecraft.client.Minecraft;
@@ -37,7 +38,9 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.FontUtils;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
+import net.minecraft.client.resources.PackIndex;
 import net.minecraft.client.resources.PackValues;
+import net.minecraft.client.resources.RenderResources;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
@@ -78,6 +81,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    private GlBlendState oldBlendState = new GlBlendState();
    private final TextListCache listCache = new TextListCache();
    private final TextWidthCache widths = new TextWidthCache(this::measureStringWidth);
+   private boolean stockAtlas;
    // Set while a string is built when its commands differ from draw to draw (obfuscated text picks random glyphs).
    private boolean listDynamic;
    private int activePage = -1;
@@ -432,6 +436,11 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       this.blend = FontUtils.readBoolean(properties, "blend", false);
       int width = image.getWidth();
       int height = image.getHeight();
+      this.stockAtlas = width == 128 && height == 128 && properties.isEmpty()
+         && this.locationFontTexture.equals(new ResourceLocation("textures/font/ascii.png"))
+         && RenderResources.isFromDefaultResourcePack(this.locationFontTexture)
+         && RenderResources.isFromDefaultResourcePack(new ResourceLocation("font/glyph_sizes.bin"))
+         && PackIndex.current().find(new String[]{"textures/font/unicode_page_", "mcpatcher/font/unicode_page_"}, new String[]{".png"}).length == 0;
       int n = width / 16;
       int n2 = height / 16;
       float f = (float)width / 128.0F;
@@ -631,6 +640,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          this.listCache.clear();
       } finally {
          this.widths.clear();
+         NameTagBatch.release(this);
          NameTagBackground.clear();
       }
    }
@@ -821,6 +831,28 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
    public void drawNameLayer(String text, float x, float y, int color) {
       this.drawPreparedString(text, x, y, color, 0, false, 1.0F);
+   }
+
+   public ResourceLocation nameTagAtlas() {
+      return this.stockAtlas && getClass() == FontRenderer.class && this.activePage == -1
+         && (this.listFlags(0, false) & (TextListCache.FLAG_UNICODE | TextListCache.FLAG_BIDI | TextListCache.FLAG_STRIP_COLORS)) == 0
+         ? this.locationFontTexture : null;
+   }
+
+   public int[] buildNameTag(String text, int x, WorldRenderer target) {
+      if (this.nameTagAtlas() == null || ShaderPipeline.shaderPackLoaded || !NameTagMesh.accepts(text)) {
+         return null;
+      }
+      // This subset uses only renderDefaultChar, with no immediate decorations or page switches.
+      this.resetStyles();
+      target.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+      try {
+         this.renderStringForeground(text, x, 0, 0x20FFFFFF, target, false);
+         return target.getVertexState().getRawBuffer();
+      } finally {
+         target.finishDrawing();
+         target.reset();
+      }
    }
 
    /** Both adjacent layers share the same filtered text, transform and atlas. */

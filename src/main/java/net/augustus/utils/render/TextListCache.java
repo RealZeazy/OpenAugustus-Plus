@@ -65,6 +65,10 @@ public final class TextListCache {
       public boolean strikethroughStyle;
    }
 
+   static int colorEpoch() {
+      return globalEpoch;
+   }
+
    public static void invalidateAll() {
       globalEpoch++;
    }

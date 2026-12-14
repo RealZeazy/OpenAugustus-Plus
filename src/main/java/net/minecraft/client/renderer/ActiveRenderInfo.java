@@ -5,6 +5,7 @@ import java.nio.IntBuffer;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MathHelper;
@@ -24,6 +25,8 @@ public class ActiveRenderInfo {
    private static float rotationZ;
    private static float rotationYZ;
    private static float rotationXY;
+   private static int cameraFrame;
+   private static boolean cameraReady;
 
    public static Block getBlockAtEntityViewpoint(World world, Entity entity, float f) {
       Vec3 vec = projectViewFromEntity(entity, (double)f);
@@ -73,7 +76,27 @@ public class ActiveRenderInfo {
       return rotationXY;
    }
 
+   public static boolean takeNameTagView(float[] view) {
+      Minecraft mc = Minecraft.getMinecraft();
+      boolean ready = cameraReady;
+      cameraReady = false;
+      if (!ready || mc.entityRenderer == null || mc.entityRenderer.frameCount != cameraFrame
+         || mc.getRenderViewEntity() != mc.thePlayer || VIEWPORT.get(2) != mc.displayWidth || VIEWPORT.get(3) != mc.displayHeight) {
+         return false;
+      }
+      for (int i = 0; i < 16; i++) {
+         view[i] = MODELVIEW.get(i);
+      }
+      return true;
+   }
+
    public static void updateRenderInfo(EntityPlayer player, boolean flag) {
+      Minecraft mc = Minecraft.getMinecraft();
+      cameraReady = mc.entityRenderer != null && player == mc.thePlayer && player == mc.getRenderViewEntity();
+      if (cameraReady) {
+         // setupTerrain advances the frame once before the ordinary entity pass.
+         cameraFrame = mc.entityRenderer.frameCount + 1;
+      }
       GlStateManager.getFloat(2982, MODELVIEW);
       GlStateManager.getFloat(2983, PROJECTION);
       GL11.glGetIntegerv(2978, VIEWPORT);

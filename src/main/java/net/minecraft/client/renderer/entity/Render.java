@@ -9,6 +9,7 @@ import net.augustus.render.RenderUtil;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.NameTagBackground;
+import net.augustus.utils.render.NameTagBatch;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -467,10 +468,19 @@ public abstract class Render implements IEntityRenderer {
    public void renderLivingLabel(Entity entity, String str, double d, double d2, double d3, int n) {
       if (entity.getDistanceSqToEntity(this.renderManager.livingPlayer) <= (double)(n * n)) {
          FontRenderer fontRenderer = this.getFontRendererFromRenderManager();
+         String label = fontRenderer.applyTextFilters(str);
+         int n2 = (int)Math.round(fontRenderer.getStringWidthFloat(label)) / 2;
+         int b = "deadmau5".equals(str) ? -10 : 0;
+         float y = (float)d2 + entity.height + 0.5F;
+         if (NameTagBatch.record(entity, fontRenderer, label, n2, b, (float)d, y, (float)d3,
+            this.renderManager.playerViewY, this.renderManager.playerViewX)) {
+            return;
+         }
+
          float f = 1.6F;
          float f2 = 0.016666668F * f;
          GlStateManager.pushMatrix();
-         GlStateManager.translate((float)d + 0.0F, (float)d2 + entity.height + 0.5F, (float)d3);
+         GlStateManager.translate((float)d, y, (float)d3);
          GL11.glNormal3f(0.0F, 1.0F, 0.0F);
          GlStateManager.rotate(-this.renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
          GlStateManager.rotate(this.renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
@@ -480,14 +490,6 @@ public abstract class Render implements IEntityRenderer {
          GlStateManager.disableDepth();
          GlStateManager.enableBlend();
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-         byte b = 0;
-         if (str.equals("deadmau5")) {
-            b = -10;
-         }
-
-         String label = fontRenderer.applyTextFilters(str);
-         int width = (int)Math.round(fontRenderer.getStringWidthFloat(label));
-         int n2 = width / 2;
          if (ShaderPipeline.shaderPackLoaded) {
             ShaderPipeline.disableTexture2D();
          }

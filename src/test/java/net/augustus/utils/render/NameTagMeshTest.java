@@ -42,6 +42,38 @@ public class NameTagMeshTest {
    }
 
    @Test
+   public void billboardsShareAxesButNotTranslation() {
+      NameTagView view = new NameTagView();
+      view.matrix[0] = view.matrix[5] = view.matrix[10] = view.matrix[15] = 1;
+      view.matrix[13] = -1.62F;
+      view.reset();
+      view.transform(1, 2, -7, 90, 90);
+      assertEquals(1.4F, view.x(30, 15), 1.0E-5F);
+      assertEquals(0.38F, view.y(30, 15), 1.0E-5F);
+      assertEquals(-7.8F, view.z(30, 15), 1.0E-5F);
+
+      view.transform(4, 3, -10, 90, 90);
+      assertEquals(4.4F, view.x(30, 15), 1.0E-5F);
+      assertEquals(1.38F, view.y(30, 15), 1.0E-5F);
+      assertEquals(-10.8F, view.z(30, 15), 1.0E-5F);
+   }
+
+   @Test
+   public void aNewViewInvalidatesTheBillboardEvenAtTheSameAngles() {
+      NameTagView view = new NameTagView();
+      view.matrix[0] = view.matrix[5] = view.matrix[10] = view.matrix[15] = 1;
+      view.reset();
+      view.transform(0, 0, -10, 0, 0);
+      assertEquals(-0.8F, view.x(30, -10), 1.0E-5F);
+      assertEquals(0.2666667F, view.y(30, -10), 1.0E-5F);
+      view.matrix[0] = view.matrix[10] = -1;
+      view.reset();
+      view.transform(0, 0, 10, 0, 0);
+      assertEquals(0.8F, view.x(30, -10), 1.0E-5F);
+      assertEquals(-10.0F, view.z(30, -10), 1.0E-5F);
+   }
+
+   @Test
    public void boundsIncludeStyleCodes() {
       String bold = "§l" + String.join("", Collections.nCopies(62, "A"));
       assertTrue(NameTagMesh.accepts(bold));

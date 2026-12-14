@@ -13,7 +13,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
 public final class NameTagMesh {
-   private static final int MAX_LENGTH = 64;
+   static final int MAX_LENGTH = 64;
    private final int vertices;
    private int array;
    private int buffer;
@@ -23,7 +23,7 @@ public final class NameTagMesh {
    }
 
    // Only passes fully represented by POSITION_TEX_COLOR can be replayed as arrays.
-   static boolean accepts(String text) {
+   public static boolean accepts(String text) {
       if (text.length() > MAX_LENGTH) {
          return false;
       }
