@@ -6,6 +6,7 @@ import net.augustus.events.EventRenderEntity;
 import net.augustus.modules.misc.helper.EventWarmupDummyModule;
 import net.augustus.modules.render.Blur;
 import net.augustus.modules.render.EntityColor;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.util.ResourceLocation;
@@ -33,6 +34,31 @@ public class PlayerInstancesTest {
       model.bipedBodyWear.setTextureLocation(null);
       model.bipedBodyWear.addChild(new ModelRenderer(model));
       assertFalse(PlayerPose.rigid(model));
+   }
+
+   @Test
+   public void movingArmorAndHandReuseTheSkinsRotationNotItsPivot() {
+      for (boolean slim : new boolean[]{false, true}) {
+         ModelPlayer skin = new ModelPlayer(0, slim);
+         ModelBiped armor = new ModelBiped(1);
+         skin.heldItemRight = 1;
+         skin.swingProgress = 0.43F;
+         skin.setRotationAngles(1.1F, 0.65F, 7.2F, 37, -9, 0.0625F, null);
+         armor.setModelAttributes(skin);
+         armor.setRotationAngles(1.1F, 0.65F, 7.2F, 37, -9, 0.0625F, null);
+         PlayerTransform base = new PlayerTransform();
+         base.player(-0.6, 0.4, 0.3, -62);
+         PlayerTransform joint = new PlayerTransform();
+         PlayerTransform hand = new PlayerTransform();
+         PlayerTransform expected = new PlayerTransform();
+         joint.part(base, skin.bipedRightArm, 0);
+         joint.attach(base, joint, armor.bipedRightArm, 0);
+         expected.part(base, armor.bipedRightArm, 0);
+         assertArrayEquals(expected.rows, joint.rows, 1.0e-6F);
+         hand.attach(base, joint, skin.bipedRightArm, slim ? 1 : 0);
+         expected.part(base, skin.bipedRightArm, slim ? 1 : 0);
+         assertArrayEquals(expected.rows, hand.rows, 1.0e-6F);
+      }
    }
 
    @Test

@@ -3,6 +3,8 @@ package net.minecraft.client.renderer.entity;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import net.augustus.utils.render.ItemModelListCache;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
@@ -44,10 +46,12 @@ public final class PlayerInstancesSmoke {
    private final FloatBuffer result = BufferUtils.createFloatBuffer(SIZE * SIZE);
    private final PlayerTransform root = new PlayerTransform();
    private final PlayerTransform part = new PlayerTransform();
+   private final Map<ResourceLocation, SimpleTexture> crowdSkins = new HashMap<>();
    private final SimpleTexture skin = new SimpleTexture(SKIN, false);
    private final SimpleTexture other = new SimpleTexture(OTHER, false);
    private final TextureManager textures = new TextureManager(null) {
       public ITextureObject getTexture(ResourceLocation location) {
+         if (crowdSkins.containsKey(location)) return crowdSkins.get(location);
          return OTHER.equals(location) ? other : skin;
       }
 
@@ -250,7 +254,17 @@ public final class PlayerInstancesSmoke {
       return PlayerMesh.bake(model, null, new ItemModelListCache.Entry(), 0);
    }
 
-   private void hand(PlayerMesh item) {
+   private static void handQuad() {
+      glNormal3b((byte)0, (byte)0, (byte)127);
+      glBegin(GL_QUADS);
+      glTexCoord2f(0, 0); glVertex3f(0, 0, 0.5F);
+      glTexCoord2f(1, 0); glVertex3f(1, 0, 0.5F);
+      glTexCoord2f(1, 1); glVertex3f(1, 1, 0.5F);
+      glTexCoord2f(0, 1); glVertex3f(0, 1, 0.5F);
+      glEnd();
+   }
+
+   private void hand(PlayerMesh item, boolean enchanted) {
       ModelPlayer player = new ModelPlayer(0, true);
       ModelRenderer arm = player.bipedRightArm;
       arm.rotateAngleZ = 0.08F;
@@ -266,20 +280,39 @@ public final class PlayerInstancesSmoke {
       glTranslatef(-0.0625F, 0.4375F, 0.0625F);
       glTranslatef(-0.5F, -0.5F, -0.5F);
       glColor4f(1, 1, 1, 1);
-      glNormal3b((byte)0, (byte)0, (byte)127);
-      glBegin(GL_QUADS);
-      glTexCoord2f(0, 0); glVertex3f(0, 0, 0.5F);
-      glTexCoord2f(1, 0); glVertex3f(1, 0, 0.5F);
-      glTexCoord2f(1, 1); glVertex3f(1, 1, 0.5F);
-      glTexCoord2f(0, 1); glVertex3f(0, 1, 0.5F);
-      glEnd();
+      handQuad();
+      if (enchanted) {
+         glPushAttrib(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_ENABLE_BIT | GL_CURRENT_BIT);
+         glDepthMask(false);
+         glDepthFunc(GL_EQUAL);
+         glDisable(GL_LIGHTING);
+         glDisable(GL_ALPHA_TEST);
+         glEnable(GL_BLEND);
+         glBlendFunc(GL_SRC_COLOR, GL_ONE);
+         glColor4ub((byte)128, (byte)64, (byte)204, (byte)255);
+         for (int i = 0; i < 2; ++i) {
+            glMatrixMode(GL_TEXTURE);
+            glPushMatrix();
+            glScalef(8, 8, 8);
+            glTranslatef((i == 0 ? 0.4F : -0.7F) / 8, 0, 0);
+            glRotatef(i == 0 ? -50 : 10, 0, 0, 1);
+            handQuad();
+            glPopMatrix();
+         }
+         glMatrixMode(GL_MODELVIEW);
+         glPopAttrib();
+      }
       glPopMatrix();
       this.reference();
-      this.part.part(this.root, arm, 1);
+      this.part.part(this.root, arm, 0);
+      this.part.attach(this.root, this.part, arm, 1);
       this.part.heldItem(item.model.getItemCameraTransforms().thirdPerson);
       this.batch.group(PlayerBatch.ITEM, TextureMap.locationBlocksTexture, item, false).add(this.part, null, LIGHT, -1, new float[4], 0, 0);
-      check(this.batch.flush(this.textures) == 1, "hand draw");
-      this.compare("held");
+      if (enchanted) {
+         this.batch.group(PlayerBatch.ITEM + 1, SKIN, item, true).add(this.part, null, LIGHT, 0xFF8040CC, new float[4], 0.4F, -0.7F);
+      }
+      check(this.batch.flush(this.textures) == (enchanted ? 3 : 1), "hand draw");
+      this.compare(enchanted ? "held glint" : "held");
    }
 
    private void crowd(PlayerMesh item) {
@@ -288,8 +321,13 @@ public final class PlayerInstancesSmoke {
       float[] overlay = new float[4];
       for (int i = 0; i < 50; i++) {
          this.root.player((i % 10 - 5) * 0.2F, -1, -i / 10F, i * 15);
+         ResourceLocation face = new ResourceLocation("crowd/" + i);
+         SimpleTexture source = new SimpleTexture(face, false);
+         texture(source.getGlTextureId(), 64, i * 3);
+         this.crowdSkins.put(face, source);
+         PlayerBatch.Group body = this.batch.group(PlayerBatch.SKIN, face, null, false);
          for (int j = 0; j < 12; j++) {
-            this.batch.group(0, i % 2 == 0 ? SKIN : OTHER, null, false).add(this.root, box, LIGHT, -1, overlay, 0, 0);
+            body.add(this.root, box, LIGHT, -1, overlay, 0, 0);
          }
          for (int slot = 0; slot < 4; slot++) {
             for (int j = 0; j < (slot == 0 || slot == 3 ? 2 : 3); ++j) {
@@ -300,6 +338,9 @@ public final class PlayerInstancesSmoke {
       }
       int draws = this.batch.flush(this.textures);
       check(draws == 6, "crowd draws: " + draws);
+      this.textures.bindTexture(SKIN);
+      for (SimpleTexture source : this.crowdSkins.values()) GlStateManager.deleteTexture(source.getGlTextureId());
+      this.crowdSkins.clear();
       check(this.batch.flush(this.textures) == 0, "batch consumed twice");
       this.batch.group(3, OTHER, null, true).add(this.root, box, LIGHT, -8372020, overlay, 0, 4.5F);
       this.batch.group(PlayerBatch.ITEM + 1, OTHER, item, true).add(this.root, null, LIGHT, -8372020, overlay, 0.4F, -0.7F);
@@ -319,7 +360,8 @@ public final class PlayerInstancesSmoke {
       this.model(new ModelBiped(0.5F), "team tint", GL_EXP2, 0xFFECB183, false);
       this.model(new ModelPlayer(0, false), "hurt", 0, -1, true);
       PlayerMesh item = item();
-      this.hand(item);
+      this.hand(item, false);
+      this.hand(item, true);
       this.crowd(item);
       int buffer = item.buffer;
       item.release(true);

@@ -19,11 +19,22 @@ final class PlayerTransform {
    }
 
    void part(PlayerTransform root, ModelRenderer part, float armOffset) {
-      System.arraycopy(root.rows, 0, this.rows, 0, 12);
-      this.translate((part.rotationPointX + armOffset) * 0.0625F, part.rotationPointY * 0.0625F, part.rotationPointZ * 0.0625F);
+      this.attach(root, root, part, armOffset);
       this.rotate(0, 1, part.rotateAngleZ);
       this.rotate(2, 0, part.rotateAngleY);
       this.rotate(1, 2, part.rotateAngleX);
+   }
+
+   // Equipment shares the joint rotation, but slim sleeves, armor and the hand have different pivots.
+   void attach(PlayerTransform root, PlayerTransform joint, ModelRenderer part, float armOffset) {
+      if (this != joint) System.arraycopy(joint.rows, 0, this.rows, 0, 12);
+      float x = (part.rotationPointX + armOffset) * 0.0625F;
+      float y = part.rotationPointY * 0.0625F;
+      float z = part.rotationPointZ * 0.0625F;
+      float[] m = root.rows;
+      for (int i = 0; i < 12; i += 4) {
+         this.rows[i + 3] = m[i + 3] + (m[i] * x + m[i + 1] * y + m[i + 2] * z);
+      }
    }
 
    void heldItem(ItemTransformVec3f transform) {

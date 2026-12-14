@@ -101,7 +101,7 @@ final class PlayerInstances {
       if (entity.getClass() != EntityOtherPlayerMP.class || entity.isInvisible() || entity.isBurning() || entity.canRenderOnFire()
          || entity.isRiding() || entity.isSneaking() || entity == this.manager.livingPlayer
          || this.manager.options.entityShadows && this.manager.isRenderShadow() && x * x + y * y + z * z < 256
-         || immediate(EventRenderEntity.ID)) return false;
+         || immediate(EventRenderEntity.ID) || immediate(EventEntityColor.ID)) return false;
       AbstractClientPlayer player = (AbstractClientPlayer)entity;
       if (player.isChild() || player.deathTime != 0 || player.isSpectator() || player.isPlayerSleeping()
          || player.getArrowCountInEntity() != 0 || player.fishEntity != null || player.getItemInUse() != null

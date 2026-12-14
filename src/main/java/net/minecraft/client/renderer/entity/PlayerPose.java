@@ -66,6 +66,12 @@ final class PlayerPose {
       this.amount = Math.min(1, player.prevLimbSwingAmount + (player.limbSwingAmount - player.prevLimbSwingAmount) * partial);
       this.root.player(x, y, z, yaw);
       this.animate(model, player, partial);
+      this.parts[0].part(this.root, model.bipedHead, 0);
+      this.parts[1].part(this.root, model.bipedBody, 0);
+      this.parts[2].part(this.root, model.bipedRightArm, 0);
+      this.parts[3].part(this.root, model.bipedLeftArm, 0);
+      this.parts[4].part(this.root, model.bipedRightLeg, 0);
+      this.parts[5].part(this.root, model.bipedLeftLeg, 0);
       this.overlay(player, true);
       this.body(batch.group(PlayerBatch.SKIN, skin, null, false), model, -1, 0);
       for (int i = 0; i < renderer.layerRenderers.size(); i++) {
@@ -110,6 +116,10 @@ final class PlayerPose {
             if (!leggings) outerReady = true;
          }
          layer.setModelPartVisible(model, slot);
+         if (slot == 3) {
+            this.parts[2].attach(this.root, this.parts[2], model.bipedRightArm, 0);
+            this.parts[3].attach(this.root, this.parts[3], model.bipedLeftArm, 0);
+         }
          int pass = 1 + (4 - slot) * 3;
          boolean dyed = armor.getArmorMaterial() == ItemArmor.ArmorMaterial.LEATHER;
          ResourceLocation texture = layer.getArmorResource(armor, leggings, false);
@@ -128,12 +138,12 @@ final class PlayerPose {
    }
 
    private void body(PlayerBatch.Group group, ModelBiped model, int color, float time) {
-      this.part(group, 0, model.bipedHead, color, time);
-      this.part(group, 1, model.bipedBody, color, time);
-      this.part(group, 2, model.bipedRightArm, color, time);
-      this.part(group, 3, model.bipedLeftArm, color, time);
-      this.part(group, 4, model.bipedRightLeg, color, time);
-      this.part(group, 5, model.bipedLeftLeg, color, time);
+      this.wear(group, 0, model.bipedHead, color, time);
+      this.wear(group, 1, model.bipedBody, color, time);
+      this.wear(group, 2, model.bipedRightArm, color, time);
+      this.wear(group, 3, model.bipedLeftArm, color, time);
+      this.wear(group, 4, model.bipedRightLeg, color, time);
+      this.wear(group, 5, model.bipedLeftLeg, color, time);
       this.wear(group, 0, model.bipedHeadwear, color, time);
       if (model instanceof ModelPlayer) {
          ModelPlayer player = (ModelPlayer)model;
@@ -145,13 +155,6 @@ final class PlayerPose {
       }
    }
 
-   private void part(PlayerBatch.Group group, int index, ModelRenderer part, int color, float time) {
-      if (part.showModel && !part.isHidden) {
-         this.parts[index].part(this.root, part, 0);
-         this.wear(group, index, part, color, time);
-      }
-   }
-
    private void wear(PlayerBatch.Group group, int index, ModelRenderer part, int color, float time) {
       if (part.showModel && !part.isHidden) {
          group.add(this.parts[index], part.instanceBox(), this.light, color, this.overlay, 0, time);
@@ -159,7 +162,7 @@ final class PlayerPose {
    }
 
    private void item(PlayerBatch batch, PlayerMesh mesh, ModelPlayer model, boolean slim, ItemStack stack) {
-      this.hand.part(this.root, model.bipedRightArm, slim ? 1 : 0);
+      this.hand.attach(this.root, this.parts[2], model.bipedRightArm, slim ? 1 : 0);
       this.hand.heldItem(mesh.model.getItemCameraTransforms().thirdPerson);
       if (mesh.sprites != null && SmartAnimations.isActive()) SmartAnimations.spritesRendered(mesh.sprites);
       batch.group(PlayerBatch.ITEM, TextureMap.locationBlocksTexture, mesh, false).add(this.hand, null, this.light, -1, this.overlay, 0, 0);
