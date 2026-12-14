@@ -1,7 +1,5 @@
 package net.minecraft.client.renderer.entity;
 
-import java.util.ArrayList;
-import java.util.List;
 import net.augustus.ClientManagers;
 import net.augustus.cosmetics.render.CosmeticLayerRenderer;
 import net.augustus.events.EventEntityColor;
@@ -53,8 +51,6 @@ final class PlayerInstances {
    private final PlayerBatch batch = new PlayerBatch();
    private final HeldItemMeshes items = new HeldItemMeshes();
    private final PlayerPose pose = new PlayerPose();
-   private final List<Label> labels = new ArrayList<>();
-   private int used;
    private RenderManager manager;
    private boolean recordingName;
    private boolean pending;
@@ -162,20 +158,8 @@ final class PlayerInstances {
       return true;
    }
 
-   boolean defer(RenderPlayer renderer, Entity entity, String text, double x, double y, double z, int distance) {
-      if (!this.recordingName) return false;
-      if (this.used == this.labels.size()) this.labels.add(new Label());
-      Label label = this.labels.get(this.used++);
-      label.renderer = renderer;
-      label.entity = entity;
-      label.text = text;
-      label.x = x;
-      label.y = y;
-      label.z = z;
-      label.distance = distance;
-      label.lightX = OpenGlHelper.lastBrightnessX;
-      label.lightY = OpenGlHelper.lastBrightnessY;
-      return true;
+   boolean recordingName() {
+      return this.recordingName;
    }
 
    void flush() {
@@ -187,13 +171,7 @@ final class PlayerInstances {
          GlStateManager.enableAlpha();
          GlStateManager.enableCull();
          GlStateManager.color(1, 1, 1, 1);
-         for (int i = 0; i < this.used; i++) {
-            Label label = this.labels.get(i);
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, label.lightX, label.lightY);
-            label.renderer.renderLivingLabel(label.entity, label.text, label.x, label.y, label.z, label.distance);
-         }
       } finally {
-         this.clearLabels();
          OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightX, lightY);
       }
    }
@@ -201,7 +179,6 @@ final class PlayerInstances {
    void end() {
       this.manager = null;
       this.recordingName = this.pending = false;
-      this.clearLabels();
       this.batch.discard();
    }
 
@@ -209,24 +186,5 @@ final class PlayerInstances {
       this.end();
       this.items.release(this.batch.current());
       this.batch.release();
-   }
-
-   private void clearLabels() {
-      for (int i = 0; i < this.used; i++) {
-         Label label = this.labels.get(i);
-         label.renderer = null;
-         label.entity = null;
-         label.text = null;
-      }
-      this.used = 0;
-   }
-
-   private static final class Label {
-      RenderPlayer renderer;
-      Entity entity;
-      String text;
-      double x, y, z;
-      float lightX, lightY;
-      int distance;
    }
 }

@@ -9,6 +9,7 @@ import net.augustus.events.EventPlayerView;
 import net.augustus.events.listeners.PlayerViewListener;
 import net.augustus.modules.Module;
 import net.augustus.settings.ColorSetting;
+import net.augustus.utils.render.NameTagBatch;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -121,22 +122,32 @@ public class RenderManager {
          return false;
       }
       PLAYERS.begin(this);
-      return PLAYERS.active(this);
+      if (!PLAYERS.active(this)) return false;
+      try {
+         NameTagBatch.begin(RenderManager::flushEntityPass);
+         return true;
+      } catch (RuntimeException | Error failure) {
+         this.endEntityPass(false);
+         throw failure;
+      }
    }
 
    public static void flushEntityPass() {
       PLAYERS.flush();
+      NameTagBatch.flush();
    }
 
    public void endEntityPass(boolean complete) {
       try {
          if (complete) flushEntityPass();
       } finally {
+         NameTagBatch.end();
          PLAYERS.end();
       }
    }
 
    public static void releasePlayerInstances() {
+      NameTagBatch.end();
       PLAYERS.release();
    }
 

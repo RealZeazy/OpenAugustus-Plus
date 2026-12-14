@@ -181,13 +181,6 @@ public class RenderPlayer extends RendererLivingEntity {
       }
    }
 
-   @Override
-   public void renderLivingLabel(Entity entity, String text, double x, double y, double z, int distance) {
-      if (!RenderManager.PLAYERS.defer(this, entity, text, x, y, z, distance)) {
-         super.renderLivingLabel(entity, text, x, y, z, distance);
-      }
-   }
-
    boolean hasSmallArms() {
       return this.smallArms;
    }
