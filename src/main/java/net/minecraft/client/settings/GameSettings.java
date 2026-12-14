@@ -193,7 +193,7 @@ public class GameSettings {
    public boolean ofSmoothFps = false;
    public boolean ofSmoothWorld = RenderDevice.isSingleProcessor();
    public boolean ofLazyChunkLoading = RenderDevice.isSingleProcessor();
-   public boolean ofRenderRegions = false;
+   public boolean ofRenderRegions = true;
    public boolean ofSmartAnimations = false;
    public float ofAoLevel = 1.0F;
    public int ofAaLevel = 0;
@@ -862,7 +862,7 @@ public class GameSettings {
       RenderDevice.updateAvailableProcessors();
       this.ofSmoothWorld = RenderDevice.isSingleProcessor();
       this.ofLazyChunkLoading = false;
-      this.ofRenderRegions = false;
+      this.ofRenderRegions = true;
       this.ofFastMath = false;
       this.ofFastRender = false;
       this.ofTranslucentBlocks = 0;
