@@ -257,7 +257,7 @@ public class Minecraft implements IThreadListener {
    private static Minecraft theMinecraft;
    public PlayerControllerMP playerController;
    private boolean fullscreen;
-   private boolean enableGLErrorChecking;
+   private static final boolean CHECK_FRAME_GL_ERRORS = Boolean.getBoolean("openaugustus.checkFrameGlErrors");
    private boolean hasCrashed;
    private CrashReport crashReporter;
    public int displayWidth;
@@ -788,6 +788,7 @@ public class Minecraft implements IThreadListener {
       this.mcLanguageManager.parseLanguageMetadata(packs);
       if (this.renderGlobal != null) {
          this.renderGlobal.loadRenderers();
+         this.checkGLError("Resource reload");
       }
    }
 
@@ -5181,7 +5182,9 @@ public class Minecraft implements IThreadListener {
       exitBlock25: {
          mc4.mcProfiler.endStartSection("preRenderErrors");
          l8 = System.nanoTime() - l7;
-         this.checkGLError("Pre render");
+         if (CHECK_FRAME_GL_ERRORS) {
+            this.checkGLError("Pre render");
+         }
          this.mcProfiler.endStartSection("sound");
          this.mcSoundHandler.setListener(this.thePlayer, this.timer.renderPartialTicks);
          this.mcProfiler.endSection();
@@ -5292,7 +5295,9 @@ public class Minecraft implements IThreadListener {
          this.mcProfiler.endStartSection("submit");
          this.mcProfiler.endSection();
          this.mcProfiler.endSection();
-         this.checkGLError("Post render");
+         if (CHECK_FRAME_GL_ERRORS) {
+            this.checkGLError("Post render");
+         }
          this.fpsCounter = this.fpsCounter + 1;
       }
 
@@ -5561,7 +5566,6 @@ public class Minecraft implements IThreadListener {
          this.projectedGameTicks = 0L;
          this.realTotalTicks = 0.0F;
          this.gameTotalTicks = 0.0F;
-         this.enableGLErrorChecking = true;
          boolean isControlFlowFlag = isControlFlowFlag();
          this.connectedToRealms = false;
          this.timer = new Timer(20.0F);
@@ -5673,31 +5677,13 @@ public class Minecraft implements IThreadListener {
       mc.updateFramebufferSize();
    }
 
-   private void checkGLError(String str) {
-      boolean isControlFlowDisabled = isControlFlowDisabled();
-      int n = (this.enableGLErrorChecking) ? 1 : 0;
-      if (isControlFlowDisabled) {
-         if (!this.enableGLErrorChecking) {
-            return;
-         }
-
-         n = GL11.glGetError();
+   private void checkGLError(String phase) {
+      int error = GL11.glGetError();
+      if (error != 0) {
+         LOGGER.error("########## GL ERROR ##########");
+         LOGGER.error("@ " + phase);
+         LOGGER.error(error + ": " + GLU.gluErrorString(error));
       }
-
-      int n2 = n;
-      n = n2;
-      if (isControlFlowDisabled) {
-         if (n2 == 0) {
-            return;
-         }
-
-         n = n2;
-      }
-
-      String str2 = GLU.gluErrorString(n);
-      LOGGER.error("########## GL ERROR ##########");
-      LOGGER.error("@ " + str);
-      LOGGER.error(n2 + ": " + str2);
    }
 
    public void run() {
