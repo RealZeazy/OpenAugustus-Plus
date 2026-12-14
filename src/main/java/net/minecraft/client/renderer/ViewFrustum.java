@@ -6,10 +6,8 @@ import net.augustus.utils.MutableReference;
 import net.minecraft.client.renderer.chunk.IRenderChunkFactory;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.vertex.VboRegion;
-import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
@@ -36,20 +34,20 @@ public class ViewFrustum {
             BlockPos current = this.renderChunks[column].getPosition();
             if (current.getX() == baseX && current.getZ() == baseZ) continue;
             notify.setValue(true);
-            VboRegion[] layers = this.regions ? this.regionsFor(baseX, baseZ) : null;
+            VboRegion[] slices = this.regions ? this.regionsFor(baseX, baseZ) : null;
             for (int y = 0; y < this.countChunksY; ++y) {
                RenderChunk section = this.renderChunks[column + y * this.countChunksX];
                section.setPosition(new BlockPos(baseX, y << 4, baseZ), notify);
-               if (layers != null) this.attach(section, layers);
+               if (slices != null) this.attach(section, slices);
             }
          }
       }
       if (this.regions) {
          java.util.Iterator<VboRegion[]> iterator = this.mapVboRegions.values().iterator();
          while (iterator.hasNext()) {
-            VboRegion[] layers = iterator.next();
-            if (layers[0].isUnused()) {
-               for (VboRegion layer : layers) layer.deleteGlBuffers();
+            VboRegion[] slices = iterator.next();
+            if (slices[0].isUnused()) {
+               for (VboRegion region : slices) region.deleteGlBuffers();
                iterator.remove();
             }
          }
@@ -58,15 +56,15 @@ public class ViewFrustum {
 
    public ViewFrustum(World world2, int n, RenderGlobal renderGlobal2, IRenderChunkFactory renderChunkFactory) {
       this.renderGlobal = renderGlobal2;
-      this.regions = renderGlobal2 != null && VideoSettings.current().ofRenderRegions && OpenGlHelper.useVbo();
+      this.regions = renderGlobal2 != null && ChunkRenderContainer.useRenderRegions() && OpenGlHelper.useVbo();
       this.world = world2;
       this.setCountChunksXYZ(n);
       this.createRenderChunks(renderChunkFactory);
    }
 
    public void deleteVboRegions() {
-      for (VboRegion[] layers : this.mapVboRegions.values()) {
-         for (VboRegion region : layers) region.deleteGlBuffers();
+      for (VboRegion[] slices : this.mapVboRegions.values()) {
+         for (VboRegion region : slices) region.deleteGlBuffers();
       }
       this.mapVboRegions.clear();
    }
@@ -143,22 +141,25 @@ public class ViewFrustum {
    }
 
    private VboRegion[] regionsFor(int x, int z) {
-      int regionX = x & ~255;
-      int regionZ = z & ~255;
+      int regionX = x & -VboRegion.WIDTH;
+      int regionZ = z & -VboRegion.WIDTH;
       ChunkCoordIntPair key = new ChunkCoordIntPair(regionX, regionZ);
-      VboRegion[] layers = this.mapVboRegions.get(key);
-      if (layers == null) {
-         layers = new VboRegion[RenderChunk.ENUM_WORLD_BLOCK_LAYERS.length];
-         for (EnumWorldBlockLayer layer : RenderChunk.ENUM_WORLD_BLOCK_LAYERS) {
-            layers[layer.ordinal()] = new VboRegion(layer, regionX, regionZ);
+      VboRegion[] slices = this.mapVboRegions.get(key);
+      if (slices == null) {
+         slices = new VboRegion[this.countChunksY * 16 / VboRegion.HEIGHT];
+         for (int i = 0; i < slices.length; ++i) {
+            slices[i] = new VboRegion(null, regionX, i * VboRegion.HEIGHT, regionZ);
          }
-         this.mapVboRegions.put(key, layers);
+         this.mapVboRegions.put(key, slices);
       }
-      return layers;
+      return slices;
    }
 
-   private void attach(RenderChunk section, VboRegion[] layers) {
-      for (int i = 0; i < layers.length; ++i) section.getVertexBufferByLayer(i).setVboRegion(layers[i]);
+   private void attach(RenderChunk section, VboRegion[] slices) {
+      VboRegion region = slices[section.getPosition().getY() / VboRegion.HEIGHT];
+      for (int i = 0; i < RenderChunk.ENUM_WORLD_BLOCK_LAYERS.length; ++i) {
+         section.getVertexBufferByLayer(i).setVboRegion(region);
+      }
    }
 
    public RenderChunk getRenderChunk(BlockPos pos) {

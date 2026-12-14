@@ -17,6 +17,7 @@ public class VertexBuffer {
    private int count;
    private VboRegion vboRegion;
    private VboRange vboRange;
+   private VboRange uploadRange;
    private int drawMode;
 
    private void checkContext() {
@@ -46,15 +47,20 @@ public class VertexBuffer {
          GL30.glBindVertexArray(this.terrainArray);
          return;
       }
+      this.bindBuffer();
+      this.terrainArray = createTerrainArray(list);
+   }
+
+   static int createTerrainArray(VboRenderList list) {
       int array = GL30.glGenVertexArrays();
       try {
          GL30.glBindVertexArray(array);
-         this.bindBuffer();
          VboRenderList.enableClientArrays();
          list.setupArrayPointers();
-         this.terrainArray = array;
-      } finally {
-         if (this.terrainArray == 0) GL30.glDeleteVertexArrays(array);
+         return array;
+      } catch (RuntimeException | Error failure) {
+         GL30.glDeleteVertexArrays(array);
+         throw failure;
       }
    }
 
@@ -85,6 +91,20 @@ public class VertexBuffer {
       return this.vboRange;
    }
 
+   public VboRange getUploadRange() {
+      if (this.uploadRange == null) this.uploadRange = new VboRange();
+      return this.uploadRange;
+   }
+
+   public void finishUpload(boolean commit) {
+      if (commit) {
+         VboRange retired = this.vboRange;
+         this.vboRange = this.uploadRange;
+         this.uploadRange = retired;
+      }
+      this.vboRegion.free(this.uploadRange);
+   }
+
    public void unbindBuffer() {
       OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, 0);
    }
@@ -98,7 +118,13 @@ public class VertexBuffer {
 
    public void bufferData(ByteBuffer data) {
       if (this.vboRegion != null) {
-         this.vboRegion.bufferData(data, this.getVboRange());
+         boolean uploaded = false;
+         try {
+            this.vboRegion.bufferData(data, this.getUploadRange());
+            uploaded = true;
+         } finally {
+            this.finishUpload(uploaded);
+         }
       } else {
          this.bindBuffer();
          try {

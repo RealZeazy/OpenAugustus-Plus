@@ -442,7 +442,7 @@ public class OpenGlHelper {
    }
 
    public static boolean useVbo() {
-      return !VideoSettings.isMultiTexture() && (!VideoSettings.current().ofRenderRegions || vboRegions) && vboSupported && Minecraft.getMinecraft().gameSettings.useVbo;
+      return !VideoSettings.isMultiTexture() && vboSupported && Minecraft.getMinecraft().gameSettings.useVbo;
    }
 
    public static void glBindRenderbuffer(int n, int n2) {

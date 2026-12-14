@@ -13,6 +13,7 @@ public final class TerrainUploadTest {
       int binds;
       int uploads;
       boolean bound;
+      boolean fail;
 
       RecordingRegion() {
          super(EnumWorldBlockLayer.SOLID);
@@ -28,6 +29,7 @@ public final class TerrainUploadTest {
       @Override
       public void write(int vertex, ByteBuffer data) {
          check(this.bound);
+         if (this.fail) throw new IllegalStateException("write failed");
          ++this.uploads;
          data.duplicate().get(this.result, vertex * 28, data.remaining());
       }
@@ -71,6 +73,51 @@ public final class TerrainUploadTest {
          }
       }
       System.out.println("TerrainUploadTest OK: 40 sections, two regions, reversed and split staging, byte equality");
+   }
+
+   @Test
+   public void failedBatchKeepsPublishedRangesUntilRetry() {
+      VertexBufferUploader uploader = new VertexBufferUploader();
+      RecordingRegion a = new RecordingRegion();
+      RecordingRegion b = new RecordingRegion();
+      VertexBuffer first = new VertexBuffer(DefaultVertexFormats.BLOCK);
+      VertexBuffer second = new VertexBuffer(DefaultVertexFormats.BLOCK);
+      first.setVboRegion(a);
+      second.setVboRegion(b);
+      ByteBuffer original = ByteBuffer.allocateDirect(112);
+      original.put(0, (byte)11);
+      uploader.queue(first, original);
+      uploader.queue(second, original);
+      uploader.flush();
+
+      ByteBuffer replacement = ByteBuffer.allocateDirect(224);
+      replacement.put(0, (byte)22);
+      b.fail = true;
+      uploader.queue(first, replacement);
+      uploader.queue(second, replacement);
+      try {
+         uploader.flush();
+         throw new AssertionError("failed upload was published");
+      } catch (IllegalStateException expected) {
+         check("write failed".equals(expected.getMessage()));
+      }
+      check(!a.bound && !b.bound && a.getPositionTop() == 4 && b.getPositionTop() == 4);
+      check(first.getVboRange().getSize() == 4 && second.getVboRange().getSize() == 4);
+      check(a.result[0] == 11 && b.result[0] == 11);
+      uploader.queue(first, replacement);
+      uploader.clear();
+      check(a.getPositionTop() == 4 && first.getVboRange().getPosition() == 0);
+
+      b.fail = false;
+      uploader.queue(first, replacement);
+      uploader.queue(second, replacement);
+      uploader.flush();
+      check(first.getVboRange().getSize() == 8 && second.getVboRange().getSize() == 8);
+      check(a.result[first.getVboRange().getPosition() * 28] == 22);
+      check(b.result[second.getVboRange().getPosition() * 28] == 22);
+      first.deleteGlBuffers();
+      second.deleteGlBuffers();
+      check(a.isUnused() && b.isUnused() && a.getPositionTop() == 0 && b.getPositionTop() == 0);
    }
 
    private static void check(boolean value) {

@@ -6,6 +6,8 @@ import java.util.concurrent.locks.ReentrantLock;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.RegionRenderCache;
 import net.minecraft.client.renderer.RegionRenderCacheBuilder;
+import net.minecraft.client.renderer.vertex.VboRegion;
+import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.util.BlockPos;
 
 public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGenerator> {
@@ -17,6 +19,7 @@ public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGen
    private RegionRenderCacheBuilder builder;
    private CompiledChunk compiledChunk;
    final BlockPos origin;
+   final VboRegion arena;
    RegionRenderCache region;
    IBlockState[] cachedBlocks;
    double eyeX;
@@ -31,6 +34,8 @@ public class ChunkCompileTaskGenerator implements Comparable<ChunkCompileTaskGen
    public ChunkCompileTaskGenerator(RenderChunk section, Type type) {
       this.renderChunk = section;
       this.origin = section.getPosition();
+      VertexBuffer buffer = section.getVertexBufferByLayer(0);
+      this.arena = buffer == null ? null : buffer.getVboRegion();
       this.type = type;
    }
 

@@ -20,6 +20,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.BlockRendererDispatcher;
+import net.minecraft.client.renderer.ChunkRenderContainer;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -50,6 +51,7 @@ import net.minecraft.world.chunk.Chunk;
 public class RenderChunk {
    public static final EnumWorldBlockLayer[] ENUM_WORLD_BLOCK_LAYERS = EnumWorldBlockLayer.values();
    public static int renderChunksUpdated;
+   private static final float SECTION_SCALE = 1.000001F;
    private static FloatBuffer modelviewMatrix;
    private final RenderGlobal renderGlobal;
    private final ReentrantLock lockCompileTask = new ReentrantLock();
@@ -156,7 +158,7 @@ public class RenderChunk {
 
    private void preRenderBlocks(WorldRenderer target, int x, int y, int z) {
       target.begin(7, DefaultVertexFormats.BLOCK);
-      if (VideoSettings.current().ofRenderRegions) {
+      if (this instanceof ListedRenderChunk && ChunkRenderContainer.useRenderRegions()) {
          target.setTranslation(-(x & ~255), -(y & ~255), -(z & ~255));
       } else {
          target.setTranslation(-x, -y, -z);
@@ -267,9 +269,8 @@ public class RenderChunk {
          modelviewMatrix = GLAllocation.createDirectFloatBuffer(16);
          GlStateManager.pushMatrix();
          GlStateManager.loadIdentity();
-         float f = 1.000001F;
          GlStateManager.translate(-8.0F, -8.0F, -8.0F);
-         GlStateManager.scale(f, f, f);
+         GlStateManager.scale(SECTION_SCALE, SECTION_SCALE, SECTION_SCALE);
          GlStateManager.translate(8.0F, 8.0F, 8.0F);
          GlStateManager.getFloat(2982, modelviewMatrix);
          GlStateManager.popMatrix();
@@ -300,7 +301,11 @@ public class RenderChunk {
                   mesh.setAnimatedSprites(layer, (BitSet)target.animatedSprites.clone());
                }
             }
-            this.postRenderBlocks(layer, eyeX, eyeY, eyeZ, target, mesh);
+            if (layer == EnumWorldBlockLayer.TRANSLUCENT && !mesh.isLayerEmpty(layer)) {
+                  target.sortVertexData(eyeX, eyeY, eyeZ);
+                  mesh.setState(target.getVertexState());
+               }
+               finishVertices(target, task);
          }
       }
       mesh.setVisibility(graph.computeVisibility());
@@ -486,13 +491,24 @@ public class RenderChunk {
       return viewFrustum.getRenderChunk(this.getBlockPosOffset16(facing));
    }
 
-   private void postRenderBlocks(EnumWorldBlockLayer enumWorldBlockLayer, double f, double f2, double f3, WorldRenderer worldRenderer, CompiledChunk compiledChunk2) {
-      if (enumWorldBlockLayer == EnumWorldBlockLayer.TRANSLUCENT && !compiledChunk2.isLayerEmpty(enumWorldBlockLayer)) {
-         worldRenderer.sortVertexData(f, f2, f3);
-         compiledChunk2.setState(worldRenderer.getVertexState());
+   // Save and sort section-local quads first. Bake the legacy model-view adjustment
+   // into the upload, never into the state used for the next transparency sort.
+   static void finishVertices(WorldRenderer vertices, ChunkCompileTaskGenerator task) {
+      if (task.arena != null) {
+         float x = task.origin.getX() - task.arena.x;
+         float y = task.origin.getY() - task.arena.y;
+         float z = task.origin.getZ() - task.arena.z;
+         float offset = (SECTION_SCALE - 1.0F) * 8.0F;
+         FloatBuffer data = vertices.rawFloatBuffer;
+         int stride = vertices.getVertexFormat().getIntegerSize();
+         int end = stride * vertices.getVertexCount();
+         for (int i = 0; i < end; i += stride) {
+            data.put(i, x + (data.get(i) * SECTION_SCALE + offset));
+            data.put(i + 1, y + (data.get(i + 1) * SECTION_SCALE + offset));
+            data.put(i + 2, z + (data.get(i + 2) * SECTION_SCALE + offset));
+         }
       }
-
-      worldRenderer.finishDrawing();
+      vertices.finishDrawing();
    }
 
    public ReentrantLock getLockCompileTask() {
@@ -606,6 +622,6 @@ public class RenderChunk {
       this.preRenderBlocks(vertices, origin.getX(), origin.getY(), origin.getZ());
       vertices.setVertexState(task.getCompiledChunk().getState());
       vertices.sortVertexData(x, y, z);
-      vertices.finishDrawing();
+      finishVertices(vertices, task);
    }
 }
