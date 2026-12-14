@@ -169,7 +169,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    }
 
    /** The colour a quad with this tint index gets from the item stack. */
-   private static int tintColor(ItemStack stack, int tintIndex) {
+   static int tintColor(ItemStack stack, int tintIndex) {
       int color = stack.getItem().getColorFromItemStack(stack, tintIndex);
       if (VideoSettings.current().ofCustomColors) {
          color = CustomColors.getColorFromItemStack(stack, tintIndex, color);
@@ -183,7 +183,7 @@ public class RenderItem implements IResourceManagerReloadListener {
    }
 
    /** Folds the colours renderQuads will use for this draw into a display-list key. */
-   private static long modelListKey(ItemModelListCache.Entry entry, int color, ItemStack stack) {
+   static long modelListKey(ItemModelListCache.Entry entry, int color, ItemStack stack) {
       int[] tintIndices = entry.tintIndices;
       if (color != -1 || stack == null || tintIndices.length == 0) {
          return ItemModelListCache.uniformKey(color);

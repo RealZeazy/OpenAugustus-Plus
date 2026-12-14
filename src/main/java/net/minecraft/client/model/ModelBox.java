@@ -6,6 +6,7 @@ public class ModelBox {
    private PositionTextureVertex[] vertexPositions;
    private TexturedQuad[] quadList;
    private float[] batchGeometry;
+   float[] instanceShape;
    public final float posX1;
    public final float posY1;
    public final float posZ1;
@@ -124,6 +125,14 @@ public class ModelBox {
          float f8 = f5;
          f5 = f;
          f = f8;
+      }
+      if (n3 > 0 && n4 > 0 && n5 > 0) {
+         float w = modelRenderer.textureWidth, h = modelRenderer.textureHeight;
+         this.instanceShape = new float[]{
+            f / 16.0F, f2 / 16.0F, f3 / 16.0F, n / w,
+            (f5 - f) / 16.0F, (f6 - f2) / 16.0F, (f7 - f3) / 16.0F, n2 / h,
+            n3 / w, n5 / w, n4 / h, n5 / h
+         };
       }
 
       PositionTextureVertex positionTextureVertex = new PositionTextureVertex(f, f2, f3, 0.0F, 0.0F);

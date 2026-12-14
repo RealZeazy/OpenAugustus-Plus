@@ -152,14 +152,24 @@ public class ModelRenderer {
       this.cubeList.add(new ModelBox(this, this.textureOffsetX, this.textureOffsetY, f, f2, f3, n, n2, n3, f4));
    }
 
+   public float[] instanceBox() {
+      ModelBox box = this.rigidBox();
+      return box == null ? null : box.instanceShape;
+   }
+
    float[] batchGeometry() {
+      ModelBox box = this.rigidBox();
+      return box == null ? null : box.batchGeometry();
+   }
+
+   private ModelBox rigidBox() {
       if (this.textureLocation != null || this.modelUpdater != null || this.childModels != null || !this.spriteList.isEmpty()
          || this.scaleX != 1.0F || this.scaleY != 1.0F || this.scaleZ != 1.0F
          || this.offsetX != 0.0F || this.offsetY != 0.0F || this.offsetZ != 0.0F || this.cubeList.size() != 1) {
          return null;
       }
       Object box = this.cubeList.get(0);
-      return box.getClass() == ModelBox.class ? ((ModelBox)box).batchGeometry() : null;
+      return box.getClass() == ModelBox.class ? (ModelBox)box : null;
    }
 
    public void render(float f) {
