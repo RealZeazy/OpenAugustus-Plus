@@ -3,9 +3,12 @@ package net.minecraft.client.renderer;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VboRegion;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
+import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumWorldBlockLayer;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
@@ -34,6 +37,7 @@ public final class TerrainArraySmoke {
             OpenGlHelper.GL_COPY_READ_BUFFER = GL31.GL_COPY_READ_BUFFER;
             OpenGlHelper.defaultTexUnit = GL13.GL_TEXTURE0;
             OpenGlHelper.lightmapTexUnit = GL13.GL_TEXTURE1;
+            checkSectionTransform();
             VboRenderList list = new VboRenderList();
             if (i == 0) {
                carried.bufferData(quad(255, 0));
@@ -49,6 +53,33 @@ public final class TerrainArraySmoke {
          }
       }
       System.out.println("TerrainArraySmoke OK: two contexts, reuse, lightmap, order, reupload and discard");
+   }
+
+   private static void checkSectionTransform() {
+      RenderChunk section = new RenderChunk(null, null, new BlockPos(0, 0, 0), 0);
+      int list = GLAllocation.generateDisplayLists(1);
+      GL11.glMatrixMode(GL11.GL_MODELVIEW);
+      GL11.glPushMatrix();
+      try {
+         GL11.glTranslatef(17, -5, 9);
+         GL11.glNewList(list, GL11.GL_COMPILE);
+         try {
+            section.multModelviewMatrix();
+         } finally {
+            GL11.glEndList();
+         }
+         GL11.glLoadIdentity();
+         GL11.glCallList(list);
+         FloatBuffer result = GLAllocation.createDirectFloatBuffer(16);
+         GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, result);
+         for (int i = 0; i < 3; ++i) {
+            check(result.get(12 + i) == (1.000001F - 1) * 8, "section captured the camera: " + result.get(12 + i));
+            check(result.get(i * 5) == 1.000001F, "section scale");
+         }
+      } finally {
+         GL11.glPopMatrix();
+         GLAllocation.deleteDisplayLists(list);
+      }
    }
 
    private static void checkRecreatedContext(VertexBuffer carried, VboRenderList list) {

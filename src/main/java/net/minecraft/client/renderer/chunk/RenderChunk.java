@@ -52,7 +52,11 @@ public class RenderChunk {
    public static final EnumWorldBlockLayer[] ENUM_WORLD_BLOCK_LAYERS = EnumWorldBlockLayer.values();
    public static int renderChunksUpdated;
    private static final float SECTION_SCALE = 1.000001F;
-   private static FloatBuffer modelviewMatrix;
+   private static final float SECTION_OFFSET = (SECTION_SCALE - 1.0F) * 8.0F;
+   // First use can be inside GL_COMPILE, where glGetFloatv still sees the camera matrix.
+   private static final FloatBuffer SECTION_MATRIX = GLAllocation.createDirectFloatBuffer(16)
+      .put(0, SECTION_SCALE).put(5, SECTION_SCALE).put(10, SECTION_SCALE)
+      .put(12, SECTION_OFFSET).put(13, SECTION_OFFSET).put(14, SECTION_OFFSET).put(15, 1.0F);
    private final RenderGlobal renderGlobal;
    private final ReentrantLock lockCompileTask = new ReentrantLock();
    private final int index;
@@ -264,19 +268,6 @@ public class RenderChunk {
       return this.needsUpdate;
    }
 
-   private void initModelviewMatrix() {
-      if (modelviewMatrix == null) {
-         modelviewMatrix = GLAllocation.createDirectFloatBuffer(16);
-         GlStateManager.pushMatrix();
-         GlStateManager.loadIdentity();
-         GlStateManager.translate(-8.0F, -8.0F, -8.0F);
-         GlStateManager.scale(SECTION_SCALE, SECTION_SCALE, SECTION_SCALE);
-         GlStateManager.translate(8.0F, 8.0F, 8.0F);
-         GlStateManager.getFloat(2982, modelviewMatrix);
-         GlStateManager.popMatrix();
-      }
-   }
-
    public void rebuildChunk(float eyeX, float eyeY, float eyeZ, ChunkCompileTaskGenerator task) {
       this.rebuildChunk((double)eyeX, eyeY, eyeZ, task);
    }
@@ -450,8 +441,7 @@ public class RenderChunk {
    }
 
    public void multModelviewMatrix() {
-      if (modelviewMatrix == null) this.initModelviewMatrix();
-      GlStateManager.multMatrix(modelviewMatrix);
+      GlStateManager.multMatrix(SECTION_MATRIX);
    }
 
    public void setPosition(BlockPos pos, MutableReference mutableReference) {
@@ -498,14 +488,13 @@ public class RenderChunk {
          float x = task.origin.getX() - task.arena.x;
          float y = task.origin.getY() - task.arena.y;
          float z = task.origin.getZ() - task.arena.z;
-         float offset = (SECTION_SCALE - 1.0F) * 8.0F;
          FloatBuffer data = vertices.rawFloatBuffer;
          int stride = vertices.getVertexFormat().getIntegerSize();
          int end = stride * vertices.getVertexCount();
          for (int i = 0; i < end; i += stride) {
-            data.put(i, x + (data.get(i) * SECTION_SCALE + offset));
-            data.put(i + 1, y + (data.get(i + 1) * SECTION_SCALE + offset));
-            data.put(i + 2, z + (data.get(i + 2) * SECTION_SCALE + offset));
+            data.put(i, x + (data.get(i) * SECTION_SCALE + SECTION_OFFSET));
+            data.put(i + 1, y + (data.get(i + 1) * SECTION_SCALE + SECTION_OFFSET));
+            data.put(i + 2, z + (data.get(i + 2) * SECTION_SCALE + SECTION_OFFSET));
          }
       }
       vertices.finishDrawing();
