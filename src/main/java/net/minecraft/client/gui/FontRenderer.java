@@ -873,9 +873,15 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
          TextListCache.Entry cached = null;
          if (str != null && !ShaderPipeline.shaderPackLoaded) {
-            cached = this.listCache.get(str, x, y, color, this.listFlags(layers, keepColorCodes), shadowOffset, System.nanoTime());
+            int flags = this.listFlags(layers, keepColorCodes);
+            if (layers == TextListCache.FLAG_SHADOW && this.stockAtlas && getClass() == FontRenderer.class
+               && !this.unicodeFlag && !this.bidiFlag
+               && x == (int)x && y == (int)y && shadowOffset == 1.0F && NameTagMesh.accepts(str)) {
+               flags |= TextListCache.FLAG_LOCAL_TEXT;
+            }
+            cached = this.listCache.get(str, x, y, color, flags, shadowOffset, System.nanoTime());
             if (cached.list != 0 || cached.mesh != null) {
-               return this.replay(cached, layers);
+               return this.replay(cached, layers, x, y);
             }
          }
 
@@ -947,6 +953,8 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
             if (this.listDynamic) {
                cached.dynamic = true;
             } else if (recordList != 0 || bufferName && this.listCache.finishName(cached)) {
+               cached.originX = x;
+               cached.originY = y;
                cached.list = recordList;
                this.saveState(cached, result);
             }
@@ -957,15 +965,27 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       }
    }
 
-   private int replay(TextListCache.Entry cached, int layers) {
+   private int replay(TextListCache.Entry cached, int layers, float x, float y) {
+      float dx = cached.local ? x - cached.originX : 0.0F;
+      float dy = cached.local ? y - cached.originY : 0.0F;
+      boolean move = dx != 0 || dy != 0;
       GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+      if (move) {
+         GlStateManager.pushMatrix();
+      }
       try {
+         if (move) {
+            GlStateManager.translate(dx, dy, 0.0F);
+         }
          if (cached.mesh != null) {
             cached.mesh.draw();
          } else {
             GL11.glCallList(cached.list);
          }
       } finally {
+         if (move) {
+            GlStateManager.popMatrix();
+         }
          GL11.glPopAttrib();
          GlStateManager.resetColor();
       }
@@ -974,8 +994,8 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          GlStateManager.enableDepth();
          GlStateManager.depthMask(true);
       }
-      this.posX = cached.posX;
-      this.posY = cached.posY;
+      this.posX = cached.posX + dx;
+      this.posY = cached.posY + dy;
       this.red = cached.red;
       this.green = cached.green;
       this.blue = cached.blue;
@@ -986,7 +1006,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       this.italicStyle = cached.italicStyle;
       this.underlineStyle = cached.underlineStyle;
       this.strikethroughStyle = cached.strikethroughStyle;
-      return cached.result;
+      return cached.result + (int)dx;
    }
 
    private void saveState(TextListCache.Entry cached, int result) {

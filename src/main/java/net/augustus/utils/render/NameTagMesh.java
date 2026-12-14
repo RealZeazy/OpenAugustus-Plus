@@ -15,10 +15,12 @@ import org.lwjgl.opengl.GL30;
 public final class NameTagMesh {
    static final int MAX_LENGTH = 64;
    private final int vertices;
+   private final boolean depthLayer;
    private int array;
    private int buffer;
 
-   private NameTagMesh(int vertices) {
+   private NameTagMesh(int vertices, boolean depthLayer) {
+      this.depthLayer = depthLayer;
       this.vertices = vertices;
    }
 
@@ -61,10 +63,10 @@ public final class NameTagMesh {
       renderer.vertexCount = vertices;
    }
 
-   static NameTagMesh upload(ByteBuffer data) {
+   static NameTagMesh upload(ByteBuffer data, boolean depthLayer) {
       VertexFormat format = DefaultVertexFormats.POSITION_TEX_COLOR;
       int stride = format.getNextOffset();
-      NameTagMesh mesh = new NameTagMesh(data.remaining() / (2 * stride));
+      NameTagMesh mesh = new NameTagMesh(data.remaining() / stride / (depthLayer ? 2 : 1), depthLayer);
       int previousArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
       int previousBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
       int previousTexture = GL11.glGetInteger(GL13.GL_CLIENT_ACTIVE_TEXTURE);
@@ -107,9 +109,11 @@ public final class NameTagMesh {
       try {
          GL30.glBindVertexArray(this.array);
          GL11.glDrawArrays(GL11.GL_QUADS, 0, this.vertices);
-         GlStateManager.enableDepth();
-         GlStateManager.depthMask(true);
-         GL11.glDrawArrays(GL11.GL_QUADS, this.vertices, this.vertices);
+         if (this.depthLayer) {
+            GlStateManager.enableDepth();
+            GlStateManager.depthMask(true);
+            GL11.glDrawArrays(GL11.GL_QUADS, this.vertices, this.vertices);
+         }
       } finally {
          GL30.glBindVertexArray(previous);
       }

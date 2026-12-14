@@ -17,6 +17,7 @@ public final class TextListCache {
    public static final int FLAG_BIDI = 8;
    public static final int FLAG_CUSTOM_COLORS = 16;
    public static final int FLAG_NAME_TAG = 32;
+   public static final int FLAG_LOCAL_TEXT = 128;
    private static final int FLAG_BUFFERED_NAME = 64;
    private static final int MAX_BUFFERED_NAMES = 256;
    private static final int BUCKETS = 2048;
@@ -31,6 +32,7 @@ public final class TextListCache {
    private GLCapabilities context;
    private int size;
    private int bufferedNames;
+   private int bufferedText;
    private ByteBuffer nameData;
    private int epoch = globalEpoch;
    private long lastSweep;
@@ -49,6 +51,9 @@ public final class TextListCache {
       public int list;
       public NameTagMesh mesh;
       public boolean reusableName;
+      public boolean local;
+      public float originX;
+      public float originY;
       public boolean dynamic;
       public int result;
       public float posX;
@@ -94,8 +99,13 @@ public final class TextListCache {
          flags |= FLAG_BUFFERED_NAME;
       }
 
-      int xBits = Float.floatToRawIntBits(x);
-      int yBits = Float.floatToRawIntBits(y);
+      if ((flags & FLAG_LOCAL_TEXT) != 0 && (!current.OpenGL30 || !OpenGlHelper.useVbo())) {
+         flags &= ~FLAG_LOCAL_TEXT;
+      }
+      // Integer HUD origins can move without changing any glyph, style or advance.
+      boolean local = (flags & FLAG_LOCAL_TEXT) != 0;
+      int xBits = local ? 0 : Float.floatToRawIntBits(x);
+      int yBits = local ? 0 : Float.floatToRawIntBits(y);
       int shadowOffsetBits = Float.floatToRawIntBits(shadowOffset);
       int hash = text.hashCode();
       hash = hash * 31 + xBits;
@@ -129,6 +139,7 @@ public final class TextListCache {
 
       Entry entry = new Entry();
       entry.text = text;
+      entry.local = local;
       entry.xBits = xBits;
       entry.yBits = yBits;
       entry.shadowOffsetBits = shadowOffsetBits;
@@ -145,7 +156,8 @@ public final class TextListCache {
    }
 
    public boolean beginName(Entry entry) {
-      if (!entry.reusableName || entry.requests != 2 || this.bufferedNames >= MAX_BUFFERED_NAMES) {
+      if (entry.requests != 2 || !(entry.reusableName || entry.local)
+         || (entry.local ? this.bufferedText : this.bufferedNames) >= MAX_BUFFERED_NAMES) {
          return false;
       }
 
@@ -164,11 +176,15 @@ public final class TextListCache {
 
    public boolean finishName(Entry entry) {
       this.nameData.flip();
-      entry.mesh = NameTagMesh.upload(this.nameData);
+      entry.mesh = NameTagMesh.upload(this.nameData, entry.reusableName);
       if (entry.mesh == null) {
          return false;
       }
-      this.bufferedNames++;
+      if (entry.local) {
+         this.bufferedText++;
+      } else {
+         this.bufferedNames++;
+      }
       return true;
    }
 
@@ -180,7 +196,11 @@ public final class TextListCache {
       if (entry.mesh != null) {
          entry.mesh.delete();
          entry.mesh = null;
-         this.bufferedNames--;
+         if (entry.local) {
+            this.bufferedText--;
+         } else {
+            this.bufferedNames--;
+         }
       }
    }
 
@@ -212,6 +232,7 @@ public final class TextListCache {
       Arrays.fill(this.buckets, null);
       this.size = 0;
       this.bufferedNames = 0;
+      this.bufferedText = 0;
    }
 
    public void clear() {
