@@ -72,9 +72,13 @@ public class SetVisibility {
    }
 
    int exits(int entrances) {
+      return exits(this.bits, entrances);
+   }
+
+   public static int exits(long mask, int entrances) {
       int exits = 0;
       for (int rows = entrances; rows != 0; rows &= rows - 1) {
-         exits |= (int)(this.bits >>> (Integer.numberOfTrailingZeros(rows) * COUNT_FACES));
+         exits |= (int)(mask >>> (Integer.numberOfTrailingZeros(rows) * COUNT_FACES));
       }
       return exits & 63;
    }

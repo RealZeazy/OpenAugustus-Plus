@@ -46,6 +46,7 @@ import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.IRenderChunkFactory;
 import net.minecraft.client.renderer.chunk.ListChunkFactory;
 import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.renderer.chunk.SetVisibility;
 import net.minecraft.client.renderer.chunk.VboChunkFactory;
 import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.color.CustomSky;
@@ -2564,8 +2565,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       this.traversalFog = fog;
       while (!this.visibilityDeque.isEmpty()) {
          ContainerLocalRenderInformation info = this.visibilityDeque.removeFirst();
-         int exits = info.pendingExits;
-         info.pendingExits = 0;
+         int exits = info.takeExits(this.terrainOrder.size());
          BlockPos origin = info.renderChunk.getPosition();
          if (occlusion) {
             exits &= outward(origin.getX(), origin.getY(), origin.getZ(), x, y, z);
@@ -2592,7 +2592,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          }
          info.seenExits = 0;
          info.initialize(direction, direction == null ? 0 : 1 << direction.ordinal());
-         info.recordVisibility();
+         info.recordVisibility(this.terrainOrder.size());
          this.terrainOrder.add(info);
          this.addTerrainInfo(info, mesh);
       } else if (info.seenExits == 63) {
@@ -2632,7 +2632,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
          || !matchesTerrainFrustum(camera, this.traversalFrame + 1, this.terrainOrder, this.clippedSections))) return false;
       for (int i = 0; i < this.terrainOrder.size(); ++i) {
          ContainerLocalRenderInformation info = this.terrainOrder.get(i);
-         if (!info.visibilityUnchanged()) {
+         if (this.lastRenderChunksMany && !info.visibilityUnchanged() && !info.changesOnlyRedundantExits(this.terrainOrder, x, y, z)) {
             this.clearRenderInfos();
             return false;
          }
@@ -2898,9 +2898,19 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       private int seenExits;
       private int pendingExits;
       private long visibility;
+      private int orderIndex;
+      private int firstChild;
 
-      void recordVisibility() {
+      void recordVisibility(int index) {
+         this.orderIndex = index;
          this.visibility = this.currentVisibility();
+      }
+
+      int takeExits(int accepted) {
+         this.firstChild = accepted;
+         int exits = this.pendingExits;
+         this.pendingExits = 0;
+         return exits;
       }
 
       boolean visibilityUnchanged() {
@@ -2909,6 +2919,27 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
 
       private long currentVisibility() {
          return this.renderChunk.hasPendingGeometry() ? -1L : this.renderChunk.compiledChunk.getVisibilityMask();
+      }
+
+      boolean changesOnlyRedundantExits(List<ContainerLocalRenderInformation> order, int x, int y, int z) {
+         if (this.facing == null) return true; // The eye always opens all six faces.
+         int entrance = 1 << this.facing.getOpposite().ordinal();
+         int common = SetVisibility.exits(this.visibility & this.currentVisibility(), entrance);
+         if (common == 0) return false; // The first entrance must still enqueue us at the same time.
+
+         // Outward edges increase distance by one, so all entrances arrive before expansion.
+         // A changed edge may only revisit an already discovered, fully open section.
+         BlockPos pos = this.renderChunk.getPosition();
+         int uncertain = outward(pos.getX(), pos.getY(), pos.getZ(), x, y, z) & ~common;
+         for (; uncertain != 0; uncertain &= uncertain - 1) {
+            EnumFacing face = EnumFacing.VALUES[Integer.numberOfTrailingZeros(uncertain)];
+            RenderChunk next = this.renderChunk.getRenderChunkNeighbour(face);
+            if (next == null) continue;
+            ContainerLocalRenderInformation target = next.getRenderInfo();
+            if (target.orderIndex >= this.firstChild || order.get(target.orderIndex) != target
+               || target.visibility != -1L || !target.visibilityUnchanged()) return false;
+         }
+         return true;
       }
 
       boolean offerExits(int exits) {

@@ -61,7 +61,7 @@ public final class SectionGridTest {
       RenderGlobal.ContainerLocalRenderInformation info = section.getRenderInfo();
       section.setNeedsUpdate(false);
       section.setCompiledChunk(corridor(EnumFacing.NORTH));
-      info.recordVisibility();
+      info.recordVisibility(0);
 
       CompiledChunk replacement = corridor(EnumFacing.NORTH);
       replacement.setLayerUsed(EnumWorldBlockLayer.TRANSLUCENT);
@@ -70,15 +70,15 @@ public final class SectionGridTest {
       section.setCompiledChunk(corridor(EnumFacing.SOUTH));
       check(!info.visibilityUnchanged());
 
-      info.recordVisibility();
+      info.recordVisibility(0);
       section.setNeedsUpdate(true);
       check(!info.visibilityUnchanged());
-      info.recordVisibility();
+      info.recordVisibility(0);
       section.setNeedsUpdate(false);
       check(!info.visibilityUnchanged());
 
       section.setCompiledChunk(CompiledChunk.DUMMY);
-      info.recordVisibility();
+      info.recordVisibility(0);
       SetVisibility open = new SetVisibility();
       open.setAllVisible(true);
       replacement.setVisibility(open);
@@ -86,6 +86,47 @@ public final class SectionGridTest {
       check(info.visibilityUnchanged());
       open.setVisible(EnumFacing.DOWN, EnumFacing.EAST, false);
       check(!info.visibilityUnchanged());
+   }
+
+   @Test
+   public void ignoresOnlyDuplicateEdgesToEarlierOpenSections() {
+      ViewFrustum grid = new ViewFrustum(null, 2, null, RenderChunk::new);
+      grid.updateChunkPositions(0, 0);
+      RenderChunk roof = grid.getRenderChunk(0, 64, 16);
+      RenderChunk below = grid.getRenderChunk(0, 48, 16);
+      RenderGlobal.ContainerLocalRenderInformation source = roof.getRenderInfo();
+      RenderGlobal.ContainerLocalRenderInformation target = below.getRenderInfo();
+      List<RenderGlobal.ContainerLocalRenderInformation> order = Arrays.asList(source, target);
+      SetVisibility portals = new SetVisibility();
+      portals.setAllVisible(true);
+      portals.setVisible(EnumFacing.NORTH, EnumFacing.DOWN, false);
+      CompiledChunk mesh = new CompiledChunk();
+      mesh.setVisibility(portals);
+      roof.setCompiledChunk(mesh);
+      roof.setNeedsUpdate(false);
+      below.setNeedsUpdate(false);
+      source.facing = EnumFacing.SOUTH;
+      source.recordVisibility(0);
+      target.recordVisibility(1);
+      source.offerExits(mesh.getVisibleExits(1 << EnumFacing.NORTH.ordinal()));
+      source.takeExits(2);
+
+      roof.setNeedsUpdate(true);
+      check(source.changesOnlyRedundantExits(order, 1, 72, 1));
+      below.setCompiledChunk(corridor(EnumFacing.WEST));
+      check(!source.changesOnlyRedundantExits(order, 1, 72, 1));
+      below.setCompiledChunk(CompiledChunk.DUMMY);
+      check(!source.changesOnlyRedundantExits(Arrays.asList(source, source), 1, 72, 1));
+
+      source.recordVisibility(0);
+      roof.setNeedsUpdate(false);
+      check(source.changesOnlyRedundantExits(order, 1, 72, 1));
+      source.takeExits(1);
+      check(!source.changesOnlyRedundantExits(order, 1, 72, 1));
+      source.takeExits(2);
+      portals.setAllVisible(false);
+      check(!source.changesOnlyRedundantExits(order, 1, 72, 1));
+      grid.deleteGlResources();
    }
 
    @Test
