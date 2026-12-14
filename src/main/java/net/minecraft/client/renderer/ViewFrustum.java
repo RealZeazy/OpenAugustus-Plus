@@ -98,6 +98,11 @@ public class ViewFrustum {
    }
 
    public void markBlocksForUpdate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+      this.markBlocksForUpdate(minX, minY, minZ, maxX, maxY, maxZ, true);
+   }
+
+   boolean markBlocksForUpdate(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean geometryChanged) {
+      boolean refreshLists = geometryChanged;
       int bottom = Math.max(0, minY >> 4);
       int top = Math.min(this.countChunksY - 1, maxY >> 4);
       for (int z = minZ >> 4; z <= maxZ >> 4; ++z) {
@@ -105,11 +110,18 @@ public class ViewFrustum {
             for (int y = bottom; y <= top; ++y) {
                RenderChunk section = this.getRenderChunk(x << 4, y << 4, z << 4);
                if (section != null) {
-                  section.setNeedsUpdate(true);
+                  if (geometryChanged) {
+                     section.setNeedsUpdate(true);
+                  } else {
+                     section.markLightForUpdate();
+                     // Empty meshes aren't in the visible rebuild list until marked dirty.
+                     refreshLists |= section.compiledChunk.isEmpty();
+                  }
                }
             }
          }
       }
+      return refreshLists;
    }
 
    private int getBaseCoordinate(int n, int n2, int n3) {
