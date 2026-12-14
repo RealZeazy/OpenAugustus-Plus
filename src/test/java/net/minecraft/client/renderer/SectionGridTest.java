@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.client.renderer.chunk.ChunkCompileTaskGenerator;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.chunk.SetVisibility;
@@ -53,6 +54,47 @@ public final class SectionGridTest {
       checkShadowSections();
       grid.deleteGlResources();
       System.out.println("SectionGridTest OK: moving shadows, stationary zoom, 11 ring moves, six neighbors, negative and Y boundaries");
+   }
+
+   @Test
+   public void relightingRebuildsWithoutOpeningSectionPortals() {
+      ViewFrustum grid = new ViewFrustum(null, 2, null, RenderChunk::new);
+      grid.updateChunkPositions(0, 0);
+      for (RenderChunk section : grid.renderChunks) {
+         section.setNeedsUpdate(false);
+         CompiledChunk mesh = corridor(EnumFacing.NORTH);
+         mesh.setLayerUsed(EnumWorldBlockLayer.SOLID);
+         section.setCompiledChunk(mesh);
+         section.getRenderInfo().recordVisibility(0);
+      }
+
+      check(!grid.markBlocksForUpdate(-1, 63, -1, 1, 65, 1, false));
+      int dirty = 0;
+      for (RenderChunk section : grid.renderChunks) {
+         if (section.isNeedsUpdate()) ++dirty;
+         check(section.getRenderInfo().visibilityUnchanged());
+      }
+      check(dirty == 8);
+      RenderChunk empty = grid.getRenderChunk(0, 96, 0);
+      empty.setCompiledChunk(corridor(EnumFacing.NORTH));
+      check(grid.markBlocksForUpdate(0, 96, 0, 0, 96, 0, false));
+      check(empty.isNeedsUpdate() && empty.getRenderInfo().visibilityUnchanged());
+
+      RenderChunk section = grid.getRenderChunk(-1, 64, -1);
+      ChunkCompileTaskGenerator relight = section.makeCompileTaskChunk();
+      check(!section.isNeedsUpdate() && section.getRenderInfo().visibilityUnchanged());
+      section.markLightForUpdate();
+      check(relight.isFinished() && section.isNeedsUpdate() && section.getRenderInfo().visibilityUnchanged());
+
+      grid.markBlocksForUpdate(-1, 64, -1, -1, 64, -1);
+      check(!section.getRenderInfo().visibilityUnchanged());
+      ChunkCompileTaskGenerator rebuild = section.makeCompileTaskChunk();
+      section.markLightForUpdate();
+      check(rebuild.isFinished() && section.isNeedsUpdate() && !section.getRenderInfo().visibilityUnchanged());
+      grid.updateChunkPositions(1024, 1024);
+      section.markLightForUpdate();
+      check(section.hasPendingGeometry() && section.getCompiledChunk() == CompiledChunk.DUMMY);
+      grid.deleteGlResources();
    }
 
    @Test

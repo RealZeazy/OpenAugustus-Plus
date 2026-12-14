@@ -42,6 +42,41 @@ public final class SectionQueueTest {
    }
 
    @Test
+   public void preservesRelightCauseUntilPublication() throws Exception {
+      ChunkRenderDispatcher queue = new ChunkRenderDispatcher(1);
+      Section section = new Section(16);
+      check(queue.enqueue(section.makeCompileTaskChunk()));
+      queue.pauseChunkUpdates();
+      queue.resumeChunkUpdates();
+      check(section.published == 1 && !section.hasPendingGeometry());
+      section.markLightForUpdate();
+      ChunkCompileTaskGenerator first = section.makeCompileTaskChunk();
+      first.finish();
+      check(section.isNeedsUpdate() && !section.hasPendingGeometry());
+      check(queue.enqueue(section.makeCompileTaskChunk()));
+      check(!section.hasPendingGeometry());
+      queue.pauseChunkUpdates();
+      queue.resumeChunkUpdates();
+      check(section.published == 2 && !section.isNeedsUpdate() && !section.hasPendingGeometry());
+
+      section.entered = new CountDownLatch(1);
+      section.markLightForUpdate();
+      ChunkCompileTaskGenerator stale = section.makeCompileTaskChunk();
+      check(queue.enqueue(stale) && section.entered.await(5, TimeUnit.SECONDS));
+      section.setNeedsUpdate(true);
+      section.markLightForUpdate();
+      queue.pauseChunkUpdates();
+      queue.resumeChunkUpdates();
+      check(stale.isFinished() && section.published == 2 && section.isNeedsUpdate() && section.hasPendingGeometry());
+
+      section.entered = null;
+      check(queue.enqueue(section.makeCompileTaskChunk()) && section.hasPendingGeometry());
+      queue.pauseChunkUpdates();
+      queue.resumeChunkUpdates();
+      check(section.published == 3 && !section.hasPendingGeometry() && !section.isNeedsUpdate());
+   }
+
+   @Test
    public void cancelsAndRetriesRebuilds() throws Exception {
       ChunkRenderDispatcher queue = new ChunkRenderDispatcher(1);
       tilePublication(queue);

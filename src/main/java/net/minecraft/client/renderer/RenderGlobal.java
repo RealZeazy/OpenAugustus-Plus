@@ -1074,7 +1074,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public void markBlockRangeForRenderUpdate(int n, int n2, int n3, int n4, int n5, int n6) {
-      this.markBlocksForUpdate(n - 1, n2 - 1, n3 - 1, n4 + 1, n5 + 1, n6 + 1);
+      this.markBlocksForUpdate(n - 1, n2 - 1, n3 - 1, n4 + 1, n5 + 1, n6 + 1, true);
    }
 
    private void clearRenderInfos() {
@@ -1597,7 +1597,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       int x = pos.getX();
       int y = pos.getY();
       int z = pos.getZ();
-      this.markBlocksForUpdate(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);
+      this.markBlocksForUpdate(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1, true);
    }
 
    private void renderStars(WorldRenderer worldRenderer) {
@@ -1737,9 +1737,8 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
       }
    }
 
-   private void markBlocksForUpdate(int n, int n2, int n3, int n4, int n5, int n6) {
-      if (this.viewFrustum != null) {
-         this.viewFrustum.markBlocksForUpdate(n, n2, n3, n4, n5, n6);
+   private void markBlocksForUpdate(int n, int n2, int n3, int n4, int n5, int n6, boolean geometryChanged) {
+      if (this.viewFrustum != null && this.viewFrustum.markBlocksForUpdate(n, n2, n3, n4, n5, n6, geometryChanged)) {
          this.displayListEntitiesDirty = true;
       }
    }
@@ -1962,7 +1961,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
    }
 
    public void notifyLightSet(int n, int n2, int n3) {
-      this.markBlocksForUpdate(n - 1, n2 - 1, n3 - 1, n + 1, n2 + 1, n3 + 1);
+      this.markBlocksForUpdate(n - 1, n2 - 1, n3 - 1, n + 1, n2 + 1, n3 + 1, false);
    }
 
    private EntityFX spawnEntityFX(int n, boolean flag, double d, double d2, double d3, double d4, double d5, double d6, int[] ints) {

@@ -72,6 +72,7 @@ public class RenderChunk {
    private volatile ChunkCompileTaskGenerator compileTask;
    private int frameIndex = -1;
    private volatile boolean needsUpdate = true;
+   private volatile boolean pendingGeometry = true;
    private float sortedX = Float.POSITIVE_INFINITY;
    private float sortedY;
    private float sortedZ;
@@ -170,12 +171,23 @@ public class RenderChunk {
    }
 
    public void setNeedsUpdate(boolean dirty) {
+      this.setNeedsUpdate(dirty, true);
+   }
+
+   public void markLightForUpdate() {
+      this.setNeedsUpdate(true, false);
+   }
+
+   private void setNeedsUpdate(boolean dirty, boolean geometryChanged) {
       this.lockCompileTask.lock();
       try {
          if (dirty) {
             this.finishCompileTask();
+            // A relight can supersede a rebuild, but never its pending topology change.
+            this.pendingGeometry |= geometryChanged;
             this.playerUpdate |= this.isWorldPlayerUpdate();
          } else {
+            if (this.compileTask == null) this.pendingGeometry = false;
             this.playerUpdate = false;
          }
          this.needsUpdate = dirty;
@@ -200,6 +212,7 @@ public class RenderChunk {
       this.lockCompileTask.lock();
       try {
          this.finishCompileTask();
+         if (!this.needsUpdate) this.pendingGeometry = true;
          this.compileTask = new ChunkCompileTaskGenerator(this, ChunkCompileTaskGenerator.Type.REBUILD_CHUNK);
          this.needsUpdate = false;
          this.playerUpdate = false;
@@ -230,6 +243,7 @@ public class RenderChunk {
       this.compileTask = null;
       if (task.getType() == ChunkCompileTaskGenerator.Type.REBUILD_CHUNK) {
          this.setCompiledChunk(task.getCompiledChunk());
+         this.pendingGeometry = false;
          if (task.region != null) ++renderChunksUpdated;
       }
       // Only an uploaded order counts. The camera can move again while the worker sorts.
@@ -425,6 +439,7 @@ public class RenderChunk {
    public void stopCompileTask() {
       this.finishCompileTask();
       if (this.compiledChunk != CompiledChunk.DUMMY) this.setCompiledChunk(CompiledChunk.DUMMY);
+      this.pendingGeometry = true;
       this.needsUpdate = true;
       this.playerUpdate = false;
    }
@@ -510,6 +525,7 @@ public class RenderChunk {
          if (!this.needsUpdate || !this.isEmpty()) return false;
          this.finishCompileTask();
          this.setCompiledChunk(CompiledChunk.EMPTY);
+         this.pendingGeometry = false;
          this.needsUpdate = false;
          this.playerUpdate = false;
          return true;
@@ -519,8 +535,7 @@ public class RenderChunk {
    }
 
    public boolean hasPendingGeometry() {
-      ChunkCompileTaskGenerator current = this.compileTask;
-      return this.needsUpdate || current != null && current.getType() == ChunkCompileTaskGenerator.Type.REBUILD_CHUNK;
+      return this.pendingGeometry;
    }
 
    public boolean isEmpty() {
