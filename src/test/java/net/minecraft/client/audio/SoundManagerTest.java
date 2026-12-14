@@ -1,8 +1,11 @@
 package net.minecraft.client.audio;
 
+import java.util.ArrayList;
 import net.minecraft.util.ResourceLocation;
 import org.junit.Test;
+import paulscode.sound.CommandObject;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 public final class SoundManagerTest {
@@ -17,6 +20,40 @@ public final class SoundManagerTest {
       public void update() {
          updates++;
       }
+   }
+
+   @Test
+   public void listenerWakesWorkerOncePerCompletePose() {
+      class ListenerQueue extends SoundManager.SoundSystemStarterThread {
+         int wakes;
+
+         ListenerQueue() {
+            super(null, null);
+         }
+
+         @Override
+         protected void init(Class library) {
+            this.commandQueue = new ArrayList<>();
+         }
+
+         @Override
+         public void interruptCommandThread() {
+            assertEquals(2, this.commandQueue.size());
+            CommandObject position = this.commandQueue.get(0);
+            CommandObject orientation = this.commandQueue.get(1);
+            assertEquals(CommandObject.SET_LISTENER_POSITION, position.Command);
+            assertArrayEquals(new float[]{this.wakes, -2.5F, 3}, position.floatArgs, 0);
+            assertEquals(CommandObject.SET_LISTENER_ORIENTATION, orientation.Command);
+            assertArrayEquals(new float[]{-1, 0, 0, 0, 1, 0}, orientation.floatArgs, 0);
+            this.commandQueue.clear();
+            this.wakes++;
+         }
+      }
+
+      ListenerQueue system = new ListenerQueue();
+      system.setListener(0, -2.5F, 3, -1, 0, 0, 0, 1, 0);
+      system.setListener(1, -2.5F, 3, -1, 0, 0, 0, 1, 0);
+      assertEquals(2, system.wakes);
    }
 
    @Test
