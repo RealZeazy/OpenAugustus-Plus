@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
 import net.minecraft.client.Minecraft;
+import paulscode.sound.CommandObject;
 import paulscode.sound.SoundSystem;
 import paulscode.sound.SoundSystemLogger;
 import paulscode.sound.Source;
@@ -259,8 +260,7 @@ public class SoundManager {
          float f11 = f5 * f6;
          float f12 = f4 * f8;
          float f13 = f5 * f8;
-         this.sndSystem.setListenerPosition((float)d, (float)d2, (float)d3);
-         this.sndSystem.setListenerOrientation(f10, f7, f11, f12, f9, f13);
+         this.sndSystem.setListener((float)d, (float)d2, (float)d3, f10, f7, f11, f12, f9, f13);
       }
    }
 
@@ -510,6 +510,19 @@ public class SoundManager {
 
       public SoundSystemStarterThread(SoundManager soundManager2, SoundManager.WorkerTask obj) {
          this(soundManager2);
+      }
+
+      void setListener(float x, float y, float z, float lookX, float lookY, float lookZ, float upX, float upY, float upZ) {
+         CommandObject position = new CommandObject(CommandObject.SET_LISTENER_POSITION, x, y, z);
+         CommandObject orientation = new CommandObject(CommandObject.SET_LISTENER_ORIENTATION, lookX, lookY, lookZ, upX, upY, upZ);
+         // The worker drains this queue under THREAD_SYNC. Publish one complete pose before waking it.
+         synchronized (SoundSystemConfig.THREAD_SYNC) {
+            if (!this.CommandQueue(position) || !this.CommandQueue(orientation)) {
+               return;
+            }
+         }
+
+         this.interruptCommandThread();
       }
 
       public boolean playing(String str) {
