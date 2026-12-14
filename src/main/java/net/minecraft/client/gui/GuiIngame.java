@@ -32,6 +32,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.color.CustomColors;
 import net.minecraft.client.renderer.entity.RenderItem;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -73,6 +74,7 @@ public class GuiIngame extends Gui {
    private final Random rand = new Random();
    private final Minecraft mc;
    private final RenderItem itemRenderer;
+   private final Tessellator statusIcons = new Tessellator(4096);
    private final GuiNewChat persistantChatGUI;
    private final GuiStreamIndicator streamIndicator;
    private int updateCounter;
@@ -840,6 +842,38 @@ public class GuiIngame extends Gui {
    }
 
    private void renderPlayerStats(ScaledResolution sr) {
+      WorldRenderer gui = Tessellator.getInstance().getWorldRenderer();
+      if (ShaderPipeline.shaderPackLoaded || gui.getXOffset() != 0 || gui.getYOffset() != 0 || gui.getZOffset() != 0) {
+         this.renderPlayerStats(sr, null);
+         return;
+      }
+
+      // All status icons share one texture. Keep their order, including overlapping heart layers.
+      WorldRenderer batch = this.statusIcons.getWorldRenderer();
+      batch.begin(7, DefaultVertexFormats.POSITION_TEX);
+      try {
+         this.renderPlayerStats(sr, batch);
+         this.statusIcons.draw();
+      } finally {
+         if (batch.isDrawing()) {
+            batch.finishDrawing();
+         }
+      }
+   }
+
+   private void drawStatusIcon(WorldRenderer batch, int x, int y, int u, int v) {
+      if (batch == null) {
+         this.drawTexturedModalRect(x, y, u, v, 9, 9);
+         return;
+      }
+
+      batch.pos(x, y + 9, this.zLevel).tex(u / 256.0, (v + 9) / 256.0).endVertex();
+      batch.pos(x + 9, y + 9, this.zLevel).tex((u + 9) / 256.0, (v + 9) / 256.0).endVertex();
+      batch.pos(x + 9, y, this.zLevel).tex((u + 9) / 256.0, v / 256.0).endVertex();
+      batch.pos(x, y, this.zLevel).tex(u / 256.0, v / 256.0).endVertex();
+   }
+
+   private void renderPlayerStats(ScaledResolution sr, WorldRenderer batch) {
       if (this.mc.getRenderViewEntity() instanceof EntityPlayer) {
          EntityPlayer renderViewEntity = (EntityPlayer)this.mc.getRenderViewEntity();
          int n = MathHelper.ceiling_float_int(renderViewEntity.getCurrentHealth());
@@ -887,15 +921,15 @@ public class GuiIngame extends Gui {
             if (totalArmorValue > 0) {
                int n9 = n2 + i * 8;
                if (i * 2 + 1 < totalArmorValue) {
-                  this.drawTexturedModalRect(n9, n7, 34, 9, 9, 9);
+                  this.drawStatusIcon(batch, n9, n7, 34, 9);
                }
 
                if (i * 2 + 1 == totalArmorValue) {
-                  this.drawTexturedModalRect(n9, n7, 25, 9, 9, 9);
+                  this.drawStatusIcon(batch, n9, n7, 25, 9);
                }
 
                if (i * 2 + 1 > totalArmorValue) {
-                  this.drawTexturedModalRect(n9, n7, 16, 9, 9, 9);
+                  this.drawStatusIcon(batch, n9, n7, 16, 9);
                }
             }
          }
@@ -931,30 +965,30 @@ public class GuiIngame extends Gui {
                b2 = 5;
             }
 
-            this.drawTexturedModalRect(n12, n13, 16 + b * 9, 9 * b2, 9, 9);
+            this.drawStatusIcon(batch, n12, n13, 16 + b * 9, 9 * b2);
             if ((ClientManagers.moduleManager.legacyAnimations.isLegacyHeartAnimation() || flag) && !ClientManagers.moduleManager.legacyAnimations.isMinimalHeartAnimation()) {
                if (j * 2 + 1 < lastPlayerHealth2) {
-                  this.drawTexturedModalRect(n12, n13, n10 + 54, 9 * b2, 9, 9);
+                  this.drawStatusIcon(batch, n12, n13, n10 + 54, 9 * b2);
                }
 
                if (j * 2 + 1 == lastPlayerHealth2) {
-                  this.drawTexturedModalRect(n12, n13, n10 + 63, 9 * b2, 9, 9);
+                  this.drawStatusIcon(batch, n12, n13, n10 + 63, 9 * b2);
                }
             }
 
             if (f <= 0.0F) {
                if (j * 2 + 1 < n) {
-                  this.drawTexturedModalRect(n12, n13, n10 + 36, 9 * b2, 9, 9);
+                  this.drawStatusIcon(batch, n12, n13, n10 + 36, 9 * b2);
                }
 
                if (j * 2 + 1 == n) {
-                  this.drawTexturedModalRect(n12, n13, n10 + 45, 9 * b2, 9, 9);
+                  this.drawStatusIcon(batch, n12, n13, n10 + 45, 9 * b2);
                }
             } else {
                if (f == absorptionAmount && absorptionAmount % 2.0F == 1.0F) {
-                  this.drawTexturedModalRect(n12, n13, n10 + 153, 9 * b2, 9, 9);
+                  this.drawStatusIcon(batch, n12, n13, n10 + 153, 9 * b2);
                } else {
-                  this.drawTexturedModalRect(n12, n13, n10 + 144, 9 * b2, 9, 9);
+                  this.drawStatusIcon(batch, n12, n13, n10 + 144, 9 * b2);
                }
 
                f -= 2.0F;
@@ -983,23 +1017,23 @@ public class GuiIngame extends Gui {
                }
 
                int n16 = n3 - k * 8 - 9;
-               this.drawTexturedModalRect(n16, n14, 16 + b3 * 9, 27, 9, 9);
+               this.drawStatusIcon(batch, n16, n14, 16 + b3 * 9, 27);
                if (flag2) {
                   if (k * 2 + 1 < prevFoodLevel) {
-                     this.drawTexturedModalRect(n16, n14, n15 + 54, 27, 9, 9);
+                     this.drawStatusIcon(batch, n16, n14, n15 + 54, 27);
                   }
 
                   if (k * 2 + 1 == prevFoodLevel) {
-                     this.drawTexturedModalRect(n16, n14, n15 + 63, 27, 9, 9);
+                     this.drawStatusIcon(batch, n16, n14, n15 + 63, 27);
                   }
                }
 
                if (k * 2 + 1 < foodLevel) {
-                  this.drawTexturedModalRect(n16, n14, n15 + 36, 27, 9, 9);
+                  this.drawStatusIcon(batch, n16, n14, n15 + 36, 27);
                }
 
                if (k * 2 + 1 == foodLevel) {
-                  this.drawTexturedModalRect(n16, n14, n15 + 45, 27, 9, 9);
+                  this.drawStatusIcon(batch, n16, n14, n15 + 45, 27);
                }
             }
          } else if (ridingEntity instanceof EntityLivingBase) {
@@ -1025,13 +1059,13 @@ public class GuiIngame extends Gui {
                   }
 
                   int n21 = n3 - idx * 8 - 9;
-                  this.drawTexturedModalRect(n21, n19, b4 + b5 * 9, 9, 9, 9);
+                  this.drawStatusIcon(batch, n21, n19, b4 + b5 * 9, 9);
                   if (idx * 2 + 1 + m < n17) {
-                     this.drawTexturedModalRect(n21, n19, b4 + 36, 9, 9, 9);
+                     this.drawStatusIcon(batch, n21, n19, b4 + 36, 9);
                   }
 
                   if (idx * 2 + 1 + m == n17) {
-                     this.drawTexturedModalRect(n21, n19, b4 + 45, 9, 9, 9);
+                     this.drawStatusIcon(batch, n21, n19, b4 + 45, 9);
                   }
                }
 
@@ -1047,9 +1081,9 @@ public class GuiIngame extends Gui {
 
             for (int index = 0; index < n22 + n23; index++) {
                if (index < n22) {
-                  this.drawTexturedModalRect(n3 - index * 8 - 9, n7, 16, 18, 9, 9);
+                  this.drawStatusIcon(batch, n3 - index * 8 - 9, n7, 16, 18);
                } else {
-                  this.drawTexturedModalRect(n3 - index * 8 - 9, n7, 25, 18, 9, 9);
+                  this.drawStatusIcon(batch, n3 - index * 8 - 9, n7, 25, 18);
                }
             }
          }
