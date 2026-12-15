@@ -21,9 +21,10 @@ public final class ItemModelListCache {
    /** Key of a draw that cannot be shared. */
    public static final long NO_KEY = Long.MIN_VALUE;
    private static final long WHITE_KEY = 0xFFFFFFFFL;
-   private static final int SLOTS = 4;
+   private static final int SLOTS = 8;
    // A colour other than white is compiled only when it is requested again after this long (rainbow glints never are).
    private static final long STABLE_NS = 40000000L;
+   private static final long IDLE_NS = 1000000000L;
    private static final int MAX_MODELS = 4096;
    private static final int[] NO_TINT = new int[0];
    private final IdentityHashMap<IBakedModel, Entry> entries = new IdentityHashMap<IBakedModel, Entry>();
@@ -40,9 +41,10 @@ public final class ItemModelListCache {
       private final int[] lists = new int[SLOTS];
       private final long[] lastUsed = new long[SLOTS];
       private boolean seenWhite;
-      private boolean hasPending;
-      private long pendingKey;
-      private long pendingSince;
+      private final long[] pendingKeys = new long[SLOTS];
+      private final long[] pendingSince = new long[SLOTS];
+      private final long[] pendingSeen = new long[SLOTS];
+      private int pending;
    }
 
    /** Every quad in one colour: white, or the glint colour. */
@@ -130,23 +132,67 @@ public final class ItemModelListCache {
 
    /** Returns a fresh list id when this key should be compiled now, or 0 to draw it the normal way this time. */
    public int beginCompile(Entry entry, long key, long now) {
+      int pending = -1;
       if (key == WHITE_KEY) {
          if (!entry.seenWhite) {
             entry.seenWhite = true;
             return 0;
          }
-      } else if (!entry.hasPending || entry.pendingKey != key) {
-         entry.hasPending = true;
-         entry.pendingKey = key;
-         entry.pendingSince = now;
-         return 0;
-      } else if (now - entry.pendingSince < STABLE_NS) {
-         return 0;
       } else {
-         entry.hasPending = false;
+         pending = pendingSlot(entry, key, now);
+         if (pending < 0 || now - entry.pendingSince[pending] < STABLE_NS) {
+            return 0;
+         }
+      }
+
+      if (!hasRoom(entry, now)) {
+         return 0;
+      }
+
+      if (pending >= 0) {
+         int last = --entry.pending;
+         entry.pendingKeys[pending] = entry.pendingKeys[last];
+         entry.pendingSince[pending] = entry.pendingSince[last];
+         entry.pendingSeen[pending] = entry.pendingSeen[last];
       }
 
       return GL11.glGenLists(1);
+   }
+
+   private static int pendingSlot(Entry entry, long key, long now) {
+      int slot = 0;
+
+      for (int i = 0; i < entry.pending; i++) {
+         if (entry.pendingKeys[i] == key) {
+            entry.pendingSeen[i] = now;
+            return i;
+         }
+
+         if (entry.pendingSeen[i] < entry.pendingSeen[slot]) {
+            slot = i;
+         }
+      }
+
+      if (entry.pending < SLOTS) {
+         slot = entry.pending++;
+      } else if (now - entry.pendingSeen[slot] < STABLE_NS) {
+         return -1;
+      }
+
+      entry.pendingKeys[slot] = key;
+      entry.pendingSince[slot] = now;
+      entry.pendingSeen[slot] = now;
+      return -1;
+   }
+
+   private static boolean hasRoom(Entry entry, long now) {
+      for (int i = 0; i < SLOTS; i++) {
+         if (entry.lists[i] == 0 || now - entry.lastUsed[i] >= IDLE_NS) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    /** Registers a list compiled after {@link #beginCompile}; the least recently used one makes room if needed. */
