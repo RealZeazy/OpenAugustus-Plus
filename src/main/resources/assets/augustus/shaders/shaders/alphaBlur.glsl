@@ -1,6 +1,7 @@
 #version 120
 
 uniform sampler2D texture;
+uniform sampler2D mask;
 uniform vec2 texelSize;
 uniform vec2 direction;
 uniform float sigma;
@@ -13,6 +14,10 @@ float gaussian(float x, float sigma) {
 }
 
 void main() {
+    if (direction.y > 0.0 && texture2D(mask, uv).a > 0.0) {
+        discard;
+    }
+
     float radius = floor(1.75 * sigma);
     vec2 step = texelSize * direction;
 

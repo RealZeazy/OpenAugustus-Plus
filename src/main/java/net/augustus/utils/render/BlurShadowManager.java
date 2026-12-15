@@ -9,6 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.renderer.shader.ShaderPipeline;
+import net.minecraft.client.shader.Framebuffer;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL11;
 import net.minecraft.client.settings.VideoSettings;
 
 public final class BlurShadowManager {
@@ -60,13 +63,18 @@ public final class BlurShadowManager {
       return hudCompositionActive;
    }
 
+   public static boolean hasHudEffects() {
+      return ClientManagers.moduleManager.blur.isToggled() || ClientManagers.moduleManager.shadow.isToggled()
+         || !hudBlurQueue.isEmpty() || !hudPostBlurQueue.isEmpty() || !shadowQueue.isEmpty();
+   }
+
    public static boolean isShadersCompatible() {
       return !VideoSettings.current().ofFastRender && !RenderDevice.isAntialiasing() && !VideoSettings.isAnisotropicFiltering();
    }
 
    public static void submitRenderTask(boolean flag, RenderPassTask renderPassTask) {
       if (!isInRenderPass()) {
-         if (isShadersCompatible() && !ShaderPipeline.isShadowPass) {
+         if ((shadowState >= 1 || blurState >= 1) && isShadersCompatible() && !ShaderPipeline.isShadowPass) {
             if (shadowState >= 1 && guiLayerState == 0) {
                if (flag) {
                   ClientManagers.moduleManager.shadow.bindShadowMaskFramebuffer();
@@ -221,11 +229,29 @@ public final class BlurShadowManager {
       }
    }
 
+   public static void bindMask(Framebuffer mask, boolean viewport, boolean firstDraw) {
+      mask.bindFramebuffer(viewport);
+      if (firstDraw) {
+         GL11.glPushAttrib(GL11.GL_SCISSOR_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT);
+         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+         GL11.glDepthMask(true);
+         GL11.glColorMask(true, true, true, true);
+         GL11.glClearColor(1.0F, 1.0F, 1.0F, 0.0F);
+         GL11.glClearDepth(1.0);
+         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+         GL11.glPopAttrib();
+      }
+   }
+
    public static void flushRenderQueues(ScaledResolution sr, boolean flag) {
       if (!isShadersCompatible()) {
          warnIncompatibleSettings();
       } else {
-         savedGlState.capture((RenderPassTask)null);
+         boolean restoreTarget = ShaderPipeline.shaderPackLoaded || !Display.isActive();
+         BlurShadowRenderQueue postBlur = flag ? guiPostBlurQueue : hudPostBlurQueue;
+         if (!hudBlurQueue.isEmpty() || !guiBlurQueue.isEmpty() || !postBlur.isEmpty() || !flag && !shadowQueue.isEmpty()) {
+            savedGlState.capture(null);
+         }
          if (ClientManagers.moduleManager.blur.isToggled() && (ClientManagers.moduleManager.blur.inScreens.getValue() || !flag)
             || ClientManagers.moduleManager.blur.inScreens.getValue() && flag) {
             enterRenderPass();
@@ -233,7 +259,9 @@ public final class BlurShadowManager {
                blurShaderRenderer.beginMaskCapture(true, false);
                ShaderRenderPass blur = ShaderRenderPass.BLUR;
                hudBlurQueue.flush(blur);
-               blurShaderRenderer.endMaskCapture();
+               if (restoreTarget) {
+                  blurShaderRenderer.endMaskCapture();
+               }
                savedGlState.restore((ShaderRenderPass)null);
             }
 
@@ -241,7 +269,9 @@ public final class BlurShadowManager {
                blurShaderRenderer.beginMaskCapture(true, true);
                ShaderRenderPass blur2 = ShaderRenderPass.BLUR;
                guiBlurQueue.flush(blur2);
-               blurShaderRenderer.endMaskCapture();
+               if (restoreTarget) {
+                  blurShaderRenderer.endMaskCapture();
+               }
                savedGlState.restore((ShaderRenderPass)null);
             }
 
@@ -249,10 +279,9 @@ public final class BlurShadowManager {
             blurShaderRenderer.renderBlurPass(flag, (int)Augustus.getInstance().getModuleManager().blur.sigma.getValue());
          }
 
-         BlurShadowRenderQueue blurShadowRenderQueue = flag ? guiPostBlurQueue : hudPostBlurQueue;
-         if (!blurShadowRenderQueue.isEmpty()) {
+         if (!postBlur.isEmpty()) {
             enterRenderPass();
-            blurShadowRenderQueue.flush(ShaderRenderPass.POST_BLUR);
+            postBlur.flush(ShaderRenderPass.POST_BLUR);
             exitRenderPass();
             savedGlState.restore((ShaderRenderPass)null);
          }
@@ -264,7 +293,9 @@ public final class BlurShadowManager {
                ShaderRenderPass shadow = ShaderRenderPass.SHADOW;
                shadowQueue.flush(shadow);
                exitRenderPass();
-               ClientManagers.moduleManager.shadow.unbindShadowMaskFramebuffer();
+               if (restoreTarget || !ClientManagers.moduleManager.shadow.isToggled()) {
+                  ClientManagers.moduleManager.shadow.unbindShadowMaskFramebuffer();
+               }
                savedGlState.restore((ShaderRenderPass)null);
             }
 

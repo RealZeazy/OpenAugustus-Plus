@@ -472,7 +472,7 @@ public abstract class Render implements IEntityRenderer {
          int n2 = (int)Math.round(fontRenderer.getStringWidthFloat(label)) / 2;
          int b = "deadmau5".equals(str) ? -10 : 0;
          float y = (float)d2 + entity.height + 0.5F;
-         if (RenderManager.PLAYERS.recordingName()
+         if (RenderManager.PLAYERS.recordingName(entity)
             && NameTagBatch.record(entity, fontRenderer, label, n2, b, (float)d, y, (float)d3,
             this.renderManager.playerViewY, this.renderManager.playerViewX)) {
             return;

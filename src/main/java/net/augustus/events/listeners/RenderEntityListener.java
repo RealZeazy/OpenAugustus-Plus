@@ -11,6 +11,10 @@ public interface RenderEntityListener {
 
    void onRenderEntity(EventRenderEntity event);
 
+   default boolean needsImmediateRender(EntityLivingBase entity) {
+      return true;
+   }
+
    static void onRenderEntity(EntityLivingBase entity, RendererLivingEntity rendererLivingEntity, float f, double d, double d2, double d3) {
       EventRenderEntity.reset(RENDER_ENTITY_EVENT, entity, rendererLivingEntity, f, d, d2, d3);
       EventManager.getEventBus().post(31, RENDER_ENTITY_EVENT);

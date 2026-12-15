@@ -45,6 +45,11 @@ public class GuiIngameHook extends GuiIngame implements MC {
 
       this.disableVignette = true;
       HudBlurCompositor.beginHudCapture();
+      this.directHud = !BlurShadowManager.isHudCompositionActive() && BlurShadowManager.isShadersCompatible();
+      if (this.directHud) {
+         this.renderVanillaCrosshair(sr);
+         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
+      }
       super.renderGameOverlay(f);
       this.disableVignette = false;
 
@@ -74,7 +79,8 @@ public class GuiIngameHook extends GuiIngame implements MC {
       } catch (Exception e) {
       }
 
-      HudBlurCompositor.compositeHud(sr, false, () -> this.renderVanillaCrosshair(sr));
+      HudBlurCompositor.compositeHud(sr, false, this.directHud ? null : () -> this.renderVanillaCrosshair(sr));
+      this.directHud = false;
    }
 
    private static void renderHelmetSlot(int n, int n2, boolean flag, ShaderRenderPass shaderRenderPass) {

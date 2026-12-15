@@ -481,6 +481,11 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
    }
 
    @Override
+   public boolean needsImmediateRender(EntityLivingBase entity) {
+      return entity == mc.thePlayer || this.isPlayerModelEspMode(this.targetESP) && ClientManagers.moduleManager.packetHandler.isDelayingIncoming();
+   }
+
+   @Override
    public void onRenderEntity(EventRenderEntity event) {
       EntityLivingBase entity = event.getEntity();
       if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() && this.isRenderTarget(entity)) {

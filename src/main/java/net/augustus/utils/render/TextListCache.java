@@ -1,6 +1,7 @@
 package net.augustus.utils.render;
 
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.Arrays;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -18,8 +19,10 @@ public final class TextListCache {
    public static final int FLAG_CUSTOM_COLORS = 16;
    public static final int FLAG_NAME_TAG = 32;
    public static final int FLAG_LOCAL_TEXT = 128;
+   public static final int FLAG_HUD_ATLAS = 256;
    private static final int FLAG_BUFFERED_NAME = 64;
    private static final int MAX_BUFFERED_NAMES = 256;
+   private static final int MAX_HUD_ROWS = 256;
    private static final int BUCKETS = 2048;
    private static final int MAX_ENTRIES = 6144;
    private static final long SWEEP_INTERVAL_NS = 2000000000L;
@@ -33,6 +36,7 @@ public final class TextListCache {
    private int size;
    private int bufferedNames;
    private int bufferedText;
+   private int hudRows;
    private ByteBuffer nameData;
    private int epoch = globalEpoch;
    private long lastSweep;
@@ -50,6 +54,7 @@ public final class TextListCache {
       public int requests;
       public int list;
       public NameTagMesh mesh;
+      public int[] hudVertices;
       public boolean reusableName;
       public boolean local;
       public float originX;
@@ -188,7 +193,26 @@ public final class TextListCache {
       return true;
    }
 
+   public void captureHudRow(Entry entry, WorldRenderer renderer, int first) {
+      if (entry.requests < 2 || this.hudRows >= MAX_HUD_ROWS || entry.hudVertices != null || renderer.isMultiTexture()) {
+         return;
+      }
+
+      int stride = renderer.getVertexFormat().getIntegerSize();
+      IntBuffer data = renderer.getByteBuffer().asIntBuffer();
+      data.position(first * stride);
+      int[] vertices = new int[(renderer.getVertexCount() - first) * stride];
+      data.get(vertices);
+      entry.hudVertices = vertices;
+      this.hudRows++;
+   }
+
    private void release(Entry entry) {
+      if (entry.hudVertices != null) {
+         entry.hudVertices = null;
+         this.hudRows--;
+      }
+
       if (entry.list != 0) {
          GL11.glDeleteLists(entry.list, 1);
          entry.list = 0;
@@ -233,6 +257,7 @@ public final class TextListCache {
       this.size = 0;
       this.bufferedNames = 0;
       this.bufferedText = 0;
+      this.hudRows = 0;
    }
 
    public void clear() {

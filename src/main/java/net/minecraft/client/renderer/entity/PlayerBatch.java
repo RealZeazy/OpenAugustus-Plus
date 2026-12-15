@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import java.io.IOException;
 import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.ResourceLocation;
 import org.apache.logging.log4j.LogManager;
+import org.lwjgl.opengl.ARBBaseInstance;
 import org.lwjgl.opengl.ARBDrawInstanced;
 import org.lwjgl.opengl.ARBInstancedArrays;
 import org.lwjgl.opengl.Display;
@@ -33,10 +35,17 @@ final class PlayerBatch {
    private final List<Group> groups = new ArrayList<>();
    private final PlayerMesh cube = PlayerMesh.cube();
    private FloatBuffer upload = GLAllocation.createDirectFloatBuffer(STRIDE * 256);
+   private final IntBuffer state = GLAllocation.createDirectIntBuffer(16);
    private GLCapabilities context;
    private PlayerProgram program;
    private boolean disabled;
+   private boolean layoutReady;
    private int array, buffer, used;
+
+   private int binding(int key) {
+      GL11.glGetIntegerv(key, this.state);
+      return this.state.get(0);
+   }
 
    boolean begin() {
       Display.requireCurrent();
@@ -46,7 +55,7 @@ final class PlayerBatch {
          this.context = gl;
       }
       if (this.disabled || !gl.OpenGL30 || !(gl.OpenGL33 || gl.GL_ARB_instanced_arrays && (gl.OpenGL31 || gl.GL_ARB_draw_instanced))
-         || GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != 0) {
+         || this.binding(GL20.GL_CURRENT_PROGRAM) != 0) {
          return false;
       }
       if (this.program == null) {
@@ -87,7 +96,7 @@ final class PlayerBatch {
 
    static final class Group {
       private float[] data = new float[STRIDE * 16];
-      private int floats, pass;
+      private int floats, pass, first;
       private boolean glint;
       private ResourceLocation texture;
       private PlayerMesh mesh;
@@ -113,8 +122,8 @@ final class PlayerBatch {
 
    int flush(TextureManager textures) {
       if (this.used == 0) return 0;
-      int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-      int vbo = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+      int vao = this.binding(GL30.GL_VERTEX_ARRAY_BINDING);
+      int vbo = this.binding(GL15.GL_ARRAY_BUFFER_BINDING);
       int unit = GlStateManager.getActiveTextureUnit();
       int texture = GlStateManager.getBoundTexture(0);
       int draws = 0;
@@ -124,14 +133,17 @@ final class PlayerBatch {
          GL11.glDisable(GL11.GL_CULL_FACE);
          GL11.glDisable(GL11.GL_ALPHA_TEST);
          GL30.glBindVertexArray(this.array);
-         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.buffer);
-         for (int i = 0; i < 13; ++i) {
-            GL20.glEnableVertexAttribArray(i);
-            if (i >= 4) {
-               GL20.glVertexAttribPointer(i, 4, GL11.GL_FLOAT, false, STRIDE * 4, (i - 4) * 16L);
-               if (this.context.OpenGL33) GL33.glVertexAttribDivisor(i, 1);
-               else ARBInstancedArrays.glVertexAttribDivisorARB(i, 1);
+         if (!this.layoutReady) {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.buffer);
+            for (int i = 0; i < 13; ++i) {
+               GL20.glEnableVertexAttribArray(i);
+               if (i >= 4) {
+                  GL20.glVertexAttribPointer(i, 4, GL11.GL_FLOAT, false, STRIDE * 4, (i - 4) * 16L);
+                  if (this.context.OpenGL33) GL33.glVertexAttribDivisor(i, 1);
+                  else ARBInstancedArrays.glVertexAttribDivisorARB(i, 1);
+               }
             }
+            this.layoutReady = true;
          }
          this.program.bind();
          int floats = 0;
@@ -148,13 +160,24 @@ final class PlayerBatch {
                group.floats = 0;
             }
          }
-         if (this.upload.position() > 0) {
+         int skins = this.upload.position() / STRIDE;
+         for (int i = 0; i < this.used; ++i) {
+            Group group = this.groups.get(i);
+            group.first = this.upload.position() / STRIDE;
+            this.upload.put(group.data, 0, group.floats);
+         }
+         this.upload.flip();
+         if (this.baseInstance()) {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.buffer);
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.upload, GL15.GL_STREAM_DRAW);
+         }
+         if (skins > 0) {
             GL13.glActiveTexture(GL13.GL_TEXTURE2);
-            int old = GL11.glGetInteger(GL30.GL_TEXTURE_BINDING_2D_ARRAY);
+            int old = this.binding(GL30.GL_TEXTURE_BINDING_2D_ARRAY);
             try {
                GL11.glBindTexture(GL30.GL_TEXTURE_2D_ARRAY, this.skins.texture());
                GL13.glActiveTexture(GL13.GL_TEXTURE0);
-               draws += this.draw(this.cube, true, false);
+               draws += this.draw(this.cube, true, false, 0, skins);
             } finally {
                GL13.glActiveTexture(GL13.GL_TEXTURE2);
                GL11.glBindTexture(GL30.GL_TEXTURE_2D_ARRAY, old);
@@ -169,9 +192,7 @@ final class PlayerBatch {
                ITextureObject atlas = pass == ITEM ? textures.getTexture(TextureMap.locationBlocksTexture) : null;
                if (atlas != null) atlas.setBlurMipmap(false, false);
                try {
-                  this.upload.clear();
-                  this.upload.put(group.data, 0, group.floats);
-                  draws += this.draw(group.mesh, false, group.glint);
+                  draws += this.draw(group.mesh, false, group.glint, group.first, group.floats / STRIDE);
                } finally {
                   if (atlas != null) atlas.restoreLastBlurMipmap();
                }
@@ -189,17 +210,23 @@ final class PlayerBatch {
       }
    }
 
-   private int draw(PlayerMesh mesh, boolean layers, boolean glint) {
+   private boolean baseInstance() {
+      return this.context.OpenGL42 || this.context.GL_ARB_base_instance;
+   }
+
+   private int draw(PlayerMesh mesh, boolean layers, boolean glint, int first, int instances) {
       boolean item = mesh != this.cube;
       mesh.bind();
       GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, PlayerMesh.STRIDE * 4, 0L);
       GL20.glVertexAttribPointer(1, 3, GL11.GL_FLOAT, false, PlayerMesh.STRIDE * 4, 12L);
       GL20.glVertexAttribPointer(2, 4, GL11.GL_FLOAT, false, PlayerMesh.STRIDE * 4, 24L);
       GL20.glVertexAttribPointer(3, 2, GL11.GL_FLOAT, false, PlayerMesh.STRIDE * 4, 40L);
-      GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.buffer);
-      this.upload.flip();
-      int instances = this.upload.remaining() / STRIDE;
-      GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.upload, GL15.GL_STREAM_DRAW);
+      if (!this.baseInstance()) {
+         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.buffer);
+         this.upload.limit((first + instances) * STRIDE);
+         this.upload.position(first * STRIDE);
+         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.upload, GL15.GL_STREAM_DRAW);
+      }
       GL11.glDepthMask(!glint);
       GL11.glDepthFunc(glint ? GL11.GL_EQUAL : GL11.GL_LEQUAL);
       if (glint) {
@@ -215,8 +242,13 @@ final class PlayerBatch {
       int passes = glint ? 2 : 1;
       for (int pass = 0; pass < passes; pass++) {
          this.program.select(item, layers, glint ? pass + 1 : 0);
-         if (this.context.OpenGL31) GL31.glDrawArraysInstanced(GL11.GL_QUADS, 0, count, instances);
-         else ARBDrawInstanced.glDrawArraysInstancedARB(GL11.GL_QUADS, 0, count, instances);
+         if (this.baseInstance()) {
+            ARBBaseInstance.glDrawArraysInstancedBaseInstance(GL11.GL_QUADS, 0, count, instances, first);
+         } else if (this.context.OpenGL31) {
+            GL31.glDrawArraysInstanced(GL11.GL_QUADS, 0, count, instances);
+         } else {
+            ARBDrawInstanced.glDrawArraysInstancedARB(GL11.GL_QUADS, 0, count, instances);
+         }
       }
       return passes;
    }
@@ -247,6 +279,7 @@ final class PlayerBatch {
       }
       this.program = null;
       this.buffer = this.array = 0;
+      this.layoutReady = false;
       this.context = null;
       this.disabled = false;
    }

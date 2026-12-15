@@ -27,6 +27,8 @@ import net.augustus.utils.render.TextListCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlBlendState;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderCounters;
 import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -46,6 +48,7 @@ import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.util.ResourceLocation;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 
 public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadListener {
@@ -85,6 +88,8 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    // Set while a string is built when its commands differ from draw to draw (obfuscated text picks random glyphs).
    private boolean listDynamic;
    private int activePage = -1;
+   private WorldRenderer nameTagTarget;
+   private HudGlyphAtlas hudAtlas;
    private Pattern serverIpPattern;
    private Pattern customDomainPattern;
    private Pattern altDomainPattern;
@@ -640,6 +645,10 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          this.listCache.clear();
       } finally {
          this.widths.clear();
+         if (this.hudAtlas != null) {
+            this.hudAtlas.release();
+            this.hudAtlas = null;
+         }
          NameTagBatch.release(this);
          NameTagBackground.clear();
       }
@@ -781,8 +790,8 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       }
 
       int page = ch >>> 8;
-      boolean triangles = VideoSettings.isQuadsToTriangles();
-      if (this.activePage != page) {
+      boolean triangles = this.nameTagTarget == null && VideoSettings.isQuadsToTriangles();
+      if (this.nameTagTarget == null && this.activePage != page) {
          this.finishUnicodeRun();
          this.loadGlyphTexture(page);
          GL11.glBegin(triangles ? GL11.GL_TRIANGLES : GL11.GL_QUADS);
@@ -797,6 +806,13 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       float slant = italic ? 1.0F : 0.0F;
       float right = this.posX + span / 2.0F;
       float bottom = this.posY + 7.99F;
+      if (this.nameTagTarget != null) {
+         this.nameTagVertex(right + slant, this.posY, page, u + span, v);
+         this.nameTagVertex(this.posX + slant, this.posY, page, u, v);
+         this.nameTagVertex(this.posX - slant, bottom, page, u, v + 15.98F);
+         this.nameTagVertex(right - slant, bottom, page, u + span, v + 15.98F);
+         return width / 2.0F + 1.0F;
+      }
       this.setColor(this.red, this.green, this.blue, this.alpha);
 
       // Keep the strip's top-right to bottom-left diagonal and final texture coordinate.
@@ -824,6 +840,125 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       this.bidiFlag = flag;
    }
 
+   static boolean canBatchHudText(String text) {
+      return canBatchHudText(text, false);
+   }
+
+   static boolean canBatchHudText(String text, boolean pages) {
+      if (text == null || text.length() > (pages ? 512 : 128)) return false;
+      for (int i = 0; i < text.length(); i++) {
+         char ch = text.charAt(i);
+         if (ch == '§') {
+            if (++i == text.length() || "0123456789abcdeflor".indexOf(Character.toLowerCase(text.charAt(i))) < 0) return false;
+         } else if (ch < ' ' || (ch >= ASCII_CHAR_LOOKUP.length || ASCII_CHAR_LOOKUP[ch] < 0)
+            && (!pages || Character.isISOControl(ch) || Character.isSurrogate(ch))) {
+            return false;
+         }
+      }
+      return true;
+   }
+
+   private static boolean unshifted(WorldRenderer buffer) {
+      return buffer.getXOffset() == 0 && buffer.getYOffset() == 0 && buffer.getZOffset() == 0;
+   }
+
+   final class HudBatch implements AutoCloseable {
+      private final boolean vanilla;
+      private final boolean pages;
+      private WorldRenderer target;
+
+      HudBatch() {
+         this(false);
+      }
+
+      HudBatch(boolean vanilla) {
+         this.vanilla = vanilla;
+         this.pages = vanilla && !ShaderPipeline.shaderPackLoaded && nameTagAtlas() != null
+            && GL.getCapabilities().OpenGL30 && GlStateManager.getActiveTextureUnit() == OpenGlHelper.defaultTexUnit
+            && unshifted(Tessellator.getInstance().getWorldRenderer());
+      }
+
+      void draw(String text, int x, int y, int color, boolean shadow, boolean filter) {
+         if (filter) text = filterText(text, false);
+         if (RenderCounters.ENABLED && this.vanilla) RenderCounters.hudRows++;
+         int layers = shadow ? TextListCache.FLAG_SHADOW : 0;
+         if (ShaderPipeline.shaderPackLoaded || nameTagAtlas() == null || !canBatchHudText(text, this.pages)) {
+            this.fallback(text, x, y, color, layers);
+            return;
+         }
+
+         int flags = listFlags(layers, false) | (this.pages ? TextListCache.FLAG_HUD_ATLAS : 0);
+         TextListCache.Entry row = listCache.get(text, x, y, color, flags, 1.0F, System.nanoTime());
+         int[] vertices = row.hudVertices;
+         if (this.pages && vertices == null) {
+            vertices = this.buildRow(text, x, y, color, shadow);
+            if (vertices == null) {
+               this.fallback(text, x, y, color, layers);
+               return;
+            }
+         }
+
+         if (this.target == null) {
+            enableAlpha();
+            GlStateManager.getBlendState(oldBlendState);
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(770, 771);
+            if (!this.pages) bindTexture(locationFontTexture);
+            this.target = Tessellator.getInstance().getWorldRenderer();
+            this.target.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+         }
+         int first = this.target.getVertexCount();
+         if (vertices != null) {
+            this.target.addVertexData(vertices);
+         } else {
+            this.renderRow(text, x, y, color, shadow, this.target);
+         }
+         if (row.hudVertices == null) listCache.captureHudRow(row, this.target, first);
+      }
+
+      private void fallback(String text, int x, int y, int color, int layers) {
+         if (RenderCounters.ENABLED && this.vanilla) RenderCounters.hudFallbacks++;
+         close();
+         drawPreparedString(text, x, y, color, layers, false, 1.0F);
+      }
+
+      private void renderRow(String text, int x, int y, int color, boolean shadow, WorldRenderer output) {
+         resetStyles();
+         if (shadow) renderStringShadow(text, x + 1, y + 1, color, output, false);
+         renderStringForeground(text, x, y, color, output, false);
+      }
+
+      private int[] buildRow(String text, int x, int y, int color, boolean shadow) {
+         if (hudAtlas == null) hudAtlas = new HudGlyphAtlas();
+         WorldRenderer output = hudAtlas.scratch;
+         output.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+         nameTagTarget = output;
+         try {
+            this.renderRow(text, x, y, color, shadow, output);
+            return hudAtlas.pack(FontRenderer.this, output.getVertexState().getRawBuffer());
+         } finally {
+            nameTagTarget = null;
+            output.finishDrawing();
+            output.reset();
+         }
+      }
+
+      @Override
+      public void close() {
+         if (this.target != null) {
+            try {
+               if (this.pages) hudAtlas.bind();
+               Tessellator.getInstance().draw();
+               if (RenderCounters.ENABLED && this.vanilla) RenderCounters.hudDraws++;
+            } finally {
+               this.target = null;
+               if (this.pages) bindTexture(locationFontTexture);
+               GlStateManager.setBlendState(oldBlendState);
+            }
+         }
+      }
+   }
+
    public int drawStringInternal(String str, float f, float f2, int n, boolean flag, boolean flag2, boolean flag3, boolean flag4, float f3) {
       String text = flag2 ? this.filterText(str, !flag3) : str;
       return this.drawPreparedString(text, f, f2, n, flag ? TextListCache.FLAG_SHADOW : 0, flag4, f3);
@@ -839,17 +974,26 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
          ? this.locationFontTexture : null;
    }
 
+   private void nameTagVertex(float x, float y, int page, float u, float v) {
+      this.nameTagTarget.pos(x, y, page + 1).tex(u / 256.0F, v / 256.0F).color(this.red, this.green, this.blue, this.alpha).endVertex();
+   }
+
+   public void bindNameTagPage(int page) {
+      this.bindTexture(page == 0 ? this.locationFontTexture : this.getUnicodePageLocation(page - 1));
+   }
+
    public int[] buildNameTag(String text, int x, WorldRenderer target) {
-      if (this.nameTagAtlas() == null || ShaderPipeline.shaderPackLoaded || !NameTagMesh.accepts(text)) {
+      if (this.nameTagAtlas() == null || ShaderPipeline.shaderPackLoaded || !NameTagMesh.accepts(text, true)) {
          return null;
       }
-      // This subset uses only renderDefaultChar, with no immediate decorations or page switches.
       this.resetStyles();
       target.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+      this.nameTagTarget = target;
       try {
          this.renderStringForeground(text, x, 0, 0x20FFFFFF, target, false);
          return target.getVertexState().getRawBuffer();
       } finally {
+         this.nameTagTarget = null;
          target.finishDrawing();
          target.reset();
       }

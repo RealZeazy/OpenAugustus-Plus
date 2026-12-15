@@ -23,7 +23,9 @@ import net.augustus.utils.TextFormatUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.render.RenderSystemAssetLoader;
 import net.augustus.utils.render.ShaderRenderPass;
+import net.augustus.utils.shader.ShaderProgram;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -83,6 +85,8 @@ public class GuiIngame extends Gui {
    private boolean recordIsPlaying;
    public float prevVignetteBrightness = 1.0F;
    public boolean disableVignette = false;
+   protected boolean directHud;
+   private ShaderProgram hotbarShader;
    private int remainingHighlightTicks;
    private ItemStack highlightingItemStack;
    private final GuiOverlayDebug overlayDebug;
@@ -250,6 +254,72 @@ public class GuiIngame extends Gui {
       }
    }
 
+   private void drawVanillaScoreboard(ScoreObjective objective, ScaledResolution resolution, ArrayList<?> scores, int width) {
+      FontRenderer font = this.getFontRenderer();
+      int height = scores.size() * font.FONT_HEIGHT;
+      int left = resolution.getScaledWidth() - width - 3;
+      int right = resolution.getScaledWidth() - 1;
+      int bottom = resolution.getScaledHeight() / 2 + height / 3;
+      int top = bottom - height;
+
+      ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer("");
+      Tessellator tessellator = Tessellator.getInstance();
+      WorldRenderer background = tessellator.getWorldRenderer();
+      GlStateManager.enableBlend();
+      GlStateManager.disableTexture2D();
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+      try {
+         background.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+         scoreboardRect(background, left - 2, right, top - 1, bottom, 80);
+         scoreboardRect(background, left - 2, right, top - 1 - font.FONT_HEIGHT, top - 1, 96);
+         tessellator.draw();
+      } finally {
+         GlStateManager.enableTexture2D();
+         GlStateManager.disableBlend();
+      }
+
+      try (FontRenderer.HudBatch rows = font.new HudBatch(true)) {
+         this.drawScoreRows(rows, objective.getScoreboard(), scores, left, right, bottom, false);
+         String title = scoreboardText(objective.getDisplayName(), true);
+         rows.draw(title, left + width / 2 - font.getStringWidth(title) / 2, top - font.FONT_HEIGHT, -1, false, true);
+      }
+   }
+
+   private static void scoreboardRect(WorldRenderer out, int left, int right, int top, int bottom, int alpha) {
+      out.pos(right, top, 0).color(0, 0, 0, alpha).endVertex();
+      out.pos(left, top, 0).color(0, 0, 0, alpha).endVertex();
+      out.pos(left, bottom, 0).color(0, 0, 0, alpha).endVertex();
+      out.pos(right, bottom, 0).color(0, 0, 0, alpha).endVertex();
+   }
+
+   private void drawScoreRows(FontRenderer.HudBatch rows, Scoreboard board, Iterable<?> scores,
+                              int left, int right, int y, boolean shadow) {
+      FontRenderer font = this.getFontRenderer();
+      for (Object entry : scores) {
+         y -= font.FONT_HEIGHT;
+         Score score = (Score)entry;
+         String name = score.getPlayerName();
+         rows.draw(scoreboardText(ScorePlayerTeam.formatPlayerName(board.getPlayersTeam(name), name), false), left, y, -1, shadow, true);
+         if (!ClientManagers.moduleManager.scoreboard.isToggled()) {
+            String points = EnumChatFormatting.RED + "" + score.getScorePoints();
+            rows.draw(points, right - font.getStringWidth(points), y, -1, false, true);
+         }
+      }
+   }
+
+   private static String scoreboardText(String text, boolean title) {
+      if (AntiStrike.DOMAIN_PATTERN.matcher(text).find()) {
+         if (title) ClientManagers.moduleManager.antiStrike.updateScoreboardTitleServer(text);
+         else ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer(text);
+         if (ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.replaceServerName.getValue()) {
+            return TextFormatUtil.extractFormattingCodes(text.split("\\.")[0], (char)167) + "Augustus.top";
+         }
+      } else if (title) {
+         ClientManagers.moduleManager.antiStrike.updateScoreboardTitleServer("");
+      }
+      return text;
+   }
+
    public void renderScoreboard(ScoreObjective scoreObjective, ScaledResolution sr, boolean flag, boolean flag2) {
       if ((!ClientManagers.moduleManager.scoreboard.remove.getValue() || !ClientManagers.moduleManager.scoreboard.isToggled()) && !ClientManagers.moduleManager.antiStrike.shouldHideScoreboard()) {
          Scoreboard scoreboard = scoreObjective.getScoreboard();
@@ -268,6 +338,13 @@ public class GuiIngame extends Gui {
             String str = ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(((Score)obj).getPlayerName()), ((Score)obj).getPlayerName())
                + (ClientManagers.moduleManager.scoreboard.isToggled() ? "" : ": " + EnumChatFormatting.RED + ((Score)obj).getScorePoints());
             stringWidth = Math.max(stringWidth, this.getFontRenderer().getStringWidth(str));
+         }
+
+         if (!flag && !flag2 && !list2.isEmpty() && !ClientManagers.moduleManager.scoreboard.isToggled()
+            && !ShaderPipeline.shaderPackLoaded && !BlurShadowManager.isInRenderPass()
+            && !BlurShadowManager.isBlurEnabled() && !BlurShadowManager.isShadowEnabled() && !BlurShadowManager.isGuiLayerEnabled()) {
+            this.drawVanillaScoreboard(scoreObjective, sr, list2, stringWidth);
+            return;
          }
 
          int n = list2.size() * this.getFontRenderer().FONT_HEIGHT;
@@ -324,7 +401,6 @@ public class GuiIngame extends Gui {
          BlurShadowManager.submitRenderTask(
             false,
             shaderRenderPass -> {
-               int n8 = 0;
                if (!flag || shaderRenderPass != ShaderRenderPass.NONE) {
                   if (ClientManagers.moduleManager.scoreboard.isToggled() && ClientManagers.moduleManager.scoreboard.rounded.getValue()) {
                      RenderUtil.drawRoundedRect(
@@ -335,61 +411,35 @@ public class GuiIngame extends Gui {
                   }
                }
 
-               for (Object obj2 : list3) {
-                  n8++;
-                  int n15 = n7 - n8 * this.getFontRenderer().FONT_HEIGHT;
-                  if (shaderRenderPass == ShaderRenderPass.NONE) {
-                     Score score = (Score)obj2;
-                     String str3 = ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(score.getPlayerName()), score.getPlayerName());
-                     String str4 = EnumChatFormatting.RED + "" + score.getScorePoints();
-                     if (AntiStrike.DOMAIN_PATTERN.matcher(str3).find()) {
-                        ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer(str3);
-                        if (ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.replaceServerName.getValue()) {
-                           String[] strings = str3.split("\\.");
-                           str3 = new StringBuilder().append(TextFormatUtil.extractFormattingCodes(strings[0], (char)167)).append("Augustus.top").toString();
-                        }
-                     }
-
-                     this.getFontRenderer().drawStringInt(str3, n5, n15, -1, flag2);
-                     if (!ClientManagers.moduleManager.scoreboard.isToggled()) {
-                        this.getFontRenderer().drawString(str4, n4 - this.getFontRenderer().getStringWidth(str4), n15, -1);
-                     }
+               if (shaderRenderPass == ShaderRenderPass.NONE) {
+                  try (FontRenderer.HudBatch rows = this.getFontRenderer().new HudBatch()) {
+                     this.drawScoreRows(rows, scoreboard, list3, n5, n4, n7, flag2);
                   }
+               }
 
-                  if (n8 == list3.size()) {
-                     if (!flag || shaderRenderPass != ShaderRenderPass.NONE) {
-                        if (ClientManagers.moduleManager.scoreboard.isToggled() && ClientManagers.moduleManager.scoreboard.rounded.getValue()) {
-                           RenderUtil.drawRoundedRect(
-                              (float)(n5 - 2), (float)(n15 - this.getFontRenderer().FONT_HEIGHT - 1), (float)n4, (float)(n15 - 1), (float)ClientManagers.moduleManager.scoreboard.roundFactor.getValue(), 1, true, true, false, false, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1610612736))
-                           );
-                           drawRect(n5 - 2, n15 - 1, n4, n15, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1342177280)));
-                        } else {
-                           int n22 = n5 - 2;
-                           int n23 = n15 - this.getFontRenderer().FONT_HEIGHT - 1;
-                           int n24 = n15 - 1;
-                           BlurShadowSettings blurShadowSettings5 = ClientManagers.moduleManager.scoreboard.blurShadowSettings;
-                           drawRect(n22, n23, n4, n24, blurShadowSettings5.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1610612736)));
-                           n22 = n5 - 2;
-                           n23 = n15 - 1;
-                           blurShadowSettings5 = ClientManagers.moduleManager.scoreboard.blurShadowSettings;
-                           drawRect(n22, n23, n4, n15, blurShadowSettings5.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1342177280)));
-                        }
-                     }
-
-                     String displayName = scoreObjective.getDisplayName();
-                     if (AntiStrike.DOMAIN_PATTERN.matcher(displayName).find()) {
-                        ClientManagers.moduleManager.antiStrike.updateScoreboardTitleServer(displayName);
-                        if (ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.replaceServerName.getValue()) {
-                           String[] strings2 = displayName.split("\\.");
-                           displayName = new StringBuilder().append(TextFormatUtil.extractFormattingCodes(strings2[0], (char)167)).append("Augustus.top").toString();
-                        }
+               if (!list3.isEmpty()) {
+                  int n15 = n7 - n3 * this.getFontRenderer().FONT_HEIGHT;
+                  if (!flag || shaderRenderPass != ShaderRenderPass.NONE) {
+                     if (ClientManagers.moduleManager.scoreboard.isToggled() && ClientManagers.moduleManager.scoreboard.rounded.getValue()) {
+                        RenderUtil.drawRoundedRect(
+                           (float)(n5 - 2), (float)(n15 - this.getFontRenderer().FONT_HEIGHT - 1), (float)n4, (float)(n15 - 1), (float)ClientManagers.moduleManager.scoreboard.roundFactor.getValue(), 1, true, true, false, false, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1610612736))
+                        );
+                        drawRect(n5 - 2, n15 - 1, n4, n15, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1342177280)));
                      } else {
-                        String str7 = "";
-                        ClientManagers.moduleManager.antiStrike.updateScoreboardTitleServer(str7);
+                        int n22 = n5 - 2;
+                        int n23 = n15 - this.getFontRenderer().FONT_HEIGHT - 1;
+                        int n24 = n15 - 1;
+                        BlurShadowSettings blurShadowSettings5 = ClientManagers.moduleManager.scoreboard.blurShadowSettings;
+                        drawRect(n22, n23, n4, n24, blurShadowSettings5.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1610612736)));
+                        n22 = n5 - 2;
+                        n23 = n15 - 1;
+                        blurShadowSettings5 = ClientManagers.moduleManager.scoreboard.blurShadowSettings;
+                        drawRect(n22, n23, n4, n15, blurShadowSettings5.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1342177280)));
                      }
-
-                     this.getFontRenderer().drawStringInt(displayName, n5 + n6 / 2 - this.getFontRenderer().getStringWidth(displayName) / 2, n15 - this.getFontRenderer().FONT_HEIGHT, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, (byte)-1)), flag2);
                   }
+
+                  String displayName = scoreboardText(scoreObjective.getDisplayName(), true);
+                  this.getFontRenderer().drawStringInt(displayName, n5 + n6 / 2 - this.getFontRenderer().getStringWidth(displayName) / 2, n15 - this.getFontRenderer().FONT_HEIGHT, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, (byte)-1)), flag2);
                }
             }
          );
@@ -1204,6 +1254,28 @@ public class GuiIngame extends Gui {
       }
    }
 
+   private void drawDirectHotbar(int center, int bottom) {
+      if (this.hotbarShader == null) {
+         this.hotbarShader = new ShaderProgram(RenderSystemAssetLoader.loadAssetString("legacy.vert"), RenderSystemAssetLoader.loadAssetString("hotbar.frag"));
+      }
+
+      boolean alpha = GlStateManager.isAlphaEnabled();
+      GlStateManager.disableAlpha();
+      GlStateManager.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+      this.hotbarShader.bind();
+      try {
+         this.hotbarShader.setUniform1i("widgets", 0);
+         this.hotbarShader.setUniform1f("slot", SilentSlotManager.realHotbarSlot);
+         this.hotbarShader.setUniform1f("alphaRef", alpha ? GlStateManager.getAlphaRef() : 0.0F);
+         this.drawTexturedModalRect(center - 92, bottom - 23, 0, 0, 184, 23);
+      } finally {
+         this.hotbarShader.unbind();
+         if (alpha) {
+            GlStateManager.enableAlpha();
+         }
+      }
+   }
+
    public void renderTooltip(ScaledResolution sr, float f) {
       if (this.mc.getRenderViewEntity() instanceof EntityPlayer) {
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -1213,9 +1285,13 @@ public class GuiIngame extends Gui {
          float zLevel2 = this.zLevel;
          this.zLevel = -90.0F;
          GlStateManager.enableBlend();
-         GlStateManager.blendFunc(770, 771);
-         this.drawTexturedModalRect(n - 91, sr.getScaledHeight() - 22, 0, 0, 182, 22);
-         this.drawTexturedModalRect(n - 91 - 1 + SilentSlotManager.realHotbarSlot * 20, sr.getScaledHeight() - 22 - 1, 0, 22, 24, 22);
+         if (this.directHud) {
+            this.drawDirectHotbar(n, sr.getScaledHeight());
+         } else {
+            GlStateManager.blendFunc(770, 771);
+            this.drawTexturedModalRect(n - 91, sr.getScaledHeight() - 22, 0, 0, 182, 22);
+            this.drawTexturedModalRect(n - 91 - 1 + SilentSlotManager.realHotbarSlot * 20, sr.getScaledHeight() - 22 - 1, 0, 22, 24, 22);
+         }
          this.zLevel = zLevel2;
          GlStateManager.enableRescaleNormal();
          GlStateManager.enableBlend();

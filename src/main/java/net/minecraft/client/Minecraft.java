@@ -5190,7 +5190,9 @@ public class Minecraft implements IThreadListener {
          this.mcProfiler.endSection();
          this.mcProfiler.startSection("render");
          GlStateManager.pushMatrix();
-         GlStateManager.clear(16640);
+         if (this.theWorld == null || this.skipRenderWorld || !this.framebufferMc.isFramebufferSupported()) {
+            GlStateManager.clear(16640);
+         }
          this.framebufferMc.bindFramebuffer(true);
          this.mcProfiler.startSection("display");
          GlStateManager.enableTexture2D();
@@ -5280,7 +5282,11 @@ public class Minecraft implements IThreadListener {
             this.framebufferMc.unbindFramebuffer();
             GlStateManager.popMatrix();
             GlStateManager.pushMatrix();
-            this.framebufferMc.framebufferRender(this.displayWidth, this.displayHeight);
+            if (this.theWorld != null && this.currentScreen == null && !this.skipRenderWorld) {
+               this.framebufferMc.presentWorld(this.displayWidth, this.displayHeight);
+            } else {
+               this.framebufferMc.framebufferRender(this.displayWidth, this.displayHeight);
+            }
             GlStateManager.popMatrix();
             this.mcProfiler.startSection("root");
             if (!flag4) {
@@ -5289,6 +5295,7 @@ public class Minecraft implements IThreadListener {
          }
 
          this.updateDisplay();
+         if (net.minecraft.client.renderer.RenderCounters.ENABLED) net.minecraft.client.renderer.RenderCounters.endFrame();
          Thread.yield();
          this.mcProfiler.startSection("stream");
          this.mcProfiler.startSection("update");

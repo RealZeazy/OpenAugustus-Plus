@@ -754,6 +754,11 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
    }
 
    @Override
+   public boolean needsImmediateRender(EntityLivingBase entity) {
+      return entity == mc.thePlayer || this.currentTarget != null && this.currentTarget.equals(entity) && this.isPlayerModelEspMode(this.targetESP);
+   }
+
+   @Override
    public void onRenderEntity(EventRenderEntity event) {
       switch (this.mode.getSelectedValue()) {
          case "Ping":

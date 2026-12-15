@@ -5,18 +5,22 @@ import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.shader.Framebuffer;
+import org.lwjgl.opengl.GL11;
 
 public final class HudBlurCompositor implements MC {
 
    public static void beginHudCapture() {
-      if (BlurShadowManager.isShadersCompatible()) {
+      BlurShadowManager.disableGuiLayer();
+      if (BlurShadowManager.isShadersCompatible()
+         && (mc.currentScreen != null || ShaderPipeline.shaderPackLoaded || BlurShadowManager.hasHudEffects())) {
          BlurShadowManager.beginHudComposition();
          GlStateManager.clearColor(0.0F, 0.0F, 0.0F, 0.0F);
          mc.getFramebuffer().bindFramebuffer(true);
-         GlStateManager.clear(16640);
+         GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT);
          GlStateManager.enableBlend();
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
       }
@@ -53,8 +57,7 @@ public final class HudBlurCompositor implements MC {
    }
 
    public static void compositeHud(ScaledResolution sr, boolean flag, Runnable runnable) {
-      BlurShadowManager.endHudComposition();
-      if (!BlurShadowManager.isShadersCompatible()) {
+      if (!BlurShadowManager.isHudCompositionActive()) {
          if (runnable != null) {
             runnable.run();
          }

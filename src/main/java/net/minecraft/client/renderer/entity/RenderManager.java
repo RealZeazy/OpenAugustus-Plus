@@ -13,6 +13,7 @@ import net.augustus.utils.render.NameTagBatch;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.model.ModelChicken;
@@ -28,6 +29,7 @@ import net.minecraft.client.model.ModelWolf;
 import net.minecraft.client.model.ModelZombie;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderCounters;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -139,7 +141,10 @@ public class RenderManager {
 
    public void endEntityPass(boolean complete) {
       try {
-         if (complete) flushEntityPass();
+         if (complete) {
+            flushEntityPass();
+            if (RenderCounters.ENABLED) RenderCounters.entityPasses++;
+         }
       } finally {
          NameTagBatch.end();
          PLAYERS.end();
@@ -346,17 +351,26 @@ public class RenderManager {
          brightnessForRender = 15728880;
       }
 
+      double x = d - this.renderPosX, y = d2 - this.renderPosY, z = d3 - this.renderPosZ;
+      boolean opaque = false;
       if (PLAYERS.active(this)) {
-         if (!flag && !this.renderOutlines && PLAYERS.record(entity, d - this.renderPosX, d2 - this.renderPosY, d3 - this.renderPosZ, f, brightnessForRender)) {
-            return true;
+         PlayerInstances.Submission result = flag || this.renderOutlines ? PlayerInstances.Submission.BARRIER
+            : PLAYERS.record(entity, x, y, z, f, brightnessForRender);
+         if (RenderCounters.ENABLED) {
+            if (result == PlayerInstances.Submission.OPAQUE) RenderCounters.inlineBodies++;
+            if (entity instanceof EntityOtherPlayerMP) {
+               if (result == PlayerInstances.Submission.QUEUED) RenderCounters.players++;
+               else RenderCounters.legacyPlayers++;
+            }
          }
-         flushEntityPass();
+         if (result == PlayerInstances.Submission.QUEUED) return true;
+         opaque = result == PlayerInstances.Submission.OPAQUE;
+         if (!opaque) flushEntityPass();
       }
-      int n = brightnessForRender % 65536;
-      int n2 = brightnessForRender / 65536;
-      OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)n / 1.0F, (float)n2 / 1.0F);
+      OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, brightnessForRender % 65536, brightnessForRender / 65536);
       GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      return this.doRenderEntity(entity, d - this.renderPosX, d2 - this.renderPosY, d3 - this.renderPosZ, f2, f, flag);
+      if (opaque) return PLAYERS.renderOpaque(entity, x, y, z, f2, f);
+      return this.doRenderEntity(entity, x, y, z, f2, f, flag);
    }
 
    public void renderWitherSkull(Entity entity, float f) {

@@ -58,6 +58,11 @@ public class Blur extends Module implements RenderEntityListener {
    }
 
    @Override
+   public boolean needsImmediateRender(EntityLivingBase entity) {
+      return this.blurEntities.getValue();
+   }
+
+   @Override
    public void onRenderEntity(EventRenderEntity event) {
       if (this.blurEntities.getValue() && (!ClientManagers.moduleManager.esp.isToggled() || !EspRenderModeOption.VANILLA.isSelected())) {
          EntityLivingBase entity = event.getEntity();

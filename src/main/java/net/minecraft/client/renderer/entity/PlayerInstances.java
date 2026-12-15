@@ -6,17 +6,23 @@ import net.augustus.events.EventEntityColor;
 import net.augustus.events.EventItemGlint;
 import net.augustus.events.EventManager;
 import net.augustus.events.EventRenderEntity;
+import net.augustus.events.listeners.EntityColorListener;
 import net.augustus.events.listeners.RenderEntityListener;
 import net.augustus.modules.misc.helper.EventWarmupDummyModule;
 import net.augustus.modules.render.EntityColor;
+import net.augustus.settings.options.BlurItemOption;
+import net.augustus.settings.options.ShadowItemOption;
 import net.augustus.utils.render.BlurShadowManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
+import net.minecraft.client.model.ModelArmorStand;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelPlayer;
+import net.minecraft.client.model.ModelVillager;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderCounters;
 import net.minecraft.client.renderer.entity.cosmetic.PlayerConfiguration;
 import net.minecraft.client.renderer.entity.cosmetic.PlayerConfigurations;
 import net.minecraft.client.renderer.entity.cosmetic.PlayerItemsLayer;
@@ -30,8 +36,12 @@ import net.minecraft.client.renderer.entity.model.CustomEntityModels;
 import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.EmissiveTextures;
 import net.minecraft.client.resources.ResourcePackRepository;
+import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EnumPlayerModelParts;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
@@ -52,7 +62,7 @@ final class PlayerInstances {
    private final HeldItemMeshes items = new HeldItemMeshes();
    private final PlayerPose pose = new PlayerPose();
    private RenderManager manager;
-   private boolean recordingName;
+   private Entity recordingName;
    private boolean pending;
 
    // The world warmup installs empty callbacks for all three events, even in an unmodified scene.
@@ -60,11 +70,20 @@ final class PlayerInstances {
       return type != EventWarmupDummyModule.class && !(event == EventEntityColor.ID && type == EntityColor.class);
    }
 
+   static boolean requiresBarrier(Object listener, int event, EntityLivingBase entity) {
+      return requiresBarrier(listener.getClass(), event) && (event != EventRenderEntity.ID
+         || !(listener instanceof RenderEntityListener) || ((RenderEntityListener)listener).needsImmediateRender(entity));
+   }
+
    private static boolean immediate(int event) {
+      return immediate(event, null);
+   }
+
+   private static boolean immediate(int event, EntityLivingBase entity) {
       Object[] listeners = EventManager.getEventBus().getSubscribers(event);
       if (listeners != null) {
          for (Object listener : listeners) {
-            if (requiresBarrier(listener.getClass(), event)) return true;
+            if (requiresBarrier(listener, event, entity)) return true;
          }
       }
       return false;
@@ -79,7 +98,6 @@ final class PlayerInstances {
          || ClientManagers.moduleManager.nameTags.isToggled() || ClientManagers.moduleManager.freelook.isToggled()
          || ClientManagers.moduleManager.child.isToggled() || ClientManagers.moduleManager.customGlint.isToggled()
          || ClientManagers.moduleManager.noArmorOverlay.isToggled() || BlurShadowManager.isInRenderPass()
-         || immediate(EventRenderEntity.ID)
          || immediate(EventEntityColor.ID)) {
          return;
       }
@@ -93,42 +111,107 @@ final class PlayerInstances {
       return this.manager == manager;
    }
 
-   boolean record(Entity entity, double x, double y, double z, float partial, int light) {
-      if (entity.getClass() != EntityOtherPlayerMP.class || entity.isInvisible() || entity.isBurning() || entity.canRenderOnFire()
-         || entity.isRiding() || entity.isSneaking() || entity == this.manager.livingPlayer
-         || this.manager.options.entityShadows && this.manager.isRenderShadow() && x * x + y * y + z * z < 256
-         || immediate(EventRenderEntity.ID) || immediate(EventEntityColor.ID)) return false;
+   enum Submission { QUEUED, OPAQUE, BARRIER }
+
+   Submission record(Entity entity, double x, double y, double z, float partial, int light) {
+      Class<?> type = entity.getClass();
+      if (type != EntityOtherPlayerMP.class && type != EntityArmorStand.class && type != EntityVillager.class) return Submission.BARRIER;
+      if (entity.isBurning() || entity.canRenderOnFire() || entity.isRiding() || entity.isSneaking() || entity == this.manager.livingPlayer
+         || immediate(EventRenderEntity.ID, (EntityLivingBase)entity) || immediate(EventEntityColor.ID)) return Submission.BARRIER;
+      if (entity instanceof EntityArmorStand) {
+         return this.recordLabel((EntityArmorStand)entity, x, y, z, partial, light);
+      }
+      if (entity.isInvisible() || this.manager.options.entityShadows && this.manager.isRenderShadow()
+         && this.manager.getDistanceToCamera(entity.posX, entity.posY, entity.posZ) < 256) return Submission.BARRIER;
+      if (type == EntityVillager.class) {
+         return this.ordinaryVillager((EntityVillager)entity) ? opaqueFallback() : Submission.BARRIER;
+      }
       AbstractClientPlayer player = (AbstractClientPlayer)entity;
       if (player.isChild() || player.deathTime != 0 || player.isSpectator() || player.isPlayerSleeping()
          || player.getArrowCountInEntity() != 0 || player.fishEntity != null || player.getItemInUse() != null
-         || ClientManagers.moduleManager.modelRenderer.shouldRenderCustomModel(player)) return false;
+         || ClientManagers.moduleManager.modelRenderer.shouldRenderCustomModel(player)) return Submission.BARRIER;
       Render render = this.manager.getEntityRenderObject(player);
-      if (render == null || render.getClass() != RenderPlayer.class || render.getLocationTextureCustom() != null) return false;
+      if (render == null || render.getClass() != RenderPlayer.class || render.getLocationTextureCustom() != null) return Submission.BARRIER;
       RenderPlayer renderer = (RenderPlayer)render;
-      if (!standard(renderer, player)) return false;
+      if (!standard(renderer, player)) return Submission.BARRIER;
       ResourceLocation skin = renderer.getEntityTexture(player);
-      if (skin == null) return false;
+      if (skin == null) return Submission.BARRIER;
       ItemStack stack = player.getHeldItem();
       PlayerMesh held = null;
       if (stack != null) {
-         if (ClientManagers.moduleManager.blur.isToggled() || ClientManagers.moduleManager.shadow.isToggled()
-            || stack.hasEffect() && immediate(EventItemGlint.ID)) return false;
-         held = this.items.get(Minecraft.getMinecraft().getRenderItem(), stack);
-         if (held == null) return false;
+         if (ClientManagers.moduleManager.blur.isToggled() && BlurItemOption.ITEMS_IN_HAND.isSelected()
+            || ClientManagers.moduleManager.shadow.isToggled() && ShadowItemOption.ITEMS_IN_HAND.isSelected()
+            || stack.hasEffect() && immediate(EventItemGlint.ID)) return Submission.BARRIER;
+         IBakedModel model = HeldItemMeshes.ordinaryModel(Minecraft.getMinecraft().getRenderItem(), stack);
+         if (model == null) {
+            if (RenderCounters.ENABLED) RenderCounters.specialItems++;
+            return Submission.BARRIER;
+         }
+         held = this.items.get(model, stack);
+         if (held == null) {
+            if (RenderCounters.ENABLED) RenderCounters.meshMisses++;
+            return opaqueFallback();
+         }
       }
       // Nothing above this boundary dispatches a colour or render event. Failure can still fall through once.
+      this.prepareLight(light);
+      this.pose.record(this.batch, renderer, player, skin, held, x, y, z, partial, light);
+      return this.recordName(player, renderer, x, y, z, partial);
+   }
+
+   private static Submission opaqueFallback() {
+      return GlStateManager.isDepthEnabled() && GlStateManager.isDepthMaskEnabled()
+         && GlStateManager.getDepthFunc() == org.lwjgl.opengl.GL11.GL_LEQUAL ? Submission.OPAQUE : Submission.BARRIER;
+   }
+
+   private boolean ordinaryVillager(EntityVillager villager) {
+      if (villager.getLeashedToEntity() != null || villager.getCurrentArmor(3) != null
+         || villager.deathTime != 0 || villager.hurtTime != 0) return false;
+      Render render = this.manager.getEntityRenderObject(villager);
+      if (render == null || render.getClass() != RenderVillager.class || render.getLocationTextureCustom() != null) return false;
+      RenderVillager renderer = (RenderVillager)render;
+      return renderer.mainModel.getClass() == ModelVillager.class && renderer.layerRenderers.size() == 1
+         && renderer.layerRenderers.get(0).getClass() == LayerCustomHead.class;
+   }
+
+   private Submission recordLabel(EntityArmorStand stand, double x, double y, double z, float partial, int light) {
+      if (!stand.isInvisible() || !stand.isInvisibleToPlayer(Minecraft.getMinecraft().thePlayer)
+         || !stand.getAlwaysRenderNameTag() || ClientManagers.moduleManager.antiInvisibles.isToggled()
+         || stand.hurtTime != 0 || stand.deathTime != 0) return Submission.BARRIER;
+      for (ItemStack equipment : stand.getInventory()) {
+         if (equipment != null) return Submission.BARRIER;
+      }
+      Render render = this.manager.getEntityRenderObject(stand);
+      if (render == null || render.getClass() != ArmorStandRenderer.class || render.getLocationTextureCustom() != null) return Submission.BARRIER;
+      ArmorStandRenderer renderer = (ArmorStandRenderer)render;
+      if (renderer.mainModel.getClass() != ModelArmorStand.class || renderer.layerRenderers.size() != 3
+         || renderer.layerRenderers.get(0).getClass() != ArmorStandRenderer.DefaultLayerBipedArmor.class
+         || renderer.layerRenderers.get(1).getClass() != LayerHeldItem.class
+         || renderer.layerRenderers.get(2).getClass() != LayerCustomHead.class) return Submission.BARRIER;
+
+      renderer.setRenderOutlines(false);
+      this.prepareLight(light);
+      for (int i = 0; i <= renderer.layerRenderers.size(); ++i) {
+         EntityColorListener.onEntityColor(stand, 1, 0, 0, 0.3F);
+      }
+      return this.recordName(stand, renderer, x, y, z, partial);
+   }
+
+   private void prepareLight(int light) {
       OpenGlHelper.lastBrightnessX = light & 65535;
       OpenGlHelper.lastBrightnessY = light >>> 16;
-      this.pose.record(this.batch, renderer, player, skin, held, x, y, z, partial, light);
       this.pending = true;
-      RenderEntityListener.onRenderEntity(player, renderer, partial, x, y, z);
-      this.recordingName = true;
+   }
+
+   private Submission recordName(EntityLivingBase entity, RendererLivingEntity renderer, double x, double y, double z, float partial) {
+      RenderEntityListener.onRenderEntity(entity, renderer, partial, x, y, z);
+      this.recordingName = entity;
       try {
-         renderer.renderName(player, x, y, z);
+         renderer.renderName(entity, x, y, z);
       } finally {
-         this.recordingName = false;
+         this.recordingName = null;
       }
-      return true;
+      return Submission.QUEUED;
    }
 
    private static boolean standard(RenderPlayer renderer, AbstractClientPlayer player) {
@@ -158,8 +241,17 @@ final class PlayerInstances {
       return true;
    }
 
-   boolean recordingName() {
-      return this.recordingName;
+   boolean renderOpaque(Entity entity, double x, double y, double z, float yaw, float partial) {
+      this.recordingName = entity;
+      try {
+         return this.manager.doRenderEntity(entity, x, y, z, yaw, partial, false);
+      } finally {
+         this.recordingName = null;
+      }
+   }
+
+   boolean recordingName(Entity entity) {
+      return this.recordingName == entity;
    }
 
    void flush() {
@@ -167,7 +259,8 @@ final class PlayerInstances {
       this.pending = false;
       float lightX = OpenGlHelper.lastBrightnessX, lightY = OpenGlHelper.lastBrightnessY;
       try {
-         this.batch.flush(this.manager.renderEngine);
+         int draws = this.batch.flush(this.manager.renderEngine);
+         if (RenderCounters.ENABLED && draws > 0) RenderCounters.playerFlushes++;
          GlStateManager.enableAlpha();
          GlStateManager.enableCull();
          GlStateManager.color(1, 1, 1, 1);
@@ -178,7 +271,8 @@ final class PlayerInstances {
 
    void end() {
       this.manager = null;
-      this.recordingName = this.pending = false;
+      this.recordingName = null;
+      this.pending = false;
       this.batch.discard();
    }
 

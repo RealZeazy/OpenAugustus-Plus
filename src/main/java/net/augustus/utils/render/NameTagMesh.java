@@ -26,6 +26,10 @@ public final class NameTagMesh {
 
    // Only passes fully represented by POSITION_TEX_COLOR can be replayed as arrays.
    public static boolean accepts(String text) {
+      return accepts(text, false);
+   }
+
+   public static boolean accepts(String text, boolean unicodePages) {
       if (text.length() > MAX_LENGTH) {
          return false;
       }
@@ -37,7 +41,7 @@ public final class NameTagMesh {
             if (++i == text.length() || "0123456789abcdeflor".indexOf(Character.toLowerCase(text.charAt(i))) < 0) {
                return false;
             }
-         } else if (ch < ' ' || ch > '~') {
+         } else if (ch < ' ' || ch > '~' && (!unicodePages || Character.isISOControl(ch) || Character.isSurrogate(ch))) {
             return false;
          } else if (ch != ' ') {
             visible = true;

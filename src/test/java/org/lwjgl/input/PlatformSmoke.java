@@ -205,8 +205,11 @@ public final class PlatformSmoke {
       OpenGlHelper.GL_DEPTH_ATTACHMENT = GL30.GL_DEPTH_ATTACHMENT;
       OpenGlHelper.GL_FRAMEBUFFER_COMPLETE = GL30.GL_FRAMEBUFFER_COMPLETE;
 
-      present(false);
-      if (OpenGlHelper.framebufferSupported) present(true);
+      present(false, false);
+      if (OpenGlHelper.framebufferSupported) {
+         present(true, false);
+         present(true, true);
+      }
       GlStateManager.clearDepth(1.0);
       GlStateManager.disableTexture2D();
       GlStateManager.disableColorMaterial();
@@ -216,8 +219,9 @@ public final class PlatformSmoke {
       GlStateManager.loadIdentity();
    }
 
-   private static void present(boolean enabled) {
+   private static void present(boolean enabled, boolean world) {
       int w = Display.getWidth(), h = Display.getHeight();
+      int width = world ? w : w / 2, height = world ? h : h / 2;
       Framebuffer target = new Framebuffer(w, h, true) {
          @Override public boolean isFramebufferSupported() {
             return enabled;
@@ -230,10 +234,10 @@ public final class PlatformSmoke {
       };
       try {
          target.setFramebufferColor(0, 1, 0, 0);
-         target.resizeFramebuffer(w / 2, h / 2);
+         target.resizeFramebuffer(width, height);
          int texture = target.framebufferTexture;
-         target.clearOrResize(w / 2, h / 2);
-         check(target.framebufferTexture == texture && !target.needsResize(w / 2, h / 2), "Reused resized target");
+         target.clearOrResize(width, height);
+         check(target.framebufferTexture == texture && !target.needsResize(width, height), "Reused resized target");
          check(enabled == (target.framebufferObject > 0 && target.depthBuffer > 0), "Framebuffer storage");
          GlStateManager.clearColor(1, 0, 0, 1);
          GlStateManager.clearDepth(0.25);
@@ -241,7 +245,7 @@ public final class PlatformSmoke {
          if (enabled) {
             target.bindFramebuffer(true);
             glEnable(GL_SCISSOR_TEST);
-            glScissor(0, 0, w / 2, h / 4);
+            glScissor(0, 0, width, height / 2);
             GlStateManager.clearColor(0, 0, 1, 0);
             GlStateManager.clear(GL_COLOR_BUFFER_BIT);
             glDisable(GL_SCISSOR_TEST);
@@ -253,7 +257,13 @@ public final class PlatformSmoke {
             glColor4f(0, 0, 0, 0);
          }
          GlStateManager.enableBlend();
-         target.framebufferRender(w, h);
+         if (world) {
+            target.presentWorld(w, h);
+            check(glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) == 0 && glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) == 0,
+               "Window framebuffer bindings");
+         } else {
+            target.framebufferRender(w, h);
+         }
          ByteBuffer color = BufferUtils.createByteBuffer(4);
          FloatBuffer depth = BufferUtils.createFloatBuffer(1);
          for (int i = 0; i < 2; i++) {

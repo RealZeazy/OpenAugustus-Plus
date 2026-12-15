@@ -252,43 +252,49 @@ public class GuiNewChat extends Gui {
 
             int n7 = -1;
 
-            for (int i = 0; i + this.scrollPos < this.drawnChatLines.size() && i < lineCount; i++) {
-               ChatLine chatLine = (ChatLine)this.drawnChatLines.get(i + this.scrollPos);
-               if (chatLine != null) {
-                  n7++;
-                  if (ClientManagers.moduleManager.antiStrike.shouldHideChat()) {
-                     if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getName() + "§6] ")) {
-                        n7--;
-                        continue;
-                     }
-                  }
-
-                  int n8 = n - chatLine.getUpdatedCounter();
-                  if (n8 < 200 || flag3) {
-                     int n9;
-                     if (flag3) {
-                        n9 = 255;
-                     } else {
-                        double d = (double)n8 / 200.0;
-                        d = 1.0 - d;
-                        d *= 10.0;
-                        d = MathHelper.clamp_double(d, 0.0, 1.0);
-                        d *= d;
-                        n9 = (int)(255.0 * d);
+            boolean drewText = false;
+            boolean vanilla = !ClientManagers.moduleManager.chat.isToggled() && !BlurShadowManager.isInRenderPass();
+            try (FontRenderer.HudBatch rows = this.mc.fontRendererObj.new HudBatch(vanilla)) {
+               for (int i = 0; i + this.scrollPos < this.drawnChatLines.size() && i < lineCount; i++) {
+                  ChatLine chatLine = (ChatLine)this.drawnChatLines.get(i + this.scrollPos);
+                  if (chatLine != null) {
+                     n7++;
+                     if (ClientManagers.moduleManager.antiStrike.shouldHideChat()) {
+                        if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getName() + "§6] ")) {
+                           n7--;
+                           continue;
+                        }
                      }
 
-                     n3++;
-                     n9 = (int)((float)n9 * f);
-                     if (n9 > 3) {
-                        int n10 = -n7 * 9;
-                        String formattedText = chatLine.getChatComponent().getFormattedText();
-                        GlStateManager.enableBlend();
-                        this.mc.fontRendererObj.drawStringFiltered(formattedText, 0.0F, (float)(n10 - 8), 16777215 + (n9 << 24), flag, false, false);
-                        GlStateManager.disableAlpha();
-                        GlStateManager.disableBlend();
+                     int n8 = n - chatLine.getUpdatedCounter();
+                     if (n8 < 200 || flag3) {
+                        int n9;
+                        if (flag3) {
+                           n9 = 255;
+                        } else {
+                           double d = (double)n8 / 200.0;
+                           d = 1.0 - d;
+                           d *= 10.0;
+                           d = MathHelper.clamp_double(d, 0.0, 1.0);
+                           d *= d;
+                           n9 = (int)(255.0 * d);
+                        }
+
+                        n3++;
+                        n9 = (int)((float)n9 * f);
+                        if (n9 > 3) {
+                           int n10 = -n7 * 9;
+                           String formattedText = chatLine.getChatComponent().getFormattedText();
+                           rows.draw(formattedText, 0, n10 - 8, 16777215 + (n9 << 24), flag, false);
+                           drewText = true;
+                        }
                      }
                   }
                }
+            }
+            if (drewText) {
+               GlStateManager.disableAlpha();
+               GlStateManager.disableBlend();
             }
 
             if (flag3) {

@@ -1,5 +1,6 @@
 package net.augustus.utils.render;
 
+import java.nio.ByteBuffer;
 import java.util.Collections;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -19,6 +20,51 @@ public class NameTagMeshTest {
       for (String text : new String[]{"", "§a   ", "end§", "§x?", "AЖ", "語", "x\u0000", "abc§k42", "§Mabc", "§nABC"}) {
          assertFalse(text, NameTagMesh.accepts(text));
       }
+   }
+
+   @Test
+   public void onlyThePageAwareStreamAcceptsMixedGlyphs() {
+      assertTrue(NameTagMesh.accepts("§6Лобби §b№3 §r• §lReady", true));
+      assertFalse(NameTagMesh.accepts("§6Лобби §b№3 §r• §lReady"));
+      for (String text : new String[]{"§kП", "§mTest", "§nTest", "end§", "a\n", "x\u007F", "§c  ", "a\uD800"}) {
+         assertFalse(text, NameTagMesh.accepts(text, true));
+      }
+      assertFalse(NameTagMesh.accepts(String.join("", Collections.nCopies(65, "Ж")), true));
+   }
+
+   @Test
+   public void groupsWholeGlyphsByPageAndResetsOnTheNextBatch() {
+      NameTagStream stream = new NameTagStream();
+      NameTagView view = new NameTagView();
+      stream.append(view, 0, 3, 0, quads(0, 5, 5));
+      stream.append(view, 1, 3, 0, quads(256, 5, 0));
+      assertGlyphOrder(stream.groupPages(), 1, 2, 1, 0, 0, 2);
+
+      stream.append(view, 0, 3, 0, quads(0, 0));
+      assertGlyphOrder(stream.groupPages(), 0, 1);
+   }
+
+   private static int[] quads(int... pages) {
+      int[] vertices = new int[24 * pages.length];
+      for (int i = 0; i < pages.length; ++i) {
+         for (int j = 0; j < 4; ++j) {
+            int offset = i * 24 + j * 6;
+            vertices[offset + 2] = Float.floatToRawIntBits(pages[i]);
+            vertices[offset + 3] = i * 4 + j;
+         }
+      }
+      return vertices;
+   }
+
+   private static void assertGlyphOrder(ByteBuffer data, int... glyphs) {
+      int offset = NameTagStream.TAGS * 4 * 32;
+      for (int glyph : glyphs) {
+         for (int i = 0; i < 4; ++i) {
+            assertEquals(glyph * 4 + i, data.getInt(offset + 12));
+            offset += 32;
+         }
+      }
+      assertEquals(offset, data.limit());
    }
 
    @Test

@@ -3,12 +3,15 @@ package net.minecraft.client.shader;
 import java.nio.ByteBuffer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderCounters;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 public class Framebuffer {
    public int framebufferTextureWidth;
@@ -153,6 +156,17 @@ public class Framebuffer {
    }
 
    public void framebufferRenderExt(int n, int n2, boolean flag) {
+      this.renderTexture(n, n2, flag, false);
+   }
+
+   public void presentWorld(int width, int height) {
+      boolean blit = this.framebufferObject > 0 && !ShaderPipeline.shaderPackLoaded && GL.getCapabilities().OpenGL30
+         && width == this.framebufferWidth && height == this.framebufferHeight
+         && width == this.framebufferTextureWidth && height == this.framebufferTextureHeight;
+      this.renderTexture(width, height, true, blit);
+   }
+
+   private void renderTexture(int n, int n2, boolean flag, boolean blit) {
       if (this.isFramebufferSupported()) {
          GlStateManager.colorMask(true, true, true, false);
          GlStateManager.disableDepth();
@@ -172,13 +186,25 @@ public class Framebuffer {
             GlStateManager.enableColorMaterial();
          }
 
-         this.bindFramebufferTexture();
+         if (!blit) this.bindFramebufferTexture();
          float f = (float)n;
          float f2 = (float)n2;
          float f3 = (float)this.framebufferWidth / (float)this.framebufferTextureWidth;
          float f4 = (float)this.framebufferHeight / (float)this.framebufferTextureHeight;
-         if (flag && !ShaderPipeline.shaderPackLoaded) {
+         if (blit) {
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.framebufferObject);
+            try {
+               GL30.glBlitFramebuffer(0, 0, n, n2, 0, 0, n, n2, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+               if (RenderCounters.ENABLED) RenderCounters.blits++;
+            } finally {
+               GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, 0);
+            }
+            GL11.glColor4f(1, 1, 1, 1);
+            GL11.glTexCoord2f(0, 1);
+            finishScreenQuad();
+         } else if (flag && !ShaderPipeline.shaderPackLoaded) {
             drawScreenQuad(f, f2, f3, f4);
+            finishScreenQuad();
          } else {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             Tessellator instance = Tessellator.getInstance();
@@ -209,7 +235,9 @@ public class Framebuffer {
       GL11.glTexCoord2f(0, v);
       GL11.glVertex2f(0, 0);
       GL11.glEnd();
+   }
 
+   private static void finishScreenQuad() {
       OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
       GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
       GL11.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);

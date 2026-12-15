@@ -3,12 +3,14 @@ package net.minecraft.client.renderer.entity;
 import net.augustus.events.EventEntityColor;
 import net.augustus.events.EventItemGlint;
 import net.augustus.events.EventRenderEntity;
+import net.augustus.events.listeners.RenderEntityListener;
 import net.augustus.modules.misc.helper.EventWarmupDummyModule;
 import net.augustus.modules.render.Blur;
 import net.augustus.modules.render.EntityColor;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -23,6 +25,30 @@ public class PlayerInstancesTest {
       assertTrue(PlayerInstances.requiresBarrier(EntityColor.class, EventRenderEntity.ID));
       assertTrue(PlayerInstances.requiresBarrier(Blur.class, EventRenderEntity.ID));
       assertTrue(PlayerInstances.requiresBarrier(Object.class, EventEntityColor.ID));
+   }
+
+   @Test
+   public void subscribersMustExplicitlyAllowDeferredDrawingForEachEntity() {
+      RenderEntityListener unknown = event -> {};
+      assertTrue(PlayerInstances.requiresBarrier(unknown, EventRenderEntity.ID, null));
+      class Conditional implements RenderEntityListener {
+         boolean drawing;
+
+         @Override
+         public boolean needsImmediateRender(EntityLivingBase entity) {
+            return this.drawing;
+         }
+
+         @Override
+         public void onRenderEntity(EventRenderEntity event) {
+            fail("The guard must not post a render event");
+         }
+      }
+      Conditional listener = new Conditional();
+      assertFalse(PlayerInstances.requiresBarrier(listener, EventRenderEntity.ID, null));
+      assertTrue(PlayerInstances.requiresBarrier(listener, EventEntityColor.ID, null));
+      listener.drawing = true;
+      assertTrue(PlayerInstances.requiresBarrier(listener, EventRenderEntity.ID, null));
    }
 
    @Test

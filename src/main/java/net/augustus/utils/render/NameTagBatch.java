@@ -9,11 +9,14 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderCounters;
 import net.minecraft.client.renderer.RenderDevice;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.shader.ShaderPipeline;
 import net.minecraft.client.settings.VideoSettings;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL;
@@ -70,7 +73,8 @@ public final class NameTagBatch {
    }
 
    private static boolean ordinary(Entity entity) {
-      if (!(entity instanceof EntityOtherPlayerMP) || entity.isSneaking()) {
+      if (!(entity instanceof EntityOtherPlayerMP || entity instanceof EntityArmorStand || entity.getClass() == EntityVillager.class)
+         || entity.isSneaking()) {
          return false;
       }
       ModuleManager modules = ClientManagers.moduleManager;
@@ -119,8 +123,11 @@ public final class NameTagBatch {
       GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
       int texture = GlStateManager.getBoundTexture();
       try {
-         Minecraft.getMinecraft().getTextureManager().bindTexture(atlas);
-         stream.draw(tags);
+         stream.draw(tags, font);
+         if (RenderCounters.ENABLED) {
+            RenderCounters.labels += tags;
+            RenderCounters.labelFlushes++;
+         }
       } finally {
          GlStateManager.bindTexture(texture);
          GlStateManager.setActiveTexture(unit);

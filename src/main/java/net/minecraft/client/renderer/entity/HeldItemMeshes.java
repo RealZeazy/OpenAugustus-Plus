@@ -16,13 +16,16 @@ final class HeldItemMeshes {
    private final List<PlayerMesh> meshes = new ArrayList<>();
    private final ItemModelListCache descriptions = new ItemModelListCache();
 
-   PlayerMesh get(RenderItem renderer, ItemStack stack) {
+   static IBakedModel ordinaryModel(RenderItem renderer, ItemStack stack) {
       if (stack.getItem() instanceof ItemBlock) {
          Block block = Block.getBlockFromItem(stack.getItem());
          if (block.getRenderType() == 2 || block.getBlockLayer() == EnumWorldBlockLayer.TRANSLUCENT) return null;
       }
       IBakedModel model = renderer.getItemModelMesher().getItemModel(stack);
-      if (model == null || model.getClass() != SimpleBakedModel.class || model.isBuiltInRenderer()) return null;
+      return model != null && model.getClass() == SimpleBakedModel.class && !model.isBuiltInRenderer() ? model : null;
+   }
+
+   PlayerMesh get(IBakedModel model, ItemStack stack) {
       ItemTransformVec3f transform = model.getItemCameraTransforms().thirdPerson;
       if (transform != ItemTransformVec3f.DEFAULT) {
          float x = transform.scale.x + ItemCameraTransforms.offsetScaleX;
