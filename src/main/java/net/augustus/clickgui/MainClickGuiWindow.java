@@ -14,10 +14,12 @@ import net.augustus.settings.property.StringProperty;
 import net.augustus.ui.widgets.SmoothScrollBar;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.audio.ClientSounds;
+import net.augustus.utils.render.ColorUtil;
 import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
@@ -26,6 +28,7 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.modules.ModuleManager;
 import net.augustus.modules.misc.ClientAntiCheat;
+import net.augustus.modules.render.ClickGui;
 import net.augustus.modules.RotationModule;
 import net.augustus.modules.EntityRotationModule;
 import net.augustus.settings.SettingGroup;
@@ -54,6 +57,14 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    public int contextMenuY;
    public int contextMenuX;
    private static final Queue PENDING_SETTING_LISTENERS = new ConcurrentLinkedQueue();
+   private static final int SEARCH_WIDTH = 212;
+   private static final int SEARCH_HEIGHT = 22;
+   private static final int SEARCH_TOGGLE_WIDTH = 96;
+   private static final int SEARCH_GAP = 6;
+   /** Scope of the search: every category (global) or only the selected tab. Kept for the session. */
+   public static boolean globalSearch = true;
+   private final SearchField searchField;
+   private String lastSearchText;
    private int categoryScrollOffset;
    private SmoothScrollBar categoryScrollBar;
    private final StringProperty selectedCategory;
@@ -200,8 +211,9 @@ public class MainClickGuiWindow extends ClickGuiWindow {
             1.0
          );
          int n19 = 0;
+         List<Module> visibleModules = this.getVisibleModules();
 
-         for (Module module2 : (Iterable<Module>)(this.selectedCategory2.getModules())) {
+         for (Module module2 : visibleModules) {
             if (!module2.isHiddenInGui()) {
                n7 = 40 + n19 + this.moduleScrollOffset;
                boolean flag2 = this.hoveringModuleContextMenu;
@@ -212,6 +224,10 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                   module2.setBindingKey(false);
                }
             }
+         }
+
+         if (visibleModules.isEmpty()) {
+            this.moduleFont.drawString("No module found", 20.0, 40.0, ColorUtil.applyAlphaMask(colorInt2, 150));
          }
 
          categoryScrollBar2 = this.moduleScrollBar;
@@ -259,7 +275,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
 
                boolean flag5 = false;
 
-               for (Module module3 : (Iterable<Module>)(this.selectedCategory2.getModules())) {
+               for (Module module3 : visibleModules) {
                   if (!module3.isHiddenInGui()) {
                      n6 = 40 + n19 + this.moduleScrollOffset;
                      n7 = (int)(this.moduleFont.getFontHeight() + 2.0F);
@@ -394,6 +410,16 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       this.settingsPanel.onClose();
       this.contextMenuModule = null;
       this.contextMenuCategory = null;
+      this.searchField.setFocused(false);
+      this.clearSearch();
+   }
+
+   @Override
+   public void closeWindow() {
+      // Hiding the window through its own title bar buttons must release the search field too,
+      // otherwise it comes back focused (and glowing) the next time the window is opened from the dock.
+      this.searchField.setFocused(false);
+      super.closeWindow();
    }
 
    @Override
@@ -420,6 +446,244 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    }
 
 
+   private int getSearchToggleX() {
+      // Keep the controls clear of the window title on the left and of the close/maximise buttons on the right.
+      return Math.max(84, this.getWidth() - 138 - 10 - SEARCH_WIDTH - SEARCH_GAP - SEARCH_TOGGLE_WIDTH);
+   }
+
+   private int getSearchX() {
+      return this.getSearchToggleX() + SEARCH_TOGGLE_WIDTH + SEARCH_GAP;
+   }
+
+   private int getSearchY() {
+      return (30 - SEARCH_HEIGHT) / 2;
+   }
+
+   private boolean isSearchFieldHit(int mouseX, int mouseY) {
+      return mouseX >= this.getSearchX()
+         && mouseY >= this.getSearchY()
+         && mouseX < this.getSearchX() + SEARCH_WIDTH
+         && mouseY < this.getSearchY() + SEARCH_HEIGHT;
+   }
+
+   private boolean isSearchToggleHit(int mouseX, int mouseY) {
+      return mouseX >= this.getSearchToggleX()
+         && mouseY >= this.getSearchY()
+         && mouseX < this.getSearchToggleX() + SEARCH_TOGGLE_WIDTH
+         && mouseY < this.getSearchY() + SEARCH_HEIGHT;
+   }
+
+   public boolean isSearchFocused() {
+      return this.searchField.isFocused();
+   }
+
+   /**
+    * True while the module search is in use: the search field has keyboard focus or a query is
+    * still filtering the module list.
+    */
+   public boolean isSearchActive() {
+      return this.searchField.isFocused() || !this.getSearchQuery().isEmpty();
+   }
+
+   public void unfocusSearch() {
+      this.searchField.setFocused(false);
+   }
+
+   public String getSearchQuery() {
+      return this.searchField.getText().trim();
+   }
+
+   private boolean isSearching() {
+      return !this.getSearchQuery().isEmpty();
+   }
+
+   public void clearSearch() {
+      this.searchField.setText("");
+      this.lastSearchText = "";
+      this.moduleScrollOffset = 0;
+      this.moduleScrollBar.resetPendingScroll();
+   }
+
+   private static boolean isSubsequence(String query, String value) {
+      int index = 0;
+
+      for (int i = 0; i < value.length() && index < query.length(); i++) {
+         if (value.charAt(i) == query.charAt(index)) {
+            index++;
+         }
+      }
+
+      return index == query.length();
+   }
+
+   private boolean matchesSearch(Module module, String query) {
+      String name = module.getName2().toLowerCase(Locale.ROOT);
+      if (name.contains(query)) {
+         return true;
+      }
+
+      if (module.getCategorys().name().toLowerCase(Locale.ROOT).contains(query)) {
+         return true;
+      }
+
+      // Short subsequences match almost everything, only use them once the query is specific enough.
+      return query.length() >= 3 && isSubsequence(query, name);
+   }
+
+   /**
+    * The modules the left column currently lists. Without a query this is the selected category,
+    * with a query it is every matching module of the selected category, or of all categories when
+    * the global toggle is enabled.
+    */
+   private List<Module> getVisibleModules() {
+      List<Module> modules = new ArrayList<>();
+      String query = this.getSearchQuery().toLowerCase(Locale.ROOT);
+      if (query.isEmpty()) {
+         modules.addAll(this.selectedCategory2.getModules());
+         return modules;
+      }
+
+      Iterable source = globalSearch ? ClientManagers.moduleManager.getModules() : this.selectedCategory2.getModules();
+      for (Object object : source) {
+         Module module = (Module)object;
+         if (!module.isHiddenInGui() && this.matchesSearch(module, query)) {
+            modules.add(module);
+         }
+      }
+
+      return modules;
+   }
+
+   @Override
+   protected boolean isHeaderWidget(int mouseX, int mouseY) {
+      return this.isSearchFieldHit(mouseX, mouseY) || this.isSearchToggleHit(mouseX, mouseY);
+   }
+
+   @Override
+   protected void drawHeaderWidgets(int mouseX, int mouseY) {
+      ClickGui clickGui = ClientManagers.moduleManager.clickGui;
+      int textColor = clickGui.textColor.getColorInt((byte)0);
+      int accentColor = new Color(237, 66, 69).getRGB();
+      int surfaceColor = RenderUtil.adjustColorBrightness(clickGui.headerColor.getColorInt((byte)0), -0.1);
+      this.drawSearchToggle(mouseX, mouseY, textColor, accentColor, surfaceColor);
+      String counter = this.searchField.getText().isEmpty() ? "" : String.valueOf(this.getVisibleModules().size());
+      this.searchField.draw(
+         this.getSearchX(),
+         this.getSearchY(),
+         SEARCH_WIDTH,
+         SEARCH_HEIGHT,
+         this.getX(),
+         this.getY(),
+         FontManager.consolas30,
+         textColor,
+         accentColor,
+         surfaceColor,
+         "Search modules...",
+         this.isSearchFieldHit(mouseX, mouseY),
+         counter
+      );
+   }
+
+   /**
+    * The scope toggle in front of the search field: global searches every category, otherwise only
+    * the modules of the selected tab are filtered.
+    */
+   private void drawSearchToggle(int mouseX, int mouseY, int textColor, int accentColor, int surfaceColor) {
+      int x = this.getSearchToggleX();
+      int y = this.getSearchY();
+      boolean hovered = this.isSearchToggleHit(mouseX, mouseY);
+      // Neutral chip in both modes; the scope is told by a small dot and the label brightness, so the
+      // title bar is not dominated by a solid accent block.
+      int fill = ColorUtil.applyAlphaMask(RenderUtil.adjustColorBrightness(surfaceColor, hovered ? 0.14 : 0.0), 210);
+      int border = ColorUtil.applyAlphaMask(0xFFFFFF, hovered ? 52 : 24);
+      SearchField.drawPillWithBorder(x, y, SEARCH_TOGGLE_WIDTH, SEARCH_HEIGHT, border, fill);
+
+      int dotColor = globalSearch ? ColorUtil.applyAlphaMask(accentColor, hovered ? 235 : 200) : ColorUtil.applyAlphaMask(textColor, 85);
+      int dotX = x + 12;
+      int dotY = y + SEARCH_HEIGHT / 2 - 3;
+      RenderUtil.drawRoundedRect((float)dotX, (float)dotY, (float)(dotX + 6), (float)(dotY + 6), 3.0F, 1, dotColor);
+
+      CustomFontUtil font = FontManager.consolas30;
+      String label = globalSearch ? "Global" : "Category";
+      int labelColor = globalSearch ? textColor : ColorUtil.applyAlphaMask(textColor, 145);
+      int labelX = x + 23;
+      int labelY = y + (SEARCH_HEIGHT - (int)font.getFontHeight()) / 2 + 1;
+      font.drawString(label, (double)labelX, (double)labelY, labelColor);
+   }
+
+   /**
+    * Feeds the search controls. Returns true when the click was consumed, so the module list below
+    * does not also react to it.
+    */
+   private boolean handleSearchClick(int mouseX, int mouseY, int mouseButton) {
+      if (this.isSearchToggleHit(mouseX, mouseY)) {
+         if (mouseButton == 0) {
+            globalSearch = !globalSearch;
+            this.moduleScrollOffset = 0;
+            this.moduleScrollBar.resetPendingScroll();
+            ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+         }
+
+         return true;
+      }
+
+      if (this.isSearchFieldHit(mouseX, mouseY)) {
+         if (!this.searchField.getText().isEmpty() && mouseX >= this.getSearchX() + SEARCH_WIDTH - 20) {
+            this.clearSearch();
+            this.searchField.setFocused(true);
+            return true;
+         }
+
+         if (mouseButton == 0) {
+            if (this.selectedModule != null) {
+               // Otherwise the module would keep waiting for a bind key while the search box takes the typing.
+               this.selectedModule.setBindingKey(false);
+            }
+
+            this.searchField.mouseClicked(
+               this.getSearchX(), this.getSearchY(), SEARCH_WIDTH, SEARCH_HEIGHT, mouseX, mouseY, mouseButton, FontManager.consolas30
+            );
+         }
+
+         return true;
+      }
+
+      if (this.searchField.isFocused()) {
+         this.searchField.setFocused(false);
+      }
+
+      return false;
+   }
+
+   public void searchKeyTyped(char typedChar, int keyCode) {
+      if (keyCode == 1) {
+         if (!this.searchField.getText().isEmpty()) {
+            this.clearSearch();
+         } else {
+            this.searchField.setFocused(false);
+         }
+
+         return;
+      }
+
+      if (keyCode == 28 || keyCode == 156) {
+         this.searchField.setFocused(false);
+         return;
+      }
+
+      String before = this.searchField.getText();
+      if (!this.searchField.keyTyped(typedChar, keyCode)) {
+         return;
+      }
+
+      String after = this.searchField.getText();
+      if (!after.equals(before) && !after.equals(this.lastSearchText)) {
+         this.lastSearchText = after;
+         this.moduleScrollOffset = 0;
+         this.moduleScrollBar.resetPendingScroll();
+      }
+   }
+
    public MainClickGuiWindow(String str, int n, int n2, int n3, int n4) {
        super(str, n, n2, n3, n4);
       this.categoryTabs = new ArrayList();
@@ -431,6 +695,8 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       this.timeHelper = new TimeHelper();
       this.hoveredModule = null;
       this.contextMenuModule = null;
+      this.searchField = new SearchField();
+      this.lastSearchText = "";
       StringProperty stringProperty2 = (StringProperty)new StringProperty(this, "SelectedModule", "").withValueSupplier(() -> this.getSelectedModuleName());
       Consumer consumer = obj -> {
          this.setSelectedModule(ClientManagers.moduleManager.getModuleByName((String)obj));
@@ -544,6 +810,13 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          mouseX -= this.getX();
          mouseY -= this.getY();
          GL11.glTranslatef((float)this.getX(), (float)this.getY(), 0.0F);
+         if (this.handleSearchClick(mouseX, mouseY, mouseButton)) {
+            // The click landed in the title bar search field, nothing below should react to it.
+            GL11.glPopMatrix();
+            GL11.glPopMatrix();
+            return;
+         }
+
          int cornerRadius2 = this.cornerRadius;
          int n = Math.max(this.cornerRadius, 30);
          int n2 = this.getWidth() - this.cornerRadius * 2;
@@ -569,10 +842,13 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                         this.contextMenuY = mouseY;
                         this.contextMenuModule = null;
                      } else if (!this.hoveringCategoryContextMenu) {
+                        boolean wasSearching = this.isSearching();
+                        this.searchField.setText("");
+                        this.lastSearchText = "";
                         int moduleScrollOffset2 = this.moduleScrollOffset;
                         this.selectedCategory2.setScrollOffset(moduleScrollOffset2);
                         this.selectedCategory2 = categoryTabButton;
-                        this.moduleScrollOffset = categoryTabButton.getScrollOffset();
+                        this.moduleScrollOffset = wasSearching ? 0 : categoryTabButton.getScrollOffset();
                         this.moduleScrollBar.resetPendingScroll();
                      }
                      break;
@@ -588,7 +864,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                this.contextMenuModule = null;
             }
 
-            for (Module module : (Iterable<Module>)(this.selectedCategory2.getModules())) {
+            for (Module module : this.getVisibleModules()) {
                if (!module.isHiddenInGui()) {
                   int n9 = module.getGuiX() - 2;
                   n = module.getGuiY();

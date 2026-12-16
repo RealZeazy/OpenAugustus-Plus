@@ -73,6 +73,13 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
          GuiMoveScreenOption.setSprintJumpBoostSetting(guiMoveScreenOption, (BooleanValue)new BooleanValue(this, guiMoveScreenOption.getName() + "Jump sprint", false, doubleValue2).withDisplayName("Sprint jump boost motion"));
          GuiMoveScreenOption.setForwardMotionMultiplierSetting(guiMoveScreenOption, new DoubleValue(this, guiMoveScreenOption.getName() + "MotionMultiplierForward", 1.0, 0.0, 2.0, 2, doubleValue2).named("Motion multiplier forward in " + str));
          GuiMoveScreenOption.setDiagonalMotionMultiplierSetting(guiMoveScreenOption, new DoubleValue(this, guiMoveScreenOption.getName() + "MotionMultiplierDiagonal", 1.0, 0.0, 2.0, 2, doubleValue2).named("Motion multiplier diagonal in " + str));
+         if (guiMoveScreenOption == GuiMoveScreenOption.OTHER_SCREENS) {
+            GuiMoveScreenOption.setMoveOnlyWhenNotSearchingSetting(
+               guiMoveScreenOption,
+               (BooleanValue)new BooleanValue(this, guiMoveScreenOption.getName() + "MoveOnlyWhenNotSearching", true, doubleValue2)
+                  .withDisplayName("Move only when not searching in " + str)
+            );
+         }
       }
    }
 
@@ -154,6 +161,13 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
       this.activeScreenOption = this.resolveScreenOption(mc.currentScreen);
       if (!this.canMoveInGui()) {
          this.timeHelper.reset();
+         if (this.isSearchingInOtherScreens()) {
+            // The search box took over the keyboard while the player was walking. GuiMove is the only
+            // thing that pressed those movement keys, and once it stops updating them nothing else
+            // releases them (the keys are swallowed by the search field), so the player would keep
+            // walking in the last direction. Release them explicitly.
+            this.releaseMovementKeys();
+         }
       } else {
          switch (this.getMode()) {
             case "Intave":
@@ -210,6 +224,16 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
                }
          }
       }
+   }
+
+   private void releaseMovementKeys() {
+      mc.gameSettings.keyBindForward.setPressed(false);
+      mc.gameSettings.keyBindBack.setPressed(false);
+      mc.gameSettings.keyBindLeft.setPressed(false);
+      mc.gameSettings.keyBindRight.setPressed(false);
+      mc.gameSettings.keyBindJump.setPressed(false);
+      mc.gameSettings.keyBindSneak.setPressed(false);
+      mc.gameSettings.keyBindSprint.setPressed(false);
    }
 
    private boolean isValidKeyCode(int n) {
@@ -298,8 +322,28 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
             !GuiScreen.NO_TOGGLE_SCREENS.contains(mc.currentScreen) && !(mc.currentScreen instanceof ClickGuiScreen)
                || mc.currentScreen instanceof ClickGuiScreen && !TextFieldComponent.anyFieldFocused
          )
+         && !this.isSearchingInOtherScreens()
          && this.activeScreenOption != null
          && this.activeScreenOption.isSelected();
+   }
+
+   /**
+    * True when the OtherScreens option "Move only when not searching" is enabled and the ClickGui
+    * module search box is taking keyboard input. Movement stays off only while the field has focus,
+    * so typing in the search does not walk the player around; once the field loses focus (Enter,
+    * Escape or clicking elsewhere) movement works again even if the query text is still shown.
+    */
+   private boolean isSearchingInOtherScreens() {
+      if (this.activeScreenOption != GuiMoveScreenOption.OTHER_SCREENS) {
+         return false;
+      }
+
+      BooleanValue moveOnlyWhenNotSearching = GuiMoveScreenOption.getMoveOnlyWhenNotSearchingSetting(this.activeScreenOption);
+      if (moveOnlyWhenNotSearching == null || !moveOnlyWhenNotSearching.getValue()) {
+         return false;
+      }
+
+      return mc.currentScreen instanceof ClickGuiScreen && ((ClickGuiScreen)mc.currentScreen).getMainWindow().isSearchFocused();
    }
 
    private GuiMoveScreenOption resolveScreenOption(GuiScreen screen) {
