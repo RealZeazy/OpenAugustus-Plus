@@ -169,6 +169,10 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
    }
 
    private int predictTimerRangeTicks(EntityLivingBase target, int maxTicks) {
+      if (!MoveUtil.hasHorizontalMotion()) {
+         return 0;
+      }
+
       AxisAlignedBB box = RotationUtil.getExpandedEntityBox(target)
          .offset(
             target.serverPosX / 32.0D - target.posX,
@@ -217,6 +221,10 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
       }
 
       boolean flag3 = flag;
+      if (!flag3) {
+         teleporting = false;
+      }
+
       if (mc.thePlayer != null && ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timeManipulation.getValue()) {
          String str = "TickBuffer: " + n;
          ClientManagers.moduleManager.debug.outputDebugMessage(str);
