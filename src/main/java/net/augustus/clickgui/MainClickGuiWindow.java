@@ -417,7 +417,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    @Override
    public void closeWindow() {
       // Hiding the window through its own title bar buttons must release the search field too,
-      // otherwise it comes back focused (and glowing) the next time the window is opened from the dock.
+      // otherwise it comes back focused the next time the window is opened from the dock.
       this.searchField.setFocused(false);
       super.closeWindow();
    }
@@ -563,9 +563,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    protected void drawHeaderWidgets(int mouseX, int mouseY) {
       ClickGui clickGui = ClientManagers.moduleManager.clickGui;
       int textColor = clickGui.textColor.getColorInt((byte)0);
-      int accentColor = new Color(237, 66, 69).getRGB();
-      int surfaceColor = RenderUtil.adjustColorBrightness(clickGui.headerColor.getColorInt((byte)0), -0.1);
-      this.drawSearchToggle(mouseX, mouseY, textColor, accentColor, surfaceColor);
+      this.drawSearchToggle(mouseX, mouseY, textColor);
       String counter = this.searchField.getText().isEmpty() ? "" : String.valueOf(this.getVisibleModules().size());
       this.searchField.draw(
          this.getSearchX(),
@@ -576,8 +574,6 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          this.getY(),
          FontManager.consolas30,
          textColor,
-         accentColor,
-         surfaceColor,
          "Search modules...",
          this.isSearchFieldHit(mouseX, mouseY),
          counter
@@ -586,28 +582,15 @@ public class MainClickGuiWindow extends ClickGuiWindow {
 
    /**
     * The scope toggle in front of the search field: global searches every category, otherwise only
-    * the modules of the selected tab are filtered.
+    * the modules of the selected tab are filtered. It is a plain label that brightens on hover, like
+    * the other text controls of the ClickGui.
     */
-   private void drawSearchToggle(int mouseX, int mouseY, int textColor, int accentColor, int surfaceColor) {
-      int x = this.getSearchToggleX();
-      int y = this.getSearchY();
-      boolean hovered = this.isSearchToggleHit(mouseX, mouseY);
-      // Neutral chip in both modes; the scope is told by a small dot and the label brightness, so the
-      // title bar is not dominated by a solid accent block.
-      int fill = ColorUtil.applyAlphaMask(RenderUtil.adjustColorBrightness(surfaceColor, hovered ? 0.14 : 0.0), 210);
-      int border = ColorUtil.applyAlphaMask(0xFFFFFF, hovered ? 52 : 24);
-      SearchField.drawPillWithBorder(x, y, SEARCH_TOGGLE_WIDTH, SEARCH_HEIGHT, border, fill);
-
-      int dotColor = globalSearch ? ColorUtil.applyAlphaMask(accentColor, hovered ? 235 : 200) : ColorUtil.applyAlphaMask(textColor, 85);
-      int dotX = x + 12;
-      int dotY = y + SEARCH_HEIGHT / 2 - 3;
-      RenderUtil.drawRoundedRect((float)dotX, (float)dotY, (float)(dotX + 6), (float)(dotY + 6), 3.0F, 1, dotColor);
-
+   private void drawSearchToggle(int mouseX, int mouseY, int textColor) {
       CustomFontUtil font = FontManager.consolas30;
       String label = globalSearch ? "Global" : "Category";
-      int labelColor = globalSearch ? textColor : ColorUtil.applyAlphaMask(textColor, 145);
-      int labelX = x + 23;
-      int labelY = y + (SEARCH_HEIGHT - (int)font.getFontHeight()) / 2 + 1;
+      int labelX = this.getSearchToggleX() + SEARCH_TOGGLE_WIDTH - 4 - (int)Math.ceil((double)font.getStringWidth(label));
+      int labelY = this.getSearchY() + (SEARCH_HEIGHT - (int)font.getFontHeight()) / 2 + 1;
+      int labelColor = this.isSearchToggleHit(mouseX, mouseY) ? RenderUtil.adjustColorBrightness(textColor, 0.2) : textColor;
       font.drawString(label, (double)labelX, (double)labelY, labelColor);
    }
 

@@ -351,7 +351,7 @@ public final class RenderDevice {
 
    private static void checkOpenGlCaps() {
       RenderLog.log("");
-      RenderLog.log("OpenAugustus+ renderer");
+      RenderLog.log("OpenAugustus Plus renderer");
       RenderLog.log("OS: " + System.getProperty("os.name") + " (" + System.getProperty("os.arch") + ") version " + System.getProperty("os.version"));
       RenderLog.log("Java: " + System.getProperty("java.version") + ", " + System.getProperty("java.vendor"));
       RenderLog.log("VM: " + System.getProperty("java.vm.name") + " (" + System.getProperty("java.vm.info") + "), " + System.getProperty("java.vm.vendor"));

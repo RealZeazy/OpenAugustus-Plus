@@ -32,7 +32,7 @@ public final class FrameMetrics {
          sb.append(", ");
       }
 
-      sb.append("OpenAugustus+");
+      sb.append("OpenAugustus Plus");
       String shaderPackName = ShaderPipeline.getShaderPackName();
       if (shaderPackName != null) {
          sb.append(", ");

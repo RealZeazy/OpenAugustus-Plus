@@ -85,8 +85,8 @@ public class Augustus {
       super();
       this.devMode = false;
       this.betaMode = false;
-      this.name = "OpenAugustus+";
-      this.version = "b4.23.9";
+      this.name = "OpenAugustus Plus";
+      this.version = "b4.24.0";
       this.authors = "E-sound, DasNeueUpdate, EnZaXD, Fable-5.2, LouF, hexwhite";
       this.clientColor = new Color(41, 146, 222).getRGB();
       this.proxy = null;
@@ -173,14 +173,17 @@ public class Augustus {
             e2.printStackTrace();
          }
 
-         String str;
-         if (ThreadLocalRandom.current().nextBoolean()) {
-            str = SyllableUsernameGenerator.generateUsername();
-         } else {
-            str = AltUsernameGenerator.generateUsername(16);
+         // Start already picked the name the session began with; any other launch gets a fresh one here.
+         String str = System.getProperty("openaugustus.startupUsername");
+         if (str == null) {
+            if (ThreadLocalRandom.current().nextBoolean()) {
+               str = SyllableUsernameGenerator.generateUsername();
+            } else {
+               str = AltUsernameGenerator.generateUsername(16);
+            }
          }
 
-         AccountAuthenticator.loginCracked(str, false);
+         AccountAuthenticator.loginStartupName(str);
       });
    }
 

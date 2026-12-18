@@ -34,7 +34,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
        super("KillMessage", "Tötungsnachricht", new Color(46, 77, 66), Categorys.FUN);
       this.sequence = new StringValue(this, "Sequence", "YourFirst", new String[]{"Irrelevant", "YourFirst", "OpponentFirst"});
       this.killMessageMode = new StringValue(
-         this, "KillMessageMode", "OpenAugustus+", new String[]{"OpenAugustus+", "L", "GG", "GG AC", "Hahaha", "Spectate", "Random", "Custom"}
+         this, "KillMessageMode", "OpenAugustus Plus", new String[]{"OpenAugustus Plus", "L", "GG", "GG AC", "Hahaha", "Spectate", "Random", "Custom"}
       );
       this.delay = (new RandomizedRangeSettings(this, "Delay", 500.0, 2000.0, 0.0, 4000.0, 0)).withoutNotInARow();
       this.inInv = new BooleanValue(this, "InInv", false);
@@ -119,7 +119,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
 
    private void sendKillMessage(String str) {
       switch (this.killMessageMode.getSelectedValue()) {
-         case "OpenAugustus+":
+         case "OpenAugustus Plus":
             mc.thePlayer.sendChatMessage(str + " killed by " + Augustus.getInstance().getName() + "! Learn to cheat Autoclicker User");
             break;
          case "L":
@@ -167,7 +167,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
    }
 
    private TextInputSetting createCustomMessageSetting(int n) {
-      return new TextInputSetting(this, "Message_" + n, "killed by OpenAugustus+" + Augustus.getInstance().getVersion() + "!");
+      return new TextInputSetting(this, "Message_" + n, "killed by OpenAugustus Plus " + Augustus.getInstance().getVersion() + "!");
    }
 
 }

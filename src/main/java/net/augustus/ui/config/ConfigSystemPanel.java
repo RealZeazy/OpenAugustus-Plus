@@ -92,6 +92,21 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    private int dragStartX;
    private int dragStartY;
    private boolean draggingEntry;
+   // Reading a config header parses the whole file, and the tree is rescanned after every move, create and delete,
+   // so a header is kept until its file changes on disk.
+   private final Map<String, CachedHeader> headerCache = new ConcurrentHashMap<>();
+
+   private static final class CachedHeader {
+      private final long lastModified;
+      private final long length;
+      private final String[] info;
+
+      private CachedHeader(long lastModified, long length, String[] info) {
+         this.lastModified = lastModified;
+         this.length = length;
+         this.info = info;
+      }
+   }
 
    private static final class VisibleRow {
       private final AbstractConfigListItem item;
@@ -240,6 +255,8 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          notifyConfigStatus("Failed to move: §c" + name, NotificationLevel.ERROR);
          return;
       }
+
+      this.moveCachedHeaders(source, destination);
 
       if (isFolder) {
          String newPath = targetFolder.isEmpty() ? name : targetFolder + File.separator + name;
@@ -600,6 +617,41 @@ public class ConfigSystemPanel extends ClickGuiWindow {
       return path.startsWith(root) ? root.relativize(path).toString() : null;
    }
 
+   private String[] getLocalHeaderInfo(File file, String name, String subDirectory) {
+      String key = file.getAbsolutePath();
+      long lastModified = file.lastModified();
+      long length = file.length();
+      CachedHeader cached = this.headerCache.get(key);
+      if (cached != null && cached.lastModified == lastModified && cached.length == length) {
+         return cached.info;
+      }
+
+      String[] info = Augustus.getInstance().getConfigManager().moduleConfigStorage.getConfigHeaderInfo(name, subDirectory);
+      if (info == null) {
+         // A file that could not be read is tried again on the next scan.
+         this.headerCache.remove(key);
+      } else {
+         this.headerCache.put(key, new CachedHeader(lastModified, length, info));
+      }
+
+      return info;
+   }
+
+   // A move keeps the modification time, so the headers follow the files instead of being read again.
+   private void moveCachedHeaders(File source, File destination) {
+      String oldPath = source.getAbsolutePath();
+      String newPath = destination.getAbsolutePath();
+      String prefix = oldPath + File.separator;
+      for (String key : new ArrayList<>(this.headerCache.keySet())) {
+         if (key.equals(oldPath) || key.startsWith(prefix)) {
+            CachedHeader header = this.headerCache.remove(key);
+            if (header != null) {
+               this.headerCache.put(newPath + key.substring(oldPath.length()), header);
+            }
+         }
+      }
+   }
+
    private AbstractConfigListItem createLocalEntry(File file, String folder) {
       String name = file.getName();
       if (file.isDirectory()) {
@@ -611,7 +663,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          try {
             String str = name.substring(0, name.length() - 5);
             String str2 = getFolderSubDirectory(folder);
-            String[] configHeaderInfo = Augustus.getInstance().getConfigManager().moduleConfigStorage.getConfigHeaderInfo(str, str2);
+            String[] configHeaderInfo = this.getLocalHeaderInfo(file, str, str2);
             String str3 = configHeaderInfo == null ? "" : configHeaderInfo[1];
             String str4 = configHeaderInfo == null ? "" : configHeaderInfo[2];
             String str5;

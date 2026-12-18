@@ -77,7 +77,12 @@ public class TextInputSetting extends Setting {
          );
          int n10 = n4 + this.labelWidth;
          this.textField.drawTextField(n10, n5, n2, n3, customFontUtil, hoveredColor);
-         this.n.setValue(this.textField.getText());
+         String text = this.textField.getText();
+         boolean changed = !text.equals(this.getValue());
+         this.n.setValue(text);
+         if (changed) {
+            this.notifyValueChanged();
+         }
       }
    }
 

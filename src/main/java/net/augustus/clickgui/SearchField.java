@@ -1,5 +1,6 @@
 package net.augustus.clickgui;
 
+import java.awt.Color;
 import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
@@ -16,20 +17,17 @@ import org.lwjgl.opengl.GL11;
  *
  * <p>It keeps its own caret, selection and horizontal scroll instead of reusing
  * {@code TextFieldComponent}: that component drives a key repeat pass from inside its render method,
- * which doubles characters while a key is held and makes typing feel laggy. Here every keystroke is
- * applied once, the caret glides back to a steady blink after each edit and the text scrolls
- * smoothly when it grows past the field width.
+ * which doubles characters while a key is held. Here every keystroke is applied once and the text
+ * scrolls when it grows past the field width.
  */
 public class SearchField {
    private static final int MAX_LENGTH = 24;
-   private static final int PADDING = 10;
+   private static final int PADDING = 2;
    private String text = "";
    private int caret;
    private int selectionAnchor;
    private boolean focused;
-   private float focusProgress;
    private float scrollX;
-   private long lastFrameTime = System.currentTimeMillis();
    private long lastEditTime = System.currentTimeMillis();
 
    public boolean isFocused() {
@@ -39,13 +37,6 @@ public class SearchField {
    public void setFocused(boolean focused) {
       if (!focused) {
          this.selectionAnchor = this.caret;
-      }
-
-      if (this.focused != focused || !focused) {
-         // Losing focus drops the accent at once. Easing it out used to leave the bright red border on
-         // screen for a few frames after a click outside the field (and kept it frozen at full
-         // strength while the GUI was closed), which read as a red flash on close.
-         this.focusProgress = focused ? this.focusProgress : 0.0F;
       }
 
       this.focused = focused;
@@ -69,22 +60,6 @@ public class SearchField {
       this.selectionAnchor = this.caret;
       this.scrollX = 0.0F;
       this.lastEditTime = System.currentTimeMillis();
-   }
-
-   /**
-    * Eases the focus glow and the text scroll. Called once per frame before drawing so the field
-    * lights up smoothly instead of snapping between the idle and the focused look.
-    */
-   private void updateAnimation() {
-      long now = System.currentTimeMillis();
-      float delta = (float)Math.min(120L, Math.max(0L, now - this.lastFrameTime));
-      this.lastFrameTime = now;
-      float target = this.focused ? 1.0F : 0.0F;
-      float step = Math.min(1.0F, delta / 90.0F);
-      this.focusProgress += (target - this.focusProgress) * step;
-      if (Math.abs(target - this.focusProgress) <= 0.01F) {
-         this.focusProgress = target;
-      }
    }
 
    public boolean keyTyped(char typedChar, int keyCode) {
@@ -276,38 +251,8 @@ public class SearchField {
    }
 
    /**
-    * Filled pill for the header controls.
-    *
-    * <p>The radius deliberately stops one pixel short of a full capsule: at {@code height / 2} the top
-    * and bottom edges degenerate into a single tangent point, and a thin stroke along that curve is
-    * rasterised as a row of separate specks. Keeping a short flat edge avoids it.
-    */
-   public static void drawPill(int x, int y, int width, int height, int fillColor) {
-      RenderUtil.drawRoundedRect((float)x, (float)y, (float)(x + width), (float)(y + height), (float)(height - 2) / 2.0F, 1, fillColor);
-   }
-
-   /**
-    * Pill with a one pixel border drawn as a second, inset fill instead of a stroked outline. A
-    * stroked outline of this size breaks into dots where the curve runs almost parallel to the pixel
-    * grid, a filled ring keeps the same antialiasing as the pill itself.
-    */
-   public static void drawPillWithBorder(int x, int y, int width, int height, int borderColor, int fillColor) {
-      drawPill(x, y, width, height, borderColor);
-      if (width > 2 && height > 2) {
-         RenderUtil.drawRoundedRect(
-            (float)(x + 1),
-            (float)(y + 1),
-            (float)(x + width - 1),
-            (float)(y + height - 1),
-            (float)(height - 4) / 2.0F,
-            1,
-            fillColor
-         );
-      }
-   }
-
-   /**
-    * Draws the pill, the text, the selection highlight, the caret and the trailing counter/clear
+    * Draws the field like the other ClickGui inputs: plain text in the ClickGui text colour, here on
+    * a one pixel underline, with the selection highlight, the caret and the trailing counter/clear
     * glyph. {@code originX}/{@code originY} are the window position, needed to place the scissor box
     * in framebuffer coordinates because the text has to be clipped at the field edges.
     */
@@ -320,30 +265,14 @@ public class SearchField {
       int originY,
       CustomFontUtil font,
       int textColor,
-      int accentColor,
-      int surfaceColor,
       String placeholder,
       boolean hovered,
       String counter
    ) {
-      this.updateAnimation();
-      float radius = (float)(height - 2) / 2.0F;
-      float focus = this.focused ? this.focusProgress : 0.0F;
-      if (this.focused && focus > 0.01F) {
-         RenderUtil.drawRoundedRect(
-            (float)(x - 2),
-            (float)(y - 2),
-            (float)(x + width + 2),
-            (float)(y + height + 2),
-            radius + 2.0F,
-            1,
-            ColorUtil.applyAlphaMask(accentColor, (int)(46.0F * focus))
-         );
-      }
-
-      int fill = RenderUtil.adjustColorBrightness(surfaceColor, hovered || this.focused && focus > 0.5F ? 0.08 : 0.0);
-      int borderColor = ColorUtil.applyAlphaMask(this.focused && focus > 0.01F ? accentColor : 0xFFFFFF, (int)(26.0F + 180.0F * focus));
-      drawPillWithBorder(x, y, width, height, borderColor, ColorUtil.applyAlphaMask(fill, 210));
+      int dimColor = ColorUtil.applyAlphaMask(textColor, 95);
+      RenderUtil.drawRect(
+         (double)x, (double)(y + height - 2), (double)(x + width), (double)(y + height - 1), this.focused || hovered ? textColor : dimColor
+      );
 
       boolean hasCounter = counter != null && !counter.isEmpty();
       int rightPadding = hasCounter ? 52 : 12;
@@ -371,7 +300,7 @@ public class SearchField {
       double textY = (double)(y + (height - textHeight) / 2 + 1);
       GL11.glEnable(GL11.GL_SCISSOR_TEST);
       RenderUtil.scissorRectScaled(
-         (float)(originX + x + PADDING - 3),
+         (float)(originX + x),
          (float)(originY + y),
          (float)(originX + x + width - rightPadding + 3),
          (float)(originY + y + height),
@@ -382,33 +311,21 @@ public class SearchField {
       if (this.focused && selectionStart != selectionEnd) {
          double selStart = textX + font.getStringWidth(this.text.substring(0, selectionStart));
          double selEnd = textX + font.getStringWidth(this.text.substring(0, selectionEnd));
-         RenderUtil.drawRect(
-            selStart, textY - 1.0, selEnd, textY + (double)font.getFontHeight() - 1.0, ColorUtil.applyAlphaMask(accentColor, 72)
-         );
+         // Same highlight as the text fields of the settings panel.
+         RenderUtil.drawRect(selStart, textY - 1.0, selEnd, textY + (double)font.getFontHeight() - 1.0, new Color(0, 0, 255, 100).getRGB());
       }
 
       if (this.text.isEmpty()) {
          if (!this.focused) {
-            font.drawString(placeholder, textX, textY, ColorUtil.applyAlphaMask(textColor, 95));
+            font.drawString(placeholder, textX, textY, dimColor);
          }
       } else {
          font.drawString(this.text, textX, textY, textColor);
       }
 
-      if (this.focused) {
-         long sinceEdit = System.currentTimeMillis() - this.lastEditTime;
-         float caretAlpha;
-         if (sinceEdit < 500L) {
-            caretAlpha = 1.0F;
-         } else {
-            // Smooth pulse instead of the usual on/off blink, it reads much calmer while typing.
-            caretAlpha = 0.3F + 0.7F * (0.5F + 0.5F * (float)Math.cos((double)(sinceEdit - 500L) / 420.0 * Math.PI));
-         }
-
+      if (this.focused && (System.currentTimeMillis() - this.lastEditTime) % 1000L < 500L) {
          double caretX = textX + caretPixel;
-         RenderUtil.drawRect(
-            caretX, textY - 1.0, caretX + 1.2, textY + (double)font.getFontHeight() - 1.0, ColorUtil.applyAlphaMask(textColor, (int)(255.0F * caretAlpha))
-         );
+         RenderUtil.drawRect(caretX, textY - 1.0, caretX + 1.0, textY + (double)font.getFontHeight() - 1.0, textColor);
       }
 
       GL11.glDisable(GL11.GL_SCISSOR_TEST);

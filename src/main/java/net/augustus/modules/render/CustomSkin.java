@@ -23,6 +23,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import net.augustus.modules.Categorys;
@@ -49,6 +52,12 @@ public class CustomSkin extends Module {
       thread.setDaemon(true);
       return thread;
    });
+   private static final long NAME_APPLY_DELAY_MS = 3000L;
+   private static final ScheduledExecutorService NAME_APPLY_TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
+      Thread thread = new Thread(runnable, "CustomSkin-NameApply");
+      thread.setDaemon(true);
+      return thread;
+   });
 
    private final String customSkinsDir;
    public final StringValue source;
@@ -56,12 +65,12 @@ public class CustomSkin extends Module {
    public final StringValue skins;
    public final ActionSetting openFolder;
    public final TextInputSetting skinName;
-   public final ActionSetting applyName;
    public final HashMap skinTextures;
    // Name mode: lower-case nick -> downloaded Mojang skin, plus lookup state.
    private final Map<String, ResourceLocation> nameSkins = new ConcurrentHashMap<>();
    private final Set<String> pendingNames = ConcurrentHashMap.newKeySet();
    private final Set<String> failedNames = ConcurrentHashMap.newKeySet();
+   private ScheduledFuture<?> pendingNameApply;
 
    public CustomSkin() {
        super("CustomSkin", "KundenspezifischeHaut", new Color(67, 209, 174), Categorys.RENDER);
@@ -74,8 +83,7 @@ public class CustomSkin extends Module {
       this.openFolder.withVisibility(() -> this.isFileSource());
       this.skinName = new TextInputSetting(this, "SkinName", "Notch");
       this.skinName.withVisibility(() -> !this.isFileSource());
-      this.applyName = new ActionSetting(this, "ApplyName", () -> this.applySkinName());
-      this.applyName.withVisibility(() -> !this.isFileSource());
+      this.skinName.withChangeListener(() -> this.scheduleSkinNameApply());
       this.skinTextures = new HashMap();
       ClientFileUtil.ensureDirectory(this.customSkinsDir);
       this.loadCustomSkins();
@@ -202,7 +210,22 @@ public class CustomSkin extends Module {
       this.reloadPlayerTextures();
    }
 
+   // A new name is applied once the field has been left alone for three seconds.
+   private synchronized void scheduleSkinNameApply() {
+      if (this.pendingNameApply != null) {
+         this.pendingNameApply.cancel(false);
+      }
+
+      this.pendingNameApply = NAME_APPLY_TIMER.schedule(() -> {
+         mc.addScheduledTask((Runnable)() -> this.applySkinName());
+      }, NAME_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
+   }
+
    private void applySkinName() {
+      if (!this.isToggled() || this.isFileSource()) {
+         return;
+      }
+
       String name = this.getSkinName();
       if (!isValidSkinName(name)) {
          sendMessage("\u00a7cCustomSkin: invalid Minecraft name \"" + name + "\"");
@@ -211,9 +234,6 @@ public class CustomSkin extends Module {
 
       this.failedNames.remove(name.toLowerCase(Locale.ROOT));
       this.reloadPlayerTextures();
-      if (!this.isToggled()) {
-         sendMessage("\u00a77CustomSkin: name saved, enable the module to apply it");
-      }
    }
 
    private ResourceLocation getNameSkinTexture(String name) {

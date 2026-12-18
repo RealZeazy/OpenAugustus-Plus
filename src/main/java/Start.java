@@ -3,6 +3,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
+import net.augustus.alt.AltUsernameGenerator;
+import net.augustus.ui.account.SyllableUsernameGenerator;
 import net.augustus.utils.OSUtil;
 import net.minecraft.client.main.Main;
 
@@ -22,8 +25,13 @@ public class Start {
          finalArgs.add("beta");
       }
       if (!hasOption(safeArgs, "--username")) {
-         finalArgs.add("--username");
-         finalArgs.add("Dalbaeb");
+         String username = ThreadLocalRandom.current().nextBoolean() ? SyllableUsernameGenerator.generateUsername() : AltUsernameGenerator.generateUsername(16);
+         if (!username.isEmpty()) {
+            // The client logs in with this same name once it has started, see Augustus.initializeClient.
+            System.setProperty("openaugustus.startupUsername", username);
+            finalArgs.add("--username");
+            finalArgs.add(username);
+         }
       }
       if (!hasOption(safeArgs, "--accessToken")) {
          finalArgs.add("--accessToken");

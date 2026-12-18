@@ -78,7 +78,7 @@ public class BackgroundShaderManager {
 
    private static String resolveShaderDisplayName(String fileName) {
       if (fileName.equalsIgnoreCase("openaugustusplus")) {
-         return "OpenAugustus+";
+         return "OpenAugustus Plus";
       }
 
       return Character.toUpperCase(fileName.charAt(0)) + fileName.substring(1);
@@ -91,7 +91,7 @@ public class BackgroundShaderManager {
    public BackgroundShaderManager() {
        super();
       this.shadersByName = new HashMap();
-      this.selectedShader = (StringProperty)((StringProperty)new StringProperty(ClientSettingsConfigFile.abstractFeature, "SelectedBackgroundShader", "openaugustus+").withOnValueChanged(obj -> this.selectShader((String)obj))).withValueSupplier(() -> this.getCurrentShaderName());
+      this.selectedShader = (StringProperty)((StringProperty)new StringProperty(ClientSettingsConfigFile.abstractFeature, "SelectedBackgroundShader", "openaugustus plus").withOnValueChanged(obj -> this.selectShader((String)obj))).withValueSupplier(() -> this.getCurrentShaderName());
       String str = ClientPaths.FOLDER_NAME;
       String str2 = str + "/shaders";
       String str3 = str2;
@@ -492,7 +492,7 @@ public class BackgroundShaderManager {
          }
       }
 
-      BackgroundShader backgroundShader2 = (BackgroundShader)this.shadersByName.get("openaugustus+");
+      BackgroundShader backgroundShader2 = (BackgroundShader)this.shadersByName.get("openaugustus plus");
       if (backgroundShader2 == null) {
          backgroundShader2 = (BackgroundShader)this.shadersByName.values().iterator().next();
       }

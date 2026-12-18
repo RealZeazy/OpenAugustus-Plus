@@ -89,7 +89,7 @@ render:
     settings:
       style: |
         Selects the ClickGui look:
-        - Modern: The OpenAugustus+ look
+        - Modern: The OpenAugustus Plus look
         - Classic: The original Augustus look
       sorting: |
         Sorts modules in ClickGui categories:

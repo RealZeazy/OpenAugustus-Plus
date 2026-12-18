@@ -18,7 +18,7 @@ plugins {
 }
 
 group = "net.augustus"
-version = "b4.23.9"
+version = "b4.24.0"
 
 java {
     toolchain {
@@ -192,7 +192,7 @@ tasks.jar {
     manifest {
         attributes(
             "Main-Class" to "Start",
-            "Implementation-Title" to "OpenAugustus+",
+            "Implementation-Title" to "OpenAugustus Plus",
             "Implementation-Version" to project.version
         )
     }

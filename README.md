@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Minecraft-1.8.9-2b2b2b?style=flat-square" alt="Minecraft 1.8.9">
   <img src="https://img.shields.io/badge/Java-8-2b2b2b?style=flat-square" alt="Java 8">
   <img src="https://img.shields.io/badge/Gradle-9.9-2b2b2b?style=flat-square" alt="Gradle 9.9">
-  <img src="https://img.shields.io/badge/telemetry-none-ff4800?style=flat-square" alt="No telemetry">
+  <img src="https://img.shields.io/badge/performance-optimized-2ea44f?style=flat-square" alt="Optimized">
 </p>
 
 <p align="center">

@@ -86,6 +86,13 @@ public class AccountAuthenticator implements MC {
       scheduleSessionUpdate(str, "", "", (StepPlayerCertificates.PlayerCertificates)null, accountEntry);
    }
 
+   /** Cracked login for the name the client starts with: the same session as loginCracked, without the login sound. */
+   public static void loginStartupName(String str) {
+      switchAuthService(AlteningServiceType.MOJANG);
+      EasyMcAuthenticator.restoreMojangSession(mc.getSession());
+      PacketThreadUtil.runOnMainThread(() -> applySession(str, "", "", (StepPlayerCertificates.PlayerCertificates)null, (AccountEntry)null, false));
+   }
+
    public static void loginWithSavedAccessToken(AccountEntry accountEntry) {
       switchAuthService(AlteningServiceType.MOJANG);
       JsonObject accountData = accountEntry.getAccountData();
@@ -120,11 +127,13 @@ public class AccountAuthenticator implements MC {
       return json.get("Token").getAsString();
    }
 
-   private static void applySession(String str, String str2, String str3, StepPlayerCertificates.PlayerCertificates playerCertificates, AccountEntry accountEntry) {
+   private static void applySession(String str, String str2, String str3, StepPlayerCertificates.PlayerCertificates playerCertificates, AccountEntry accountEntry, boolean playSound) {
       mc.setSession(new Session(str, str2, str3, "msn", playerCertificates, accountEntry));
       recordLoggedInUsername(str);
       AccountManagerScreen.instance.setStatus("Logged in successfully!", Color.GREEN);
-      playSuccessSound();
+      if (playSound) {
+         playSuccessSound();
+      }
    }
 
    public static void loginMicrosoftCredentials(String str, String str2) {
@@ -441,7 +450,7 @@ public class AccountAuthenticator implements MC {
    public static void scheduleSessionUpdate(
       String str, String str2, String str3, StepPlayerCertificates.PlayerCertificates playerCertificates, AccountEntry accountEntry
    ) {
-      PacketThreadUtil.runOnMainThread(() -> applySession(str, str2, str3, playerCertificates, accountEntry));
+      PacketThreadUtil.runOnMainThread(() -> applySession(str, str2, str3, playerCertificates, accountEntry, true));
    }
 
 

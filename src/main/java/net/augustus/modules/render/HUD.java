@@ -69,7 +69,7 @@ public class HUD extends Module implements RenderListener {
    private final ResourceLocation augustusTexture3;
    private final ResourceLocation augustusTexture4;
    private int lastSimpleFontSize;
-   private static final String OPEN_AUGUSTUS_PLUS = "OpenAugustus+";
+   private static final String OPEN_AUGUSTUS_PLUS = "OpenAugustus Plus";
    // Measurements of Gothaj's "Modern" watermark, in its GUI units.
    private static final float PILL_HEIGHT = 12.0F;
    private static final float PILL_GAP = 4.0F;
@@ -99,7 +99,7 @@ public class HUD extends Module implements RenderListener {
    public HUD() {
        super("HUD", "ÜberlagerungsElemente", new Color(75, 166, 91), Categorys.RENDER);
       this.mode = new StringValue(
-         this, "Mode", "Basic", new String[]{"None", "Basic", "Other", "Simple", "Ausustus", "Xave", "Augustus", "Amogus", "Logo", "Fanart", OPEN_AUGUSTUS_PLUS}
+         this, "Mode", OPEN_AUGUSTUS_PLUS, new String[]{"None", "Basic", "Other", "Simple", "Ausustus", "Xave", "Augustus", "Amogus", "Logo", "Fanart", OPEN_AUGUSTUS_PLUS}
       );
       this.side = (StringValue)new StringValue(this, "Side", "Left", new String[]{"Left", "Right"}).withVisibility(() -> this.isSideVisible());
       StringValue booleansSetting2 = new StringValue(this, "Casing", "Default", new String[]{"Default", "UpperCase", "LowerCase"});
