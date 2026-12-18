@@ -161,7 +161,7 @@ public class TabList extends Module implements RenderListener {
          }
 
          int n10 = (this.blurShadowSettings.isBlurActive()) ? 1 : 0;
-         BlurShadowManager.enableOneShotPass((n10 != 0), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, (n10 != 0), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.disableNormalPass();
          int n11 = n9;
          int n12 = n8;

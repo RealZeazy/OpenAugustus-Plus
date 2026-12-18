@@ -14,6 +14,9 @@ import net.augustus.events.listeners.RunGameLoopListener;
 import net.augustus.events.listeners.RunTickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.latency.helper.BacktrackCounter;
+import net.augustus.events.EventEntityHurt;
+import net.augustus.events.listeners.EntityHurtListener;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
@@ -30,7 +33,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.AxisAlignedBB;
 
-public class TimerRangeV3 extends Module implements RunGameLoopListener, BestClickTimingListener, PostTickListener, RunTickListener {
+public class TimerRangeV3 extends Module implements RunGameLoopListener, BestClickTimingListener, PostTickListener, RunTickListener, EntityHurtListener {
    public final DoubleValue maxTicks = new DoubleValue(this, "MaxTicks", 4.0, 0.0, 20.0, 0);
    public final DoubleValue maxTargetHurtTime = new DoubleValue(this, "MaxTargetHurtTime", 4.0, 0.0, 10.0, 0);
    public final DoubleValue partialTicks = new DoubleValue(this, "PartialTicks", 1.0, 0.0, 2.5, 1);
@@ -52,9 +55,16 @@ public class TimerRangeV3 extends Module implements RunGameLoopListener, BestCli
    int teleportTicks;
 
    TimeHelper timer = new TimeHelper();
+   private final BacktrackCounter backtrackCounter;
 
    public TimerRangeV3() {
       super("TimerRangeV3", "ZeitDistanzV3", new Color(23, 233, 123), Categorys.LATENCY);
+      this.backtrackCounter = new BacktrackCounter(
+         this,
+         () -> true,
+         this::findTarget,
+         () -> (int)Math.max(1.0, this.maxTicks.getValue())
+      );
    }
 
    private EntityLivingBase target;
@@ -66,6 +76,12 @@ public class TimerRangeV3 extends Module implements RunGameLoopListener, BestCli
    public void onDisable() {
       this.target = null;
       this.targetSelection.setCurrentTarget((Entity)null);
+      this.backtrackCounter.reset();
+   }
+
+   @Override
+   public void onEntityHurt(EventEntityHurt event) {
+      this.backtrackCounter.handleEntityHurt(event);
    }
 
    @Override
@@ -74,6 +90,7 @@ public class TimerRangeV3 extends Module implements RunGameLoopListener, BestCli
       toggleEventSubscription(EventBestClickTiming.ID);
       toggleEventSubscription(EventPostTick.ID);
       toggleEventSubscription(EventRunTick.ID);
+      toggleEventSubscription((byte)50);
    }
 
    @Override
@@ -117,6 +134,26 @@ public class TimerRangeV3 extends Module implements RunGameLoopListener, BestCli
       if (balance > 0) {
          event.cancel();
          balance--;
+         return;
+      }
+
+      EntityLivingBase forcedTarget = this.backtrackCounter.getTarget();
+      if (forcedTarget != null && mc.thePlayer != null && mc.theWorld != null && mc.isNotInGui()) {
+         this.target = forcedTarget;
+         this.targetSelection.setCurrentTarget(forcedTarget);
+         teleportTicks = Math.max(1, this.backtrackCounter.getCounterTicks());
+         teleporting = true;
+         balance = PlayerUtil.tick(teleportTicks, (int)this.additionalTicks.getValue());
+         if (balance > 0) {
+            timer.reset();
+            click = true;
+            if (this.debug.getValue()) {
+               this.sendChatMessage2("Counter Teleport " + teleportTicks + " (" + balance + ")");
+            }
+         }
+
+         teleporting = false;
+         this.backtrackCounter.consume();
          return;
       }
 

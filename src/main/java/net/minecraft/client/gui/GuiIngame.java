@@ -313,7 +313,7 @@ public class GuiIngame extends Gui {
             flag4 = false;
          }
 
-         BlurShadowManager.enableOneShotPass(flag3, flag4);
+         BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.scoreboard.blurShadowSettings, flag3, flag4);
          int n6 = stringWidth;
          String str2 = "";
          ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer(str2);
@@ -399,7 +399,15 @@ public class GuiIngame extends Gui {
       int scaledWidth = sr.getScaledWidth();
       int scaledHeight = sr.getScaledHeight();
       this.mc.entityRenderer.setupOverlayRendering(sr);
-      RenderListener.onRender(f, sr, RenderPassType.RENDER2D_PRE);
+      boolean bwPreCaptured = ClientManagers.moduleManager.blackWhite != null
+         && ClientManagers.moduleManager.blackWhite.beginClientHudCapture();
+      try {
+         RenderListener.onRender(f, sr, RenderPassType.RENDER2D_PRE);
+      } finally {
+         if (ClientManagers.moduleManager.blackWhite != null) {
+            ClientManagers.moduleManager.blackWhite.endClientHudCapture(bwPreCaptured);
+         }
+      }
       GlStateManager.enableBlend();
       if (!this.disableVignette && Config.isVignetteEnabled()) {
          this.renderVignette(this.mc.thePlayer.getBrightness(f), sr);
@@ -663,7 +671,15 @@ public class GuiIngame extends Gui {
       GlStateManager.disableLighting();
       GlStateManager.disableTexture2D();
       GlStateManager.enableTexture2D();
-      RenderListener.onRender(f, sr, RenderPassType.RENDER2D_POST);
+      boolean bwPostCaptured = ClientManagers.moduleManager.blackWhite != null
+         && ClientManagers.moduleManager.blackWhite.beginClientHudCapture();
+      try {
+         RenderListener.onRender(f, sr, RenderPassType.RENDER2D_POST);
+      } finally {
+         if (ClientManagers.moduleManager.blackWhite != null) {
+            ClientManagers.moduleManager.blackWhite.endClientHudCapture(bwPostCaptured);
+         }
+      }
       GlStateManager.enableAlpha();
       if (this.mc.gameSettings.showDebugInfo) {
          this.overlayDebug.renderDebugInfo(sr);

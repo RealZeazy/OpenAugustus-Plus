@@ -99,7 +99,7 @@ public class GoldSpawnTimer extends Module implements RenderListener, TickListen
          int n5 = (int)((double)(sr2.getScaledHeight() - b) * (this.yCoord.getValue() / 100.0));
          if (this.backGround.getValue()) {
             int colorInt = this.backgroundColor.getColorInt((byte)0);
-            BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackgroundPass(n4, n5, n3, b, colorInt, shaderRenderPass));
          }
 

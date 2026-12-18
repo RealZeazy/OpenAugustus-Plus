@@ -5,11 +5,14 @@ import net.augustus.clickgui.components.TextFieldComponent;
 import net.augustus.events.listeners.GuiScaleListener;
 import net.augustus.events.listeners.RenderGuiBackgroundListener;
 import net.augustus.modules.render.ClickGui;
+import net.augustus.modules.render.helper.BlockingHudElement;
 import net.augustus.render.RenderUtil;
 import net.augustus.render.WindowFadeRenderer;
 import net.augustus.settings.BlurShadowSettings;
 import net.augustus.ui.UiIconResources;
 import net.augustus.ui.config.ConfigSystemPanel;
+import net.augustus.ui.hud.HudEditorOverlay;
+import net.augustus.ui.hud.HudEditorPanel;
 import net.augustus.ui.irc.IrcChatPanel;
 import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.render.BlurShadowManager;
@@ -45,6 +48,7 @@ public class ClickGuiScreen extends GuiScreen {
    public static boolean configEditable = true;
    private final ConfigSystemPanel configPanel;
    private final IrcChatPanel ircPanel;
+   private final HudEditorPanel hudPanel;
    public static boolean protectedConfigCreator = false;
    private final ClickGuiWindow[] dockWindows;
    private final String[] dockTitles;
@@ -137,6 +141,7 @@ public class ClickGuiScreen extends GuiScreen {
       this.mainWindow.handleKeyboardInput();
       this.configPanel.handleKeyboardInput();
       this.ircPanel.handleKeyboardInput();
+      this.hudPanel.handleKeyboardInput();
       super.handleKeyboardInput();
    }
 
@@ -262,6 +267,10 @@ public class ClickGuiScreen extends GuiScreen {
 
       BlurShadowManager.enableGuiLayer();
       this.glStateSaver2.restoreAlpha();
+      BlockingHudElement.renderGuiLayer(sr);
+      if (this.hudPanel.isVisible() && this.hudPanel.isRendered()) {
+         HudEditorOverlay.render(sr);
+      }
       super.drawScreen(n, n2, partialTicks);
    }
 
@@ -318,9 +327,18 @@ public class ClickGuiScreen extends GuiScreen {
 
    @Override
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+      if (this.hudPanel.isVisible() && HudEditorOverlay.mouseClickMove(mouseX, mouseY)) {
+         return;
+      }
+
+      if (BlockingHudElement.mouseClickMove(mouseX, mouseY)) {
+         return;
+      }
+
       this.mainWindow.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       this.configPanel.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       this.ircPanel.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+      this.hudPanel.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
    }
 
@@ -349,7 +367,7 @@ public class ClickGuiScreen extends GuiScreen {
       // follows the dock fade so the shadow disappears together with the closing animation.
       float fadeAlpha = !clickGui.animationFade.getValue() || this.screenProgress >= 1.0F ? 1.0F : ClickGuiWindow.easeFade(this.screenProgress, !this.closingScreen);
       boolean fadeVisible = fadeAlpha > 0.0F;
-      BlurShadowManager.enableOneShotPass(fadeVisible && clickGui.clickGui.isBlurActive(), fadeVisible && clickGui.clickGui.isShadowActive());
+      BlurShadowManager.enableOneShotPass(clickGui.clickGui, fadeVisible && clickGui.clickGui.isBlurActive(), fadeVisible && clickGui.clickGui.isShadowActive());
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderDockBackgroundPass(n, shaderRenderPass, fadeAlpha));
       if (hovered >= 0) {
          boolean first = hovered == 0;
@@ -388,6 +406,14 @@ public class ClickGuiScreen extends GuiScreen {
    @Override
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       if (this.closingScreen) {
+         return;
+      }
+
+      if (this.hudPanel.isVisible() && HudEditorOverlay.mouseClicked(mouseX, mouseY, mouseButton)) {
+         return;
+      }
+
+      if (BlockingHudElement.mouseClicked(mouseX, mouseY, mouseButton)) {
          return;
       }
 
@@ -449,12 +475,16 @@ public class ClickGuiScreen extends GuiScreen {
       this.mainWindow = new MainClickGuiWindow("ClickGui", -1, -1, 1154, 680);
       this.configPanel = (new ConfigSystemPanel("Configs", -1, -1, 872, 380)).initPanel();
       this.ircPanel = new IrcChatPanel("IRC Chat", -1, -1, 760, 460);
-      this.dockWindows = new ClickGuiWindow[]{this.mainWindow, this.configPanel, this.ircPanel};
-      this.dockTitles = new String[]{"ClickGui", "Configs", "IRC Chat"};
-      this.dockIcons = new ResourceLocation[]{UiIconResources.AUGUSTUS_TEXTURE3, UiIconResources.AUGUSTUS_TEXTURE4, UiIconResources.IRC_CHAT_TEXTURE};
+      this.hudPanel = new HudEditorPanel("HUD", -1, -1, 640, 360);
+      this.dockWindows = new ClickGuiWindow[]{this.mainWindow, this.configPanel, this.ircPanel, this.hudPanel};
+      this.dockTitles = new String[]{"ClickGui", "Configs", "IRC Chat", "HUD"};
+      this.dockIcons = new ResourceLocation[]{
+         UiIconResources.AUGUSTUS_TEXTURE3, UiIconResources.AUGUSTUS_TEXTURE4, UiIconResources.IRC_CHAT_TEXTURE, UiIconResources.HUD_TEXTURE
+      };
       this.windowOrder = new ArrayList<>();
       this.windowOrder.add(this.ircPanel);
       this.windowOrder.add(this.configPanel);
+      this.windowOrder.add(this.hudPanel);
       this.windowOrder.add(this.mainWindow);
       this.glStateSaver2 = GlStateSaver.create();
       this.activeWindow = null;
@@ -470,9 +500,12 @@ public class ClickGuiScreen extends GuiScreen {
 
    @Override
    public void mouseReleased(int mouseX, int mouseY, int state) {
+      HudEditorOverlay.mouseReleased();
+      BlockingHudElement.mouseReleased();
       this.mainWindow.mouseReleased(mouseX, mouseY, state);
       this.configPanel.mouseReleased(mouseX, mouseY, state);
       this.ircPanel.mouseReleased(mouseX, mouseY, state);
+      this.hudPanel.mouseReleased(mouseX, mouseY, state);
       super.mouseReleased(mouseX, mouseY, state);
    }
 

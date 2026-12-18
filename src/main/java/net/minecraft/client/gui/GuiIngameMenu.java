@@ -135,7 +135,7 @@ public class GuiIngameMenu extends GuiScreen implements ServerListHost {
       if (flag) {
          this.mc.displayGuiScreen(new GuiMainMenu());
       } else {
-         this.mc.displayGuiScreen(new GuiMultiplayer(new GuiMainMenu()));
+         this.mc.displayGuiScreen(new GuiMultiplayer(AbstractMainMenuScreen.createMainMenuScreen()));
       }
    }
 

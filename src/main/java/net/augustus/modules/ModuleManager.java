@@ -24,6 +24,7 @@ import net.augustus.modules.combat.ProjectileAimBot;
 import net.augustus.modules.combat.SilentMurder;
 import net.augustus.modules.combat.TPAura;
 import net.augustus.modules.combat.TargetArea;
+import net.augustus.modules.combat.TargetPearl;
 import net.augustus.modules.combat.Teams;
 import net.augustus.modules.combat.TntBlock;
 import net.augustus.modules.combat.Velocity;
@@ -40,6 +41,7 @@ import net.augustus.modules.fun.Spammer;
 import net.augustus.modules.fun.SpinBot;
 import net.augustus.modules.legit.AimAssist;
 import net.augustus.modules.legit.AutoBlock;
+import net.augustus.modules.legit.AutoBlockV2;
 import net.augustus.modules.legit.AutoClicker;
 import net.augustus.modules.legit.AutoEagle;
 import net.augustus.modules.legit.AutoRod;
@@ -125,6 +127,7 @@ import net.augustus.modules.render.AspectRatio;
 import net.augustus.modules.render.AttackEffects;
 import net.augustus.modules.render.Barriers;
 import net.augustus.modules.render.BedPlates;
+import net.augustus.modules.render.BlackWhite;
 import net.augustus.modules.render.BlockAnimation;
 import net.augustus.modules.render.BlockESP;
 import net.augustus.modules.render.BlockMarker;
@@ -165,6 +168,7 @@ import net.augustus.modules.render.FullBright;
 import net.augustus.modules.render.GoldSpawnTimer;
 import net.augustus.modules.render.HUD;
 import net.augustus.modules.render.HealthDisplay;
+import net.augustus.modules.render.HitSound;
 import net.augustus.modules.render.Hotbar;
 import net.augustus.modules.render.InvisMode;
 import net.augustus.modules.render.ItemESP;
@@ -221,6 +225,7 @@ import net.augustus.modules.legit.AimBot;
 public class ModuleManager {
    public final Blur blur;
    public final Shadow shadow;
+   public final BlackWhite blackWhite;
    public final MotionBlur motionBlur;
    public final Velocity velocity;
    public final AntiBot antiBot;
@@ -234,6 +239,7 @@ public class ModuleManager {
    public final MoreKB moreKB;
    public final KillAura killAura;
    public final TPAura tpAura;
+   public final TargetPearl targetPearl;
    public final HitBox hitBox;
    public final KBDisplacement kbDisplacement;
    public final AutoGapple autoGapple;
@@ -264,6 +270,7 @@ public class ModuleManager {
    public final InventoryClicker inventoryClicker;
    public final ThrowPots throwPots;
    public final AutoBlock autoBlock;
+   public final AutoBlockV2 autoBlockV2;
    public final ThrowRod throwRod;
    public final CustomClientColor customClientColor;
    public final ArrayList arrayList;
@@ -331,6 +338,7 @@ public class ModuleManager {
    public final NoBob noBob;
    public final NoBlockParticles noBlockParticles;
    public final KillEffects killEffects;
+   public final HitSound hitSound;
    public final CameraNoClip cameraNoClip;
    public final Freelook freelook;
    public final BrightPlayers brightPlayers;
@@ -474,6 +482,7 @@ public class ModuleManager {
    public ModuleManager() {
       this.blur = new Blur();
       this.shadow = new Shadow();
+      this.blackWhite = new BlackWhite();
       this.motionBlur = new MotionBlur();
       this.velocity = new Velocity();
       this.antiBot = new AntiBot();
@@ -487,6 +496,7 @@ public class ModuleManager {
       this.moreKB = new MoreKB();
       this.killAura = new KillAura();
       this.tpAura = new TPAura();
+      this.targetPearl = new TargetPearl();
       this.hitBox = new HitBox();
       this.kbDisplacement = new KBDisplacement();
       this.autoGapple = new AutoGapple();
@@ -517,6 +527,7 @@ public class ModuleManager {
       this.inventoryClicker = new InventoryClicker();
       this.throwPots = new ThrowPots();
       this.autoBlock = new AutoBlock();
+      this.autoBlockV2 = new AutoBlockV2();
       this.throwRod = new ThrowRod();
       this.customClientColor = new CustomClientColor();
       this.arrayList = new ArrayList();
@@ -584,6 +595,7 @@ public class ModuleManager {
       this.noBob = new NoBob();
       this.noBlockParticles = new NoBlockParticles();
       this.killEffects = new KillEffects();
+      this.hitSound = new HitSound();
       this.cameraNoClip = new CameraNoClip();
       this.freelook = new Freelook();
       this.brightPlayers = new BrightPlayers();

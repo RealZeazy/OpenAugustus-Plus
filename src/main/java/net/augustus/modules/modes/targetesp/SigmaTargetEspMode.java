@@ -40,7 +40,7 @@ public class SigmaTargetEspMode extends AbstractColoredTargetEspMode {
 
    @Override
    public void renderTargetEsp(EntityLivingBase entity) {
-      BlurShadowManager.enableOneShotPass(((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(((TargetESP)this.parentModule).blurShadowSettings, ((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(true, shaderRenderPass -> {
          this.renderSigmaRing(entity, shaderRenderPass);
       });

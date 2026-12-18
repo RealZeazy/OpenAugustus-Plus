@@ -359,6 +359,13 @@ public class ItemRenderer {
                && currentEquippedItem.getItem() instanceof ItemSword) {
                flag = true;
             }
+            if (currentEquippedItem != null
+               && currentEquippedItem.getItem() instanceof ItemSword
+               && ClientManagers.moduleManager.autoBlockV2.isToggled()
+               && (ClientManagers.moduleManager.autoBlockV2.shouldForceBlockAnimation()
+                  || ClientManagers.moduleManager.autoBlockV2.shouldFixBlockAnimation())) {
+               flag = true;
+            }
 
             GlStateManager.translate(event.getPosX(), event.getPosY(), event.getPosZ());
             if (this.itemToRender.getItem() instanceof ItemMap) {

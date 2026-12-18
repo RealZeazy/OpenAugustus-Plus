@@ -17,19 +17,32 @@ public class BindsCommand extends Command {
    }
 
    public void commandAction(String[] strings, String str) {
+      this.listBinds();
+   }
+
+   public void listBinds() {
+      int count = 0;
 
       for (Module module : (Iterable<Module>)(ClientManagers.moduleManager.getModules())) {
-         if (module.getKeyCode() > 0) {
-            StringBuilder sb = new StringBuilder().append("§c").append(module.getName2()).append("§7 bound to §2");
-            String str2;
-            if (module.getKeyCode() >= 10000) {
-               str2 = Mouse.getButtonName(module.getKeyCode() - 10000);
+         int keyCode = module.getKeyCode();
+         if (keyCode > 0) {
+            String keyName;
+            if (keyCode >= 10000) {
+               keyName = Mouse.getButtonName(keyCode - 10000);
             } else {
-               str2 = Keyboard.getKeyName(module.getKeyCode());
+               keyName = Keyboard.getKeyName(keyCode);
+            }
+            if (keyName == null) {
+               keyName = "Key " + keyCode;
             }
 
-            this.sendChat(sb.append(str2).toString());
+            this.sendChat("§c" + module.getName2() + "§7 bound to §2" + keyName);
+            count++;
          }
+      }
+
+      if (count == 0) {
+         this.sendChat("§7No keybinds are set.");
       }
    }
 

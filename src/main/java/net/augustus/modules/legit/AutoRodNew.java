@@ -392,7 +392,7 @@ public class AutoRodNew extends Module implements LoadWorldListener, MoveListene
          float f3 = (float)((double)((float)this.predictedTargetPos.yCoord) - mc.getRenderManager().getRenderPosY());
          float f4 = (float)((double)((float)this.predictedTargetPos.zCoord) - mc.getRenderManager().getRenderPosZ());
          float f5 = this.target.width / 2.0F;
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
             RenderUtil.setGlColor(this.blurShadowSettings.resolvePassColor(shaderRenderPass, this.espColor.getColorInt((byte)0)));
             RenderUtil.drawFilledBox2(f2 - f5, f3, f4 - f5, f2 + f5, f3 + this.target.height, f4 + f5);

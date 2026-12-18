@@ -2,9 +2,13 @@ package net.augustus.modules.legit;
 
 import java.awt.Color;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.augustus.clickgui.ClickGuiScreen;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.render.helper.BlockingHudElement;
 import net.augustus.events.listeners.ClickListener;
+import net.augustus.events.listeners.RenderListener;
+import net.minecraft.client.gui.ScaledResolution;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.ClientManagers;
 import net.augustus.events.EventClick;
@@ -17,10 +21,12 @@ import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.events.EventAttackEntity;
 import net.augustus.events.listeners.AttackEntityListener;
+import net.augustus.settings.SettingGroup;
 import net.augustus.settings.TargetSelectionSettings;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.settings.BooleanValue;
+import net.augustus.settings.ColorSetting;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TimeHelper;
@@ -31,7 +37,7 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.util.MovingObjectPosition;
 
-public class AutoBlock extends Module implements ClickListener, PacketDelayListener, AttackEntityListener {
+public class AutoBlock extends Module implements ClickListener, PacketDelayListener, AttackEntityListener, RenderListener {
    private final StringValue mode;
    private final DoubleValue startBlockingAdditionalRange;
    private final DoubleValue maximumPlayerHurtTime;
@@ -43,6 +49,17 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
    private final BooleanValue forceHit;
    private final BooleanValue interactAutoBlock;
    private final TargetSelectionSettings targetSelectionSettings;
+   private final SettingGroup hudGroup;
+   private final BooleanValue blockingHud;
+   private final DoubleValue blockingHudX;
+   private final DoubleValue blockingHudY;
+   private final BooleanValue blockingHudBackground;
+   private final ColorSetting blockingHudBackgroundColor;
+   private final ColorSetting blockingHudTextColor;
+   private final BooleanValue blockingHudShadow;
+   private final DoubleValue blockingHudScale;
+   private final DoubleValue blockingHudPadding;
+   private final BlockingHudElement blockingHudElement;
    private final AtomicBoolean active;
    private EntityLivingBase target;
    private final TimeHelper targetResetTimer;
@@ -65,6 +82,45 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
       this.forceHit = new BooleanValue(this, "ForceHit", true);
       this.interactAutoBlock = new BooleanValue(this, "InteractAutoBlock", true);
       this.targetSelectionSettings = new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter());
+      this.hudGroup = new SettingGroup(this, "Hud", true);
+      this.hudGroup.withDisplayName("HUD");
+      this.blockingHud = (BooleanValue)new BooleanValue(this, "BlockingHUD", false, this.hudGroup).withDisplayName("Blocking HUD");
+      this.blockingHudX = new DoubleValue(this, "BlockingHUDX", 2.0, 0.0, 100.0, 2, this.hudGroup)
+         .named("HUD X")
+         .visibleWhen(() -> this.blockingHud.getValue());
+      this.blockingHudY = new DoubleValue(this, "BlockingHUDY", 8.0, 0.0, 100.0, 2, this.hudGroup)
+         .named("HUD Y")
+         .visibleWhen(() -> this.blockingHud.getValue());
+      this.blockingHudBackground = (BooleanValue)new BooleanValue(this, "BlockingHUDBackground", true, this.hudGroup)
+         .withDisplayName("HUD background")
+         .withVisibility(() -> this.blockingHud.getValue());
+      this.blockingHudBackgroundColor = (ColorSetting)new ColorSetting(this, "BlockingHUDBackgroundColor", new Color(0, 0, 0, 120), this.hudGroup)
+         .withDisplayName("HUD background color")
+         .withVisibility(() -> this.blockingHud.getValue() && this.blockingHudBackground.getValue());
+      this.blockingHudTextColor = (ColorSetting)new ColorSetting(this, "BlockingHUDTextColor", this.getColor(), this.hudGroup)
+         .withDisplayName("HUD text color")
+         .withVisibility(() -> this.blockingHud.getValue());
+      this.blockingHudShadow = (BooleanValue)new BooleanValue(this, "BlockingHUDShadow", true, this.hudGroup)
+         .withDisplayName("HUD shadow")
+         .withVisibility(() -> this.blockingHud.getValue());
+      this.blockingHudScale = new DoubleValue(this, "BlockingHUDScale", 1.0, 0.5, 3.0, 2, this.hudGroup)
+         .named("HUD scale")
+         .visibleWhen(() -> this.blockingHud.getValue());
+      this.blockingHudPadding = new DoubleValue(this, "BlockingHUDPadding", 2.0, 0.0, 10.0, 1, this.hudGroup)
+         .named("HUD padding")
+         .visibleWhen(() -> this.blockingHud.getValue());
+      this.blockingHudElement = new BlockingHudElement(
+         this,
+         this.blockingHud,
+         this.blockingHudX,
+         this.blockingHudY,
+         this.blockingHudBackground,
+         this.blockingHudBackgroundColor,
+         this.blockingHudTextColor,
+         this.blockingHudShadow,
+         this.blockingHudScale,
+         this.blockingHudPadding
+      );
       this.active = new AtomicBoolean(false);
       this.targetResetTimer = new TimeHelper();
       this.lagTimer = new TimeHelper();
@@ -87,6 +143,14 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
       this.toggleEventSubscription((byte)7, 90000);
       this.toggleEventSubscription((byte)25);
       this.toggleEventSubscription((byte)1);
+      this.toggleEventSubscription((byte)32);
+   }
+
+   @Override
+   public void onRender(float f, ScaledResolution sr) {
+      if (!(mc.currentScreen instanceof ClickGuiScreen)) {
+         this.blockingHudElement.renderInGame(sr);
+      }
    }
 
    @Override

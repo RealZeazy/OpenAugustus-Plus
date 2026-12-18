@@ -107,7 +107,7 @@ public class Coordinates extends Module implements RenderListener {
          flag2 = false;
       }
 
-      BlurShadowManager.enableOneShotPass(flag, flag2);
+      BlurShadowManager.enableOneShotPass(this.backGround2, flag, flag2);
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderCoordinatesPass(n6, n7, f2, n8, n, n2, n4, n5, n3, shaderRenderPass));
       GlStateManager.popMatrix();
       RenderUtil.resetGlColorState();

@@ -17,6 +17,8 @@ import net.augustus.modules.render.helper.HitMarkerPopup;
 import net.augustus.modules.modes.targetesp.NoneTargetEspMode;
 import net.augustus.modules.modes.targetesp.BoxTargetEspMode;
 import net.augustus.modules.modes.targetesp.SigmaTargetEspMode;
+import net.augustus.modules.modes.targetesp.SoulTargetEspMode;
+import net.augustus.modules.modes.targetesp.GhostsTargetEspMode;
 import net.augustus.modules.modes.targetesp.HitBoxTargetEspMode;
 import net.augustus.modules.modes.targetesp.AbstractTargetEspMode;
 import net.augustus.utils.combat.CombatTargetUtil;
@@ -57,9 +59,11 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
          (obj, obj2) -> new NoneTargetEspMode((TargetESP)obj, (SettingGroup)obj2),
          (obj3, obj4) -> new BoxTargetEspMode((TargetESP)obj3, (SettingGroup)obj4),
          (obj5, obj6) -> new HitBoxTargetEspMode((TargetESP)obj5, (SettingGroup)obj6),
-         (obj7, obj8) -> new SigmaTargetEspMode((TargetESP)obj7, (SettingGroup)obj8)
+         (obj7, obj8) -> new SigmaTargetEspMode((TargetESP)obj7, (SettingGroup)obj8),
+         (obj9, obj10) -> new SoulTargetEspMode((TargetESP)obj9, (SettingGroup)obj10),
+         (obj11, obj12) -> new GhostsTargetEspMode((TargetESP)obj11, (SettingGroup)obj12)
       };
-      this.mode = new ModeSetting(this, "Mode", "Box", biFunctions);
+      this.mode = new ModeSetting(this, "Mode", "Soul", biFunctions);
       this.blurShadowSettings = ((BlurShadowSettings)new BlurShadowSettings(this).withCustomShadowColor(Color.black).withVisibility(() -> this.isBlurShadowVisible())).disableBlurByDefault();
       this.critVisualizer = new BooleanValue(this, "CritVisualizer", true);
       ColorSetting colorSetting3 = new ColorSetting(this, "CritVisualizerColor", new Color(255, 164, 75)).withRainbowDefault(true).withDefaultRainbowSpeed((byte)50);

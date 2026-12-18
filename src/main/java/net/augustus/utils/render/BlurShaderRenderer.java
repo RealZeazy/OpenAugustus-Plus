@@ -1,5 +1,10 @@
 package net.augustus.utils.render;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import net.augustus.ClientManagers;
 import net.augustus.render.FramebufferStack;
 import net.augustus.utils.shader.ShaderProgram;
@@ -11,22 +16,33 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 
 public class BlurShaderRenderer {
+   private static final String DEFAULT_KEY = "default";
    private final GlStateSaver glStateSaver;
    private final Minecraft mc;
-   private final Framebuffer guiMaskFramebuffer;
-   private final Framebuffer hudMaskFramebuffer;
    private final ShaderProgram cutoutShader;
-   // True once something may have been drawn into the mask since its last clear.
-   private boolean guiMaskDirty;
-   private boolean hudMaskDirty;
+   private final Map<String, Framebuffer> guiMasks = new HashMap<>();
+   private final Map<String, Framebuffer> hudMasks = new HashMap<>();
+   private final Set<String> dirtyGuiMasks = new HashSet<>();
+   private final Set<String> dirtyHudMasks = new HashSet<>();
 
    public BlurShaderRenderer() {
-       super();
+      super();
       this.glStateSaver = GlStateSaver.create();
       this.mc = Minecraft.getMinecraft();
-      this.guiMaskFramebuffer = new ResizableFramebuffer(this.mc.displayWidth, this.mc.displayHeight, true);
-      this.hudMaskFramebuffer = new ResizableFramebuffer(this.mc.displayWidth, this.mc.displayHeight, true);
-      this.cutoutShader = new ShaderProgram(RenderSystemAssetLoader.loadAssetString("legacy.vert"), RenderSystemAssetLoader.loadAssetString("cutout.frag"));
+      this.cutoutShader = new ShaderProgram(
+         RenderSystemAssetLoader.loadAssetString("legacy.vert"), RenderSystemAssetLoader.loadAssetString("cutout.frag")
+      );
+   }
+
+   private Framebuffer getMask(boolean gui, String key) {
+      Map<String, Framebuffer> masks = gui ? this.guiMasks : this.hudMasks;
+      Framebuffer mask = masks.get(key);
+      if (mask == null) {
+         mask = new ResizableFramebuffer(this.mc.displayWidth, this.mc.displayHeight, true);
+         masks.put(key, mask);
+      }
+
+      return mask;
    }
 
    public void endMaskCapture() {
@@ -38,49 +54,81 @@ public class BlurShaderRenderer {
    }
 
    public void beginMaskCapture(boolean flag, boolean flag2) {
+      this.beginMaskCapture(flag, flag2, DEFAULT_KEY);
+   }
+
+   public void beginMaskCapture(boolean flag, boolean flag2, String key) {
       if (Config.isShaderPackLoaded()) {
          FramebufferStack.pushFramebuffer();
       }
 
+      Framebuffer mask = this.getMask(flag2, key);
       if (flag2) {
-         this.guiMaskDirty = true;
-         this.guiMaskFramebuffer.bindFramebuffer(flag);
+         this.dirtyGuiMasks.add(key);
       } else {
-         this.hudMaskDirty = true;
-         this.hudMaskFramebuffer.bindFramebuffer(flag);
+         this.dirtyHudMasks.add(key);
       }
 
+      mask.bindFramebuffer(flag);
    }
 
-   // Clears only masks that were drawn into, keeping each bound while clearing (no unbind/rebind round trip).
-   private void clearDirtyMasks() {
-      if (this.guiMaskDirty) {
-         this.guiMaskDirty = false;
-         this.guiMaskFramebuffer.bindFramebuffer(true);
-         this.guiMaskFramebuffer.clearBoundFramebuffer();
+   private boolean clearMask(boolean gui, String key) {
+      Set<String> dirty = gui ? this.dirtyGuiMasks : this.dirtyHudMasks;
+      if (!dirty.remove(key)) {
+         return false;
       }
 
-      if (this.hudMaskDirty) {
-         this.hudMaskDirty = false;
-         this.hudMaskFramebuffer.bindFramebuffer(true);
-         this.hudMaskFramebuffer.clearBoundFramebuffer();
+      Framebuffer mask = this.getMask(gui, key);
+      mask.bindFramebuffer(true);
+      mask.clearBoundFramebuffer();
+      return true;
+   }
+
+   public void discardMask(boolean gui, String key) {
+      if (this.clearMask(gui, key)) {
+         this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
+      }
+   }
+
+   public void resetAllMasks() {
+      boolean cleared = false;
+
+      for (String key : new ArrayList<>(this.dirtyGuiMasks)) {
+         if (this.clearMask(true, key)) {
+            cleared = true;
+         }
+      }
+
+      for (String key : new ArrayList<>(this.dirtyHudMasks)) {
+         if (this.clearMask(false, key)) {
+            cleared = true;
+         }
+      }
+
+      if (cleared) {
+         this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
       }
    }
 
    public void renderBlurPass(boolean flag, int n) {
+      String mode = ClientManagers.moduleManager.blur.modesNew.getSelectedValue();
+      this.renderProfileBlurPass(flag, new BlurProfile(mode, n));
+   }
+
+   public void renderProfileBlurPass(boolean flag, BlurProfile profile) {
       if (Display.isActive()) {
-         Framebuffer framebuffer = flag ? this.guiMaskFramebuffer : this.hudMaskFramebuffer;
-         if (!(flag ? this.guiMaskDirty : this.hudMaskDirty)) {
-            // The selected mask is empty, so every blurred fragment would be discarded by the mask test.
-            // Skip the full-screen passes and only reproduce the state they leave behind.
-            this.clearDirtyMasks();
+         String key = profile.key;
+         Framebuffer framebuffer = this.getMask(flag, key);
+         boolean dirty = flag ? this.dirtyGuiMasks.contains(key) : this.dirtyHudMasks.contains(key);
+         if (!dirty) {
             GlStateManager.setActiveTexture(33984);
-            GlStateManager.viewport(0, 0, this.hudMaskFramebuffer.framebufferWidth, this.hudMaskFramebuffer.framebufferHeight);
+            GlStateManager.viewport(0, 0, framebuffer.framebufferWidth, framebuffer.framebufferHeight);
             this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
             return;
          }
 
-         BlurMode blurMode = BlurMode.fromName(ClientManagers.moduleManager.blur.modesNew.getSelectedValue());
+         BlurMode blurMode = BlurMode.fromName(profile.mode);
+         int n = profile.sigma;
          GL11.glPushMatrix();
          this.glStateSaver.setCull(false);
          this.glStateSaver.setTexture2D(true);
@@ -107,8 +155,7 @@ public class BlurShaderRenderer {
             blurMode.applyMaskedBlur(this.mc.getFramebuffer(), framebuffer, n);
          }
 
-         // Both masks are reset after every blur pass, as before; a mask nothing was drawn into is already clear.
-         this.clearDirtyMasks();
+         this.clearMask(flag, key);
          this.mc.getFramebuffer().bindFramebuffer(Minecraft.isRunningOnMac);
          this.glStateSaver.restoreCull();
          this.glStateSaver.restoreTexture2D();
@@ -116,8 +163,4 @@ public class BlurShaderRenderer {
          GL11.glPopMatrix();
       }
    }
-
-
-
-
 }

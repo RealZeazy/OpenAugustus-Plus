@@ -112,7 +112,7 @@ public class MiniMap extends Module implements TickListener, RenderListener, Pac
       int value = (int)this.size.getValue();
       this.renderX = (int)((double)(mc.displayWidth - (value + 2)) * (this.posX.getValue() / 100.0)) + 1;
       this.renderY = (int)((double)(mc.displayHeight - (value + 2)) * (this.posY.getValue() / 100.0)) + 1;
-      BlurShadowManager.enableOneShotPass(false, this.blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.blurShadowSettings, false, this.blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderMinimapPass(sr, value, shaderRenderPass));
       RenderUtil.resetGlColorState();
    }

@@ -44,7 +44,7 @@ public class BoxTargetEspMode extends AbstractColoredTargetEspMode {
       float interpolatedRenderY = this.getInterpolatedRenderY(entity);
       float interpolatedRenderZ = this.getInterpolatedRenderZ(entity);
       int targetColor = this.getTargetColor(entity);
-      BlurShadowManager.enableOneShotPass(((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(((TargetESP)this.parentModule).blurShadowSettings, ((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBoxPass(targetColor, entity, interpolatedRenderX, interpolatedRenderY, interpolatedRenderZ, shaderRenderPass));
    }
 

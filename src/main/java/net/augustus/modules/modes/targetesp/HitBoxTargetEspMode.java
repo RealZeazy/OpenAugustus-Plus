@@ -41,7 +41,7 @@ public class HitBoxTargetEspMode extends AbstractColoredTargetEspMode {
       float collisionBorderSize = entity.getCollisionBorderSize();
       float f = entity.width / 2.0F + collisionBorderSize;
       float f2 = entity.height + collisionBorderSize;
-      BlurShadowManager.enableOneShotPass(((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(((TargetESP)this.parentModule).blurShadowSettings, ((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderHitBoxPass(targetColor, interpolatedRenderX, f, interpolatedRenderY, collisionBorderSize, interpolatedRenderZ, f2, shaderRenderPass));
    }
 

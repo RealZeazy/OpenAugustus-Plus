@@ -3929,7 +3929,7 @@ public class Scaffold
          float f2 = 0.0F;
          if (this.targetBlockPos != null) {
             GlStateManager.alphaFunc(516, 0.0F);
-            BlurShadowManager.enableOneShotPass(this.esp2.isBlurActive(), this.esp2.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.esp2, this.esp2.isBlurActive(), this.esp2.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
                RenderUtil.drawBlockEspBox(this.targetBlockPos, this.esp2.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, colorInt)), 1.0F, f2);
             });
@@ -3965,7 +3965,7 @@ public class Scaffold
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
          if (this.backGround.getValue()) {
             int colorInt = this.backgroundColor.getColorInt((byte)0);
-            BlurShadowManager.enableOneShotPass(this.blockCount2.isBlurActive(), this.blockCount2.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.blockCount2, this.blockCount2.isBlurActive(), this.blockCount2.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBlockCountBackground(n4, n3, n5, colorInt, shaderRenderPass));
          }
 

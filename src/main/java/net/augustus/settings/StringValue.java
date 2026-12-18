@@ -26,6 +26,10 @@ public class StringValue extends Setting {
       return (String)this.s.getValue();
    }
 
+   public void setDefaultValue(String str) {
+      this.s.setDefaultValue(str);
+   }
+
    @Override
    public int getHeight() {
       return this.renderedHeight;

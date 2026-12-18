@@ -326,6 +326,7 @@ public class Minecraft implements IThreadListener {
    private LanguageManager mcLanguageManager;
    private Framebuffer framebufferMc;
    public Framebuffer blurFramebuffer;
+   public Framebuffer framebufferOverride;
    private TextureMap textureMapBlocks;
    private SoundHandler mcSoundHandler;
    private MusicTicker mcMusicTicker;
@@ -6792,6 +6793,10 @@ public class Minecraft implements IThreadListener {
    }
 
    public Framebuffer getFramebuffer() {
+      if (this.framebufferOverride != null) {
+         return this.framebufferOverride;
+      }
+
       return BlurShadowManager.isHudCompositionActive() ? this.blurFramebuffer : this.framebufferMc;
    }
 

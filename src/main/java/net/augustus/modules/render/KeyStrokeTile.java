@@ -43,7 +43,7 @@ public class KeyStrokeTile {
       int n3 = ColorUtil.lerpRgba(colorInt, ClientManagers.moduleManager.keyStrokes.backgroundColor.getColorInt((byte)0), easedProgress);
       colorInt = ClientManagers.moduleManager.keyStrokes.keyColorPressed.getColorInt((byte)0);
       int n4 = ColorUtil.lerpRgba(colorInt, ClientManagers.moduleManager.keyStrokes.keyColor.getColorInt((byte)0), easedProgress);
-      BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.keyStrokes.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.keyStrokes.blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.keyStrokes.blurShadowSettings, ClientManagers.moduleManager.keyStrokes.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.keyStrokes.blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackgroundPass(n, n2, n3, shaderRenderPass));
       this.fontRenderer
          .drawString2(

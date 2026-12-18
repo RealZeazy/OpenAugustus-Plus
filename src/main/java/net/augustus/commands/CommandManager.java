@@ -46,7 +46,17 @@ public class CommandManager implements ChatListener {
    public void onChat(EventChat event) {
       String message = event.getMessage();
       String prefix = Augustus.getInstance().getModuleManager().clientSettings.commandPrefixes.getSelectedValue();
-      if (message == null || prefix == null || prefix.isEmpty() || !message.startsWith(prefix) || message.length() <= prefix.length()) {
+      if (message == null || message.length() <= 1) {
+         return;
+      }
+
+      String commandName;
+      if (prefix != null && !prefix.isEmpty() && message.startsWith(prefix) && message.length() > prefix.length()) {
+         commandName = message.substring(prefix.length(), message.indexOf(' ') > 0 ? message.indexOf(' ') : message.length());
+      } else if (message.startsWith(".") && message.length() > 1) {
+         // Keep the default dot prefix working for configs that use a custom prefix.
+         commandName = message.substring(1, message.indexOf(' ') > 0 ? message.indexOf(' ') : message.length());
+      } else {
          return;
       }
 
@@ -55,7 +65,7 @@ public class CommandManager implements ChatListener {
       String[] strings = message.split(" ");
 
       for (Command command : this.getCommands()) {
-         if (strings[0].equalsIgnoreCase(command.getCommand())) {
+         if (commandName.equalsIgnoreCase(command.command)) {
             try {
                command.commandAction(strings, message);
             } catch (Exception e) {

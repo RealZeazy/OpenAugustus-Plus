@@ -172,7 +172,7 @@ public class Line extends Module implements RenderListener, TickListener, Packet
          RenderUtil.begin3DRender();
          GL11.glLineWidth((float)this.lineWidth.getValue());
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderMoveLinePass(f, shaderRenderPass));
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
          RenderUtil.end3DRender();

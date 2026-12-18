@@ -329,6 +329,7 @@ public class KillAura
    public final BlurShadowSettings dotShadowSettings;
    private final TimeHelper targetSwitchTimer;
    private final TimeHelper lastAttackTimer;
+   private long lastAttackAtMs;
    private final TimeHelper clickCycleTimer;
    public double currentRange;
    public EntityLivingBase target;
@@ -1580,6 +1581,14 @@ public class KillAura
       }
    }
 
+   public boolean isAttackingEnemy() {
+      if (this.target == null || this.target.isDead || this.target.getCurrentHealth() <= 0.0F) {
+         return false;
+      }
+
+      return System.currentTimeMillis() - this.lastAttackAtMs <= 500L;
+   }
+
    @Override
    public void onClick(EventClick event) {
       this.attackedThisTick = false;
@@ -1688,7 +1697,7 @@ public class KillAura
    @Override
    public void onRender(float f) {
       if (ClientManagers.moduleManager.line.isToggled() && ClientManagers.moduleManager.line.activateAuraLine.getValue() && !ClientManagers.moduleManager.line.displayLegitimateRotations.getValue()) {
-         BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.line.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.line.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.line.blurShadowSettings, ClientManagers.moduleManager.line.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.line.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderRotationLineTrail(shaderRenderPass));
       }
 
@@ -1697,7 +1706,7 @@ public class KillAura
             this.rotationUtil.uNoise3RotationEngine.onRender(f);
          }
 
-         BlurShadowManager.enableOneShotPass(this.dotShadowSettings.isBlurActive(), this.dotShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.dotShadowSettings, this.dotShadowSettings.isBlurActive(), this.dotShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderTargetDotPass(f, shaderRenderPass2));
       }
 
@@ -2435,6 +2444,7 @@ public class KillAura
    public void dispatchAttackClick(EventClick event, boolean flag) {
       if (!flag) {
          this.lastAttackTimer.reset();
+         this.lastAttackAtMs = System.currentTimeMillis();
       }
 
       if (!flag && mc.objectMouseOver != null && event != null) {

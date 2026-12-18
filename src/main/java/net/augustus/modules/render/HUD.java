@@ -243,7 +243,7 @@ public class HUD extends Module implements RenderListener {
                int colorInt = this.color2.getColorInt((byte)0);
                int colorInt2 = this.backgroundColor.getColorInt((byte)0);
                if (this.backGround.getValue()) {
-                  BlurShadowManager.enableOneShotPass(this.hud.isBlurActive(), this.hud.isShadowActive());
+                  BlurShadowManager.enableOneShotPass(this.hud, this.hud.isBlurActive(), this.hud.isShadowActive());
                }
 
                if (flag) {
@@ -309,7 +309,7 @@ public class HUD extends Module implements RenderListener {
                int colorInt3 = this.color2.getColorInt((byte)0);
                int colorInt4 = this.backgroundColor.getColorInt((byte)0);
                if (this.backGround.getValue()) {
-                  BlurShadowManager.enableOneShotPass(this.hud.isBlurActive(), this.hud.isShadowActive());
+                  BlurShadowManager.enableOneShotPass(this.hud, this.hud.isBlurActive(), this.hud.isShadowActive());
                }
 
                boolean value = this.backGround.getValue();
@@ -378,7 +378,7 @@ public class HUD extends Module implements RenderListener {
                break;
             case "Xave":
                int colorInt5 = this.color2.getColorInt((byte)0);
-               BlurShadowManager.enableOneShotPass(false, this.hud.isShadowActive());
+               BlurShadowManager.enableOneShotPass(this.hud, false, this.hud.isShadowActive());
                if (flag) {
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass6 -> {
                      CustomFontUtil esp60 = FontManager.esp60;
@@ -411,7 +411,7 @@ public class HUD extends Module implements RenderListener {
 
                this.lastSimpleFontSize = n11;
                int colorInt6 = this.color2.getColorInt((byte)0);
-               BlurShadowManager.enableOneShotPass(this.hud.isBlurActive(), this.hud.isShadowActive());
+               BlurShadowManager.enableOneShotPass(this.hud, this.hud.isBlurActive(), this.hud.isShadowActive());
                float stringWidth5 = FontManager.rubikBoldHud.getStringWidth(str6);
                float f3 = FontManager.rubikBoldHud.getStringHeight(str6) * 1.12F;
                if (flag) {
@@ -429,7 +429,7 @@ public class HUD extends Module implements RenderListener {
                      });
                   }
 
-                  BlurShadowManager.enableOneShotPass(false, this.hud.isShadowActive() && !this.backGround.getValue());
+                  BlurShadowManager.enableOneShotPass(this.hud, false, this.hud.isShadowActive() && !this.backGround.getValue());
                   String str7 = str6;
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass9 -> this.renderSimpleLeftText(str7, colorInt6, shaderRenderPass9));
                } else {
@@ -438,7 +438,7 @@ public class HUD extends Module implements RenderListener {
                      BlurShadowManager.submitRenderTask(false, shaderRenderPass10 -> this.renderSimpleRightBackground(colorInt8, stringWidth5, f3, shaderRenderPass10));
                   }
 
-                  BlurShadowManager.enableOneShotPass(false, this.hud.isShadowActive() && !this.backGround.getValue());
+                  BlurShadowManager.enableOneShotPass(this.hud, false, this.hud.isShadowActive() && !this.backGround.getValue());
                   String str8 = str6;
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass11 -> {
                      DynamicFontUtil rubikBoldHud = FontManager.rubikBoldHud;
@@ -529,7 +529,7 @@ public class HUD extends Module implements RenderListener {
       int backgroundColor = this.backgroundColor.getColorInt(0);
       int accent = this.color2.getColorInt(0);
       int info = this.infoColor.getColorInt(0);
-      BlurShadowManager.enableOneShotPass(this.hud.isBlurActive(), this.hud.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.hud, this.hud.isBlurActive(), this.hud.isShadowActive());
       BlurShadowManager.submitRenderTask(false, pass -> this.renderPills(pass, pillCount, height, radius, unit, background, backgroundColor, accent, info));
       this.updateArrayListOffset((double)y, 1.0);
    }

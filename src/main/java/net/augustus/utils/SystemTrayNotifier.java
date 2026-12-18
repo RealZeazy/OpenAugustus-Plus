@@ -3,43 +3,57 @@ package net.augustus.utils;
 import net.augustus.Augustus;
 import net.augustus.ui.UiIconResources;
 import java.awt.AWTException;
+import java.awt.Image;
 import java.awt.SystemTray;
 import java.awt.TrayIcon;
 import java.awt.TrayIcon.MessageType;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Objects;
 import javax.imageio.ImageIO;
 
 public class SystemTrayNotifier {
    private static TrayIcon trayIcon;
+   private static boolean initialized;
 
    public static void displayNotification(String str, String str2) {
-      trayIcon.displayMessage(str, str2, MessageType.INFO);
+      TrayIcon icon = trayIcon;
+      if (icon != null) {
+         icon.displayMessage(str, str2, MessageType.INFO);
+      }
    }
 
-   public static void init() {
-
-      try {
-         trayIcon = new TrayIcon(
-            ImageIO.read(
-               (InputStream)Objects.requireNonNull(
-                  UiIconResources.class.getClassLoader().getResourceAsStream("assets/augustus/pictures/logoWindows.png")
-               )
-            ),
-            "Augustus Message"
-         );
-      } catch (IOException e) {
+   public static synchronized void init() {
+      if (initialized) {
+         return;
       }
 
+      initialized = true;
+
       try {
-         SystemTray systemTray = SystemTray.getSystemTray();
-         trayIcon.setImageAutoSize(true);
-         trayIcon.setToolTip("Message from " + Augustus.getInstance().getName() + " hack client");
-         if (SystemTray.isSupported()) {
-            systemTray.add(trayIcon);
+         if (!SystemTray.isSupported()) {
+            return;
          }
-      } catch (AWTException e2) {
+
+         Image image;
+         try (InputStream stream = UiIconResources.class.getClassLoader().getResourceAsStream("assets/augustus/pictures/logoWindows.png")) {
+            if (stream == null) {
+               return;
+            }
+
+            image = ImageIO.read(stream);
+         }
+
+         if (image == null) {
+            return;
+         }
+
+         TrayIcon icon = new TrayIcon(image, "Augustus Message");
+         icon.setImageAutoSize(true);
+         icon.setToolTip("Message from " + Augustus.getInstance().getName() + " hack client");
+         SystemTray.getSystemTray().add(icon);
+         trayIcon = icon;
+      } catch (AWTException | IOException | RuntimeException e) {
+         trayIcon = null;
       }
    }
 }

@@ -262,7 +262,7 @@ public class ChestStealer extends Module implements TickListener, RenderListener
       if (this.silent.getValue() && this.stealIndicator.getValue()) {
          if (mc.currentScreen instanceof GuiChest) {
             String str = "Stealing (" + this.stolenItemCount + "/" + this.initialItemCount + ")";
-            BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
                int stringWidth = mc.fontRendererObj.getStringWidth(str);
                int n = sr.getScaledWidth() / 2 - stringWidth / 2;

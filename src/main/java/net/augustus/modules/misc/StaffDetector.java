@@ -72,7 +72,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.opengl.GL11;
 
 public class StaffDetector extends Module implements LoadWorldListener, RenderListener, PacketListener, TickListener {
-   private static final String STAFF_LISTS_DIR = ClientPaths.CLIENT_DIR + File.separator + "staffLists";
+   private static final String STAFF_LISTS_DIR = ClientPaths.CLIENT_DIR + File.separator + "stafflists";
    private final MultiOptionSetting modes;
    private final SettingGroup normalModeSettings;
    private final BooleanValue excludeRawUuids;
@@ -307,7 +307,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
          int n5 = n2;
          int n6 = n3;
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
             byte b = 1;
             if (shaderRenderPass == ShaderRenderPass.SHADOW) {
@@ -695,8 +695,12 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
          List list = Arrays.stream(files).filter(file2 -> {
             return file2 != null && file2.getName().endsWith(".txt");
          }).map(file3 -> file3.getName().substring(0, Math.max(0, file3.getName().length() - 4))).collect(Collectors.toList());
-         boolean flag = list.contains(this.lists.getSelectedValue());
          String[] strings = (String[])list.toArray(new String[0]);
+         if (strings.length == 0) {
+            return;
+         }
+
+         boolean flag = list.contains(this.lists.getSelectedValue());
          if (!flag) {
             String str = strings[0];
             this.lists.setSelectedValue(str);

@@ -236,7 +236,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
          int horizontal = (int)this.horizontalSpacing.getValue();
          int n2 = (int)Math.max(0.0, this.lineGap.getValue());
          this.needsAnimationReset = false;
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          boolean shadowBehind = BlurShadowManager.isShadowEnabled() && BlurShadowManager.isShadersCompatible();
          BlurShadowManager.submitRenderTask(
             false,
@@ -451,6 +451,24 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
       }
 
       RenderUtil.resetGlColorState();
+   }
+
+   public double getHudXPercent() {
+      return this.xPos.getValue();
+   }
+
+   public double getHudYPercent() {
+      return this.yPos.getValue();
+   }
+
+   public void setHudXPercent(double value) {
+      double clamped = Math.max(0.0, Math.min(100.0, value));
+      this.xPos.setValue((double)Math.round(clamped * 100.0) / 100.0);
+   }
+
+   public void setHudYPercent(double value) {
+      double clamped = Math.max(0.0, Math.min(100.0, value));
+      this.yPos.setValue((double)Math.round(clamped * 100.0) / 100.0);
    }
 
    public void recalculateModuleDimensions() {

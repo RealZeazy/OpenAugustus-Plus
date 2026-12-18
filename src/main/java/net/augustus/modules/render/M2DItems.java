@@ -96,7 +96,7 @@ public class M2DItems extends Module implements RenderListener, TickListener, Lo
             int xCoord = (int)vec.xCoord;
             int yCoord = (int)vec.yCoord;
             if (this.background.getValue()) {
-               BlurShadowManager.enableOneShotPass(this.background2.isBlurActive(), this.background2.isShadowActive());
+               BlurShadowManager.enableOneShotPass(this.background2, this.background2.isBlurActive(), this.background2.isShadowActive());
                BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderItemWithBackgroundPass(xCoord, yCoord, value, entityItem, shaderRenderPass));
             } else {
                this.beginItemTransform(xCoord, yCoord, value);

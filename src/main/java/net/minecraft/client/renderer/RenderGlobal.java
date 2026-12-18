@@ -418,7 +418,17 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
                         Shaders.nextEntity(entity5);
                      }
 
+                     net.augustus.modules.render.BlackWhite bwStencil = ClientManagers.moduleManager.blackWhite;
+                     boolean bwMaskEntity = bwStencil != null && bwStencil.shouldMaskEntity(entity5);
+                     if (bwMaskEntity) {
+                        bwStencil.beginEntityStencil();
+                     }
+
                      this.renderManager.renderEntitySimple(entity5, f);
+                     if (bwMaskEntity) {
+                        bwStencil.endEntityStencil();
+                     }
+
                      this.renderedEntity = null;
                   }
 

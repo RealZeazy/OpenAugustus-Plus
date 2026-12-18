@@ -250,7 +250,7 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
          // with the window instead of staying at full strength during the close animation.
          float fadeAlpha = this.getFadeAlpha();
          boolean fadeVisible = fadeAlpha > 0.0F;
-         BlurShadowManager.enableOneShotPass(fadeVisible && clickGui.clickGui.isBlurActive(), fadeVisible && clickGui.clickGui.isShadowActive());
+         BlurShadowManager.enableOneShotPass(clickGui.clickGui, fadeVisible && clickGui.clickGui.isBlurActive(), fadeVisible && clickGui.clickGui.isShadowActive());
          int colorInt = clickGui.backgroundColor.getColorInt((byte)0);
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackgroundPass(colorInt, clickGui, shaderRenderPass, fadeAlpha));
          int colorInt2 = clickGui.headerColor.getColorInt((byte)0);

@@ -22,6 +22,7 @@ import net.augustus.settings.StringValue;
 import net.augustus.settings.DoubleValue;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.Vec3;
 
 public class TargetHud extends Module implements RenderListener, TickListener {
@@ -34,7 +35,10 @@ public class TargetHud extends Module implements RenderListener, TickListener {
    public final DoubleValue yCoord;
    public final StringValue toggleAnimation2;
    public final DoubleValue animationTime;
+   public final BooleanValue pulse;
+   public final DoubleValue pulseStrength;
    public final BlurShadowSettings blurShadowSettings;
+   private long lastPulseTime;
    private AbstractClientPlayer displayedTarget;
    private AbstractClientPlayer lastActiveTarget;
    public Vec3 projectedTargetPos;
@@ -61,6 +65,8 @@ public class TargetHud extends Module implements RenderListener, TickListener {
       this.yCoord = new DoubleValue(this, "YCoord", 50.0, 0.0, 100.0, 2).visibleWhen(() -> this.isYCoordVisible());
       this.toggleAnimation2 = new StringValue(this, "ToggleAnimation", "easeOutBack", AnimationUtil.getEasingNames(true));
       this.animationTime = new DoubleValue(this, "AnimationTime", 500.0, 0.0, 2000.0, 0).visibleWhen(() -> this.isAnimationTimeVisible());
+      this.pulse = new BooleanValue(this, "Pulse", true);
+      this.pulseStrength = new DoubleValue(this, "PulseStrength", 0.1, 0.02, 0.5, 2).visibleWhen(() -> this.pulse.getValue());
       this.blurShadowSettings = new BlurShadowSettings(this).withCustomShadowColor(Color.black);
       this.displayedTarget = null;
       this.lastActiveTarget = null;
@@ -81,6 +87,35 @@ public class TargetHud extends Module implements RenderListener, TickListener {
    public void updateEventSubscriptions() {
       this.toggleEventSubscription((byte)32);
       this.toggleEventSubscription((byte)40);
+   }
+
+   public void onEnemyHit(EntityLivingBase enemy) {
+      if (!this.pulse.getValue()) {
+         return;
+      }
+
+      AbstractClientPlayer activeTarget = this.getActiveTarget();
+      if (activeTarget != null && enemy != null && activeTarget.getEntityId() != enemy.getEntityId()) {
+         return;
+      }
+
+      this.lastPulseTime = System.currentTimeMillis();
+   }
+
+   public float getPulseScale() {
+      if (!this.pulse.getValue() || this.lastPulseTime <= 0L) {
+         return 1.0F;
+      }
+
+      long elapsed = System.currentTimeMillis() - this.lastPulseTime;
+      if (elapsed < 0L || elapsed >= 220L) {
+         return 1.0F;
+      }
+
+      float progress = (float)elapsed / 220.0F;
+      float wave = (float)Math.sin((double)(progress * (float)Math.PI));
+      double strength = this.pulseStrength.getValue() * 0.3;
+      return 1.0F + (float)strength * wave;
    }
 
    @Override

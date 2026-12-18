@@ -123,7 +123,7 @@ public class SkeletonESP extends Module implements RenderListener {
    @Override
    public void onRender(float f) {
       RenderUtil.begin3DRender();
-      BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderSkeletonsPass(f, shaderRenderPass));
       RenderUtil.end3DRender();
    }

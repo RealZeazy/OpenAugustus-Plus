@@ -111,7 +111,7 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
    public void onRender(float f) {
       RenderUtil.begin3DRender();
       GL11.glLineWidth((float)(this.lineWidth.getValue() / 2.0));
-      BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderTracersPass(shaderRenderPass));
       RenderUtil.end3DRender();
       GL11.glLineWidth(1.0F);

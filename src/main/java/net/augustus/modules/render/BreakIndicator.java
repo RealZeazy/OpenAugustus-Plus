@@ -103,7 +103,7 @@ public class BreakIndicator extends Module implements RenderListener {
 
          int n2 = n;
          int colorInt = this.color2.getColorInt((byte)0);
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
             if (this.backGround.getValue()) {
                double d = (double)(-f3);

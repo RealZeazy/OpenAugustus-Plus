@@ -66,7 +66,7 @@ public class MinecraftTargetHudMode extends AbstractTargetHudMode {
    public void drawHudContent(AbstractClientPlayer clientPlayer, NetworkPlayerInfo networkPlayerInfo, ScaledResolution sr) {
       boolean isUpsideDownPlayer = this.isUpsideDownPlayer(clientPlayer);
       int colorInt = this.backGroundColor.getColorInt((byte)0);
-      BlurShadowManager.enableOneShotPass(((TargetHud)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(((TargetHud)this.parentModule).blurShadowSettings, ((TargetHud)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
          float f = (float)(-this.getHalfWidth());
          int n;

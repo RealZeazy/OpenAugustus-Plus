@@ -1,6 +1,7 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import net.augustus.ClientManagers;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.utils.render.ShaderRenderPass;
@@ -128,6 +129,8 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
 
    @Override
    public void onRender(float f, ScaledResolution sr) {
+      boolean bwHotbarRedirect = ClientManagers.moduleManager.blackWhite != null
+         && ClientManagers.moduleManager.blackWhite.beginHotbarRedirect();
       if (this.isCustomHotbarActive()) {
          GlStateManager.scale(1.0F / (float)sr.getScaleFactor(), 1.0F / (float)sr.getScaleFactor(), 1.0F);
          double value = this.hotbarScale.getValue(true);
@@ -137,7 +140,7 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
          EntityPlayer renderViewEntity = (EntityPlayer)mc.getRenderViewEntity();
          int n3 = n / 2;
          boolean isBlurActive = this.blurShadowSettings.isBlurActive();
-         BlurShadowManager.enableOneShotPass(isBlurActive, this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, isBlurActive, this.blurShadowSettings.isShadowActive());
          if (this.isFullBarMode()) {
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderFullBarBackgroundPass(n2, n, shaderRenderPass));
             if (this.itemRectangle.getValue()) {
@@ -198,7 +201,7 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
             float f2 = (float)n6 + 5.0F;
             int n8 = n7 + 83;
             isBlurActive = this.blurShadowSettings.isBlurActive();
-            BlurShadowManager.enableOneShotPass(isBlurActive, this.blurShadowSettings.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.blurShadowSettings, isBlurActive, this.blurShadowSettings.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass3 -> this.renderInventoryBackgroundPass(f2, n8, shaderRenderPass3));
 
             for (int j = 0; j < containerPlayer.inventorySlots.size(); j++) {
@@ -221,6 +224,10 @@ public class Hotbar extends Module implements RenderListener, PacketListener, Ti
          GL11.glScaled(1.0 / value, 1.0 / value, 1.0);
          GL11.glScaled((double)sr.getScaleFactor(), (double)sr.getScaleFactor(), 1.0);
          RenderUtil.resetGlColorState();
+      }
+
+      if (ClientManagers.moduleManager.blackWhite != null) {
+         ClientManagers.moduleManager.blackWhite.endHotbarRedirect(bwHotbarRedirect);
       }
    }
 

@@ -184,12 +184,12 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
       RenderUtil.begin3DRender();
       if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()) {
          if (this.targetESP.getSelectedValue().equals("Classic") && ClientManagers.moduleManager.packetHandler.isDelayingIncoming()) {
-            BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderClassicTargetBoxes(shaderRenderPass));
          }
 
          if (ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets() && this.playerESP.getSelectedValue().equals("Classic") && mc.thePlayer != null) {
-            BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.player, this.player.isBlurActive(), this.player.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderClassicPlayerBox(shaderRenderPass2));
          }
       }
@@ -225,13 +225,13 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
       double d = entity.prevInterpolatedServerPos.xCoord + (entity.interpolatedServerPos.xCoord - entity.prevInterpolatedServerPos.xCoord) * (double)mc.getTimer().renderPartialTicks;
       double d2 = entity.prevInterpolatedServerPos.yCoord + (entity.interpolatedServerPos.yCoord - entity.prevInterpolatedServerPos.yCoord) * (double)mc.getTimer().renderPartialTicks;
       double d3 = entity.prevInterpolatedServerPos.zCoord + (entity.interpolatedServerPos.zCoord - entity.prevInterpolatedServerPos.zCoord) * (double)mc.getTimer().renderPartialTicks;
-      BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
       RendererLivingEntity renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderTargetModelPass(event, entity, renderer, d, d2, d3, flag, shaderRenderPass));
    }
 
    public void renderPlayerModel(EventRenderEntity event, Vec3 vec, boolean flag) {
-      BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.player, this.player.isBlurActive(), this.player.isShadowActive());
       RendererLivingEntity renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderPlayerModelPass(event, renderer, vec, flag, shaderRenderPass));
    }
@@ -258,7 +258,7 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
       for (EntityLivingBase entity : (Iterable<EntityLivingBase>)(this.renderedTargets)) {
          if (!(entity instanceof EntityPlayerSP)) {
             RenderUtil.drawEntityEspBox(entity, this.classicColor, (float)this.lineWidthTarget.getValue(), (short)255, this.smoothRendering.getValue());
-            BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
          }
       }
    }

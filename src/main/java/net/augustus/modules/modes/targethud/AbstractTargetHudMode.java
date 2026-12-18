@@ -69,7 +69,8 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
             GlStateManager.scale(1.0 / (double)sr.getScaleFactor(), 1.0 / (double)sr.getScaleFactor(), 1.0);
             GlStateManager.translate((float)targetHudScreenPos.x, (float)targetHudScreenPos.y, 0.0F);
             double scale2 = this.getScale();
-            GlStateManager.scale(scale2, scale2, 1.0);
+            float pulseScale = ((TargetHud)this.parentModule).getPulseScale();
+            GlStateManager.scale(scale2 * (double)pulseScale, scale2 * (double)pulseScale, 1.0);
             double easedProgress = this.toggleAnimation.getEasedProgress();
             if (this.toggleAnimation.getLinearProgress() < 1.0) {
                GlStateManager.scale(easedProgress, easedProgress, 1.0);

@@ -290,6 +290,7 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
    public void onDisable() {
       this.targetSelection.setCurrentTarget((Entity)null);
       this.currentTarget = null;
+      this.setSuffix("");
    }
 
    @Override
@@ -416,6 +417,7 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
                this.backtrackDurationTimer.reset();
             }
 
+            this.updateBacktrackDurationSuffix();
             this.wasBacktracking = event.isDelayed();
             break;
          case "LagTrack":
@@ -469,6 +471,15 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
                this.pingModeActive = false;
                this.backtracking = false;
             }
+      }
+   }
+
+   private void updateBacktrackDurationSuffix() {
+      if (this.backtracking) {
+         long remaining = Math.max(0L, (long)this.currentDelayMs - this.backtrackDurationTimer.getTime());
+         this.setSuffix(remaining + " ms");
+      } else {
+         this.setSuffix(Math.max(0, this.currentDelayMs) + " ms");
       }
    }
 
@@ -736,12 +747,12 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
          boolean flag2 = (this.mode.getSelectedValue().equals("LagTrack") || this.mode.getSelectedValue().equals("Gomme")) && ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets();
          if (flag || flag2) {
             if (this.targetESP.getSelectedValue().equals("Classic")) {
-               BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+               BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
                BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderClassicTargetBox(shaderRenderPass));
             }
 
             if (flag2 && this.playerESP.getSelectedValue().equals("Classic") && mc.thePlayer != null && (mc.gameSettings.thirdPersonView != 0 || !this.onlyInThirdPerson.getValue())) {
-               BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
+               BlurShadowManager.enableOneShotPass(this.player, this.player.isBlurActive(), this.player.isShadowActive());
                RenderPassTask renderPassTask = shaderRenderPass2 -> {
                   RenderUtil.drawEntityEspBox(mc.thePlayer, this.classicColor2, (float)this.lineWidthMe.getValue(), (short)255, false);
                };
@@ -761,7 +772,7 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
          case "BackTrack":
             if (this.currentTarget != null && ClientManagers.moduleManager.packetHandler.isDelayingIncoming() && this.currentTarget.equals(event.getEntity())) {
                if (this.isPlayerModelEspMode(this.targetESP)) {
-                  BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+                  BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
                   RendererLivingEntity renderer = event.getRenderer();
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackTrackTargetPass(event, renderer, shaderRenderPass));
                }
@@ -772,7 +783,7 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
             if (ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()) {
                if (this.currentTarget != null && this.currentTarget.equals(event.getEntity())) {
                   if (this.isPlayerModelEspMode(this.targetESP)) {
-                     BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+                     BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
                      RendererLivingEntity rendererLivingEntity = event.getRenderer();
                      BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderLagTrackTargetPass(event, rendererLivingEntity, shaderRenderPass2));
                   }
@@ -780,7 +791,7 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
 
                if (this.currentTarget != null && mc.thePlayer != null && mc.thePlayer.equals(event.getEntity())) {
                   if (this.isPlayerModelEspMode(this.playerESP) && (mc.gameSettings.thirdPersonView != 0 || !this.onlyInThirdPerson.getValue())) {
-                     BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
+                     BlurShadowManager.enableOneShotPass(this.player, this.player.isBlurActive(), this.player.isShadowActive());
                      RendererLivingEntity renderer3 = event.getRenderer();
                      BlurShadowManager.submitRenderTask(false, shaderRenderPass3 -> {
                         this.renderPlayerModel(event, renderer3, this.playerESP.getSelectedValue().equals("PlayerModelArmor"));

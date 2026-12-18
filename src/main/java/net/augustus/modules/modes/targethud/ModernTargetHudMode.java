@@ -74,7 +74,7 @@ public class ModernTargetHudMode extends AbstractTargetHudMode {
       int halfWidth = this.getHalfWidth();
       int halfHeight = this.getHalfHeight();
       int colorInt = this.backGroundColor.getColorInt((byte)0);
-      BlurShadowManager.enableOneShotPass(((TargetHud)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(((TargetHud)this.parentModule).blurShadowSettings, ((TargetHud)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(true, shaderRenderPass -> {
          float f = (float)(-halfWidth);
          float f2 = (float)(-halfHeight);

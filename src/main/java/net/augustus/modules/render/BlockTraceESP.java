@@ -119,13 +119,13 @@ public class BlockTraceESP extends Module implements RenderListener, TickListene
          RenderUtil.begin3DRender();
          GlStateManager.alphaFunc(516, 0.0F);
          boolean isBlurActive = this.block2.isBlurActive();
-         BlurShadowManager.enableOneShotPass(isBlurActive, this.block2.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.block2, isBlurActive, this.block2.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderTrackedBlocksPass(shaderRenderPass));
          RenderUtil.end3DRender();
          if (this.blockTraceNode != null) {
             RenderUtil.begin3DRender();
             isBlurActive = this.path.isBlurActive();
-            BlurShadowManager.enableOneShotPass(isBlurActive, this.path.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.path, isBlurActive, this.path.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderPathBlocksPass(shaderRenderPass2));
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             RenderUtil.end3DRender();

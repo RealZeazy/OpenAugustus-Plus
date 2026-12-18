@@ -309,7 +309,7 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
             if (flag2) {
                mc.displayGuiScreen(new GuiMainMenu());
             } else {
-               mc.displayGuiScreen(new GuiMultiplayer(new GuiMainMenu()));
+               mc.displayGuiScreen(new GuiMultiplayer(net.augustus.ui.menu.AbstractMainMenuScreen.createMainMenuScreen()));
             }
       }
    }

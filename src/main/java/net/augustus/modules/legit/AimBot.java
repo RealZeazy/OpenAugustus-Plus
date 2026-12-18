@@ -121,7 +121,7 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
 
    @Override
    public void onMouseMove(EventMouseMove event) {
-      if (ClientManagers.moduleManager.freelook.isToggled()) {
+      if (ClientManagers.moduleManager.freelook.isCameraLocked()) {
          event.setDeltaX((byte)0);
          event.setDeltaY((byte)0);
       }

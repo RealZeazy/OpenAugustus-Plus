@@ -5,6 +5,9 @@ import java.awt.Color;
 import java.util.ArrayList;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.latency.helper.BacktrackCounter;
+import net.augustus.events.EventEntityHurt;
+import net.augustus.events.listeners.EntityHurtListener;
 import net.augustus.events.EventPacket;
 import net.augustus.ClientManagers;
 import net.augustus.events.listeners.MotionListener;
@@ -37,7 +40,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
-public class TimerRange extends Module implements PacketDelayListener, MoveInputListener, MotionListener, PacketListener, TimerUpdateListener {
+public class TimerRange extends Module implements PacketDelayListener, MoveInputListener, MotionListener, PacketListener, TimerUpdateListener, EntityHurtListener {
    public long timerBalanceMs;
    public long lastMotionTimeMs;
    public final TimeHelper balanceRecoveryTimer;
@@ -63,6 +66,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    private int patternTickIndex;
    private int additionalStopMs;
    private final ArrayList forwardMovePatterns;
+   private final BacktrackCounter backtrackCounter;
 
    public TimerRange() {
        super("TimerRange", "ZeitDistanz", new Color(23, 233, 123), Categorys.LATENCY);
@@ -96,6 +100,15 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       this.forwardMovePatterns.add(new float[]{-1.0F, 0.0F});
       this.forwardMovePatterns.add(new float[]{-1.0F, -1.0F});
       this.forwardMovePatterns.add(new float[]{-1.0F, 1.0F});
+      this.backtrackCounter = new BacktrackCounter(
+         this,
+         () -> (!this.onlyOnGround.getValue() || mc.thePlayer.onGround)
+            && (!this.notInLiquid.getValue() || !mc.thePlayer.isInWater() && !mc.thePlayer.isInLava())
+            && (!this.forbiddenSneak.getValue() || !mc.thePlayer.isSneaking())
+            && (!this.clickCheck.getValue() || mc.gameSettings.keyBindAttack.isKeyDown()),
+         () -> CombatTargetUtil.getActiveTarget(),
+         () -> (int)Math.max(1.0, this.timerTicksForward.getValue())
+      );
    }
 
    public void onEnable() {
@@ -105,6 +118,12 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
 
    public void onDisable() {
       this.lastWorld = null;
+      this.backtrackCounter.reset();
+   }
+
+   @Override
+   public void onEntityHurt(EventEntityHurt event) {
+      this.backtrackCounter.handleEntityHurt(event);
    }
 
    public void updateEventSubscriptions() {
@@ -113,6 +132,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       this.toggleEventSubscription((byte)18);
       this.toggleEventSubscription((byte)26);
       this.toggleEventSubscription((byte)42);
+      this.toggleEventSubscription((byte)50);
    }
 
    public void onMotion(EventMotion event) {
@@ -150,6 +170,18 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
 
    public void onTimerUpdate(EventTimerUpdate event) {
       this.delayingIncoming = false;
+      EntityLivingBase forcedTarget = this.backtrackCounter.getTarget();
+      if (forcedTarget != null && mc.theWorld != null && mc.thePlayer != null && mc.isNotInGui()) {
+         int forcedTicks = Math.max((int)this.timerTicksForward.getValue(), this.backtrackCounter.getCounterTicks());
+         event.setElapsedPartialTicks((float)forcedTicks);
+         this.delayingIncoming = this.fixMode.getSelectedValue().equals("Fix2");
+         this.balanceRecoveryTimer.reset();
+         this.activationDelayTimer.reset();
+         this.patternTickIndex = 0;
+         this.backtrackCounter.consume();
+         return;
+      }
+
       if ((!ClientManagers.moduleManager.killAura.isToggled() || !ClientManagers.moduleManager.killAura.rangeMode.getSelectedValue().equals("Grim") || !ClientManagers.moduleManager.killAura.grimRangeActive)
          && !BlockUtil.isScaffoldActiveAndValid()
          && mc.isNotInGui()

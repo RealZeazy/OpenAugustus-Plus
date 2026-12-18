@@ -97,7 +97,7 @@ public class PotionHUD extends Module implements RenderListener {
                if (potionHudEffectOption == null || potionHudEffectOption.isSelected()) {
                   int n6 = n3;
                   int n7 = n3;
-                  BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+                  BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderEntryBackgroundPass(n2, n6, n5, n7, b, colorInt, shaderRenderPass));
                   GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                   if (this.potionIcon.getValue() && potion.hasStatusIcon()) {

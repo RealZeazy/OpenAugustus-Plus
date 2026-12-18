@@ -13,6 +13,7 @@ import java.util.Random;
 import java.util.Set;
 import net.augustus.modules.Module;
 import net.augustus.Augustus;
+import net.augustus.events.EventSound;
 import net.augustus.events.listeners.SoundListener;
 import net.augustus.utils.network.ServerEntityPositionTracker;
 import net.minecraft.block.Block;
@@ -178,14 +179,36 @@ public class WorldClient extends World {
 
    @Override
    public void playSound(double d, double d2, double d3, String str, float f, float f2, boolean flag) {
-      SoundListener.onSound(d, d2, d3, str);
-      double distanceSq = this.mc.getRenderViewEntity().getDistanceSq(d, d2, d3);
-      PositionedSoundRecord positionedSoundRecord = new PositionedSoundRecord(new ResourceLocation(str), f, f2, (float)d, (float)d2, (float)d3);
-      if (flag && distanceSq > 100.0) {
-         double d4 = Math.sqrt(distanceSq) / 40.0;
-         this.mc.getSoundHandler().playDelayedSound(positionedSoundRecord, (int)(d4 * 20.0));
-      } else {
-         this.mc.getSoundHandler().playSound(positionedSoundRecord);
+      EventSound event = SoundListener.onSound(d, d2, d3, str);
+      if (event.isCancelled()) {
+         return;
+      }
+
+      str = event.getReplacementSoundName();
+      float volume = event.hasReplacementVolume() ? event.getReplacementVolume() : f;
+      float pitch = event.hasReplacementPitch() ? event.getReplacementPitch() : f2;
+      if (volume <= 0.0F) {
+         return;
+      }
+
+      double distanceSq = this.mc.getRenderViewEntity() == null ? 0.0 : this.mc.getRenderViewEntity().getDistanceSq(d, d2, d3);
+      int layers = (int)Math.ceil((double)volume);
+
+      for (int layer = 0; layer < layers; layer++) {
+         float layerVolume = Math.min(1.0F, volume - (float)layer);
+         if (layerVolume <= 0.0F) {
+            continue;
+         }
+
+         PositionedSoundRecord positionedSoundRecord = new PositionedSoundRecord(
+            new ResourceLocation(str), layerVolume, pitch, (float)d, (float)d2, (float)d3
+         );
+         if (flag && distanceSq > 100.0) {
+            double d4 = Math.sqrt(distanceSq) / 40.0;
+            this.mc.getSoundHandler().playDelayedSound(positionedSoundRecord, (int)(d4 * 20.0));
+         } else {
+            this.mc.getSoundHandler().playSound(positionedSoundRecord);
+         }
       }
    }
 

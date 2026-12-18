@@ -19,32 +19,90 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
    private final BooleanValue thirdPerson;
    private final BooleanValue disableItInFistPerson;
    private final BooleanValue rotateNametags;
+   private final BooleanValue onlyWhenKillaura;
    private float cameraYaw;
    private float prevCameraYaw;
    private float cameraPitch;
    private float prevCameraPitch;
    private int savedThirdPersonView;
+   private boolean conditionActive;
 
    public Freelook() {
        super("Freelook", "FreiesSchauen", new Color(152, 245, 167), Categorys.RENDER);
       this.thirdPerson = new BooleanValue(this, "ThirdPerson", true);
       this.disableItInFistPerson = new BooleanValue(this, "DisableItInFistPerson", true);
       this.rotateNametags = new BooleanValue(this, "RotateNametags", true);
+      this.onlyWhenKillaura = (BooleanValue)new BooleanValue(this, "OnlyWhenKillaura", false)
+         .withDisplayName("Only when KillAura");
    }
 
    public void onEnable() {
+      this.savedThirdPersonView = mc.gameSettings.thirdPersonView;
+      this.conditionActive = false;
       if (mc.thePlayer != null) {
          this.resetCameraAngles();
-         this.savedThirdPersonView = mc.gameSettings.thirdPersonView;
-         if (this.thirdPerson.getValue()) {
-            mc.gameSettings.thirdPersonView = 1;
-         }
+         this.syncConditionState();
       }
    }
 
    public void onDisable() {
-      if (this.thirdPerson.getValue()) {
+      if (this.conditionActive && this.thirdPerson.getValue() && mc.gameSettings != null) {
          mc.gameSettings.thirdPersonView = this.savedThirdPersonView;
+      }
+
+      this.conditionActive = false;
+   }
+
+   public boolean isCameraLocked() {
+      if (!this.isToggled() || mc.thePlayer == null) {
+         return false;
+      }
+
+      this.syncConditionState();
+      return this.conditionActive && (mc.gameSettings.thirdPersonView != 0 || !this.disableItInFistPerson.getValue());
+   }
+
+   private boolean isAllowed() {
+      if (!this.onlyWhenKillaura.getValue()) {
+         return true;
+      }
+
+      if (mc.thePlayer == null) {
+         return false;
+      }
+
+      return ClientManagers.moduleManager.killAura != null
+         && ClientManagers.moduleManager.killAura.isToggled()
+         && ClientManagers.moduleManager.killAura.isAttackingEnemy();
+   }
+
+   private void syncConditionState() {
+      if (mc.gameSettings == null) {
+         return;
+      }
+
+      boolean allowed = this.isAllowed();
+      if (!allowed) {
+         if (this.conditionActive) {
+            this.conditionActive = false;
+            if (this.thirdPerson.getValue()) {
+               mc.gameSettings.thirdPersonView = this.savedThirdPersonView;
+            }
+         } else {
+            this.savedThirdPersonView = mc.gameSettings.thirdPersonView;
+         }
+
+         return;
+      }
+
+      if (!this.conditionActive) {
+         this.conditionActive = true;
+         this.savedThirdPersonView = mc.gameSettings.thirdPersonView;
+         if (this.thirdPerson.getValue()) {
+            mc.gameSettings.thirdPersonView = 1;
+         }
+
+         this.resetCameraAngles();
       }
    }
 
@@ -55,7 +113,10 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
    }
 
    public void onOrientCamera(EventOrientCamera event) {
-      if (mc.gameSettings.thirdPersonView == 0 && this.disableItInFistPerson.getValue()) {
+      this.syncConditionState();
+      if (!this.conditionActive) {
+         this.resetCameraAngles();
+      } else if (mc.gameSettings.thirdPersonView == 0 && this.disableItInFistPerson.getValue()) {
          this.resetCameraAngles();
       } else {
          event.setYaw(this.cameraYaw);
@@ -65,6 +126,11 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
    }
 
    public void onMouseMove(EventMouseMove event) {
+      this.syncConditionState();
+      if (!this.conditionActive) {
+         return;
+      }
+
       if (mc.gameSettings.thirdPersonView != 0 || !this.disableItInFistPerson.getValue()) {
          if (!ClientManagers.moduleManager.aimAssist.isToggled() && this.isLicenseTimestampValid() && !ClientManagers.moduleManager.aimBot.isToggled()) {
             event.setDeltaX((byte)0);
@@ -86,7 +152,7 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
    }
 
    public void onPlayerView(EventPlayerView event) {
-      if (this.rotateNametags.getValue()) {
+      if (this.conditionActive && this.rotateNametags.getValue()) {
          float partialTicks = event.getPartialTicks();
          event.setPlayerViewY(this.prevCameraYaw + (this.cameraYaw - this.prevCameraYaw) * partialTicks);
          event.setPlayerViewX(this.prevCameraPitch + (this.cameraPitch - this.prevCameraPitch) * partialTicks);

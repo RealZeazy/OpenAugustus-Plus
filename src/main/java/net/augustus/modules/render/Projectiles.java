@@ -163,7 +163,7 @@ public class Projectiles extends Module implements RenderListener, TickListener 
             }
 
             GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-            BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
             int n = colorInt;
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderTrajectoryPass(n, list, shaderRenderPass));
          }

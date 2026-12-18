@@ -249,7 +249,7 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
          double d4 = (double)(fontheight + (str != null ? fontheight + 2 : 0) + b * 2);
          double d5 = d - d3 / 2.0;
          double d6 = d2 - d4 - 2.0;
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderUnprotectedBackground(d5, d6, d3, d4, shaderRenderPass));
          mc.fontRendererObj.drawStringWithShadow(str2, (float)(d - stringWidth / 2.0), (float)(d6 + (double)b), -1);
          if (str != null) {
@@ -262,7 +262,7 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
          double d8 = (double)(b + (str != null ? fontheight + 3 : 0) + b2 + b);
          double d9 = d - d7 / 2.0;
          double d10 = d2 - d8 - 2.0;
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderProtectedBackground(d9, d10, d7, d8, shaderRenderPass2));
          double d11 = d10 + (double)b;
          if (str != null) {

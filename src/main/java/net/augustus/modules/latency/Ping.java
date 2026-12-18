@@ -464,7 +464,7 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
       RenderUtil.begin3DRender();
       if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()) {
          if (this.targetESP.getSelectedValue().equals("Classic") && ClientManagers.moduleManager.packetHandler.isDelayingIncoming()) {
-            BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderClassicTargetBoxes(shaderRenderPass));
          }
 
@@ -472,7 +472,7 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
             && this.playerESP.getSelectedValue().equals("Classic")
             && mc.thePlayer != null
             && (mc.gameSettings.thirdPersonView != 0 || !this.onlyInThirdPerson.getValue())) {
-            BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.player, this.player.isBlurActive(), this.player.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderClassicPlayerBox(shaderRenderPass2));
          }
       }
@@ -601,7 +601,7 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
          d3 = entity.prevRawServerPos.zCoord + (entity.rawServerPos.zCoord - entity.prevRawServerPos.zCoord) * (double)mc.getTimer().renderPartialTicks;
       }
 
-      BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
       RendererLivingEntity renderer = event.getRenderer();
       double d4 = d3;
       double d5 = d2;
@@ -610,7 +610,7 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
    }
 
    public void renderPlayerModel(EventRenderEntity event, Vec3 vec, boolean flag) {
-      BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.player, this.player.isBlurActive(), this.player.isShadowActive());
       RendererLivingEntity renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderPlayerModelPass(event, renderer, vec, flag, shaderRenderPass));
    }
@@ -637,7 +637,7 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
       for (EntityLivingBase entity : (Iterable<EntityLivingBase>)(this.renderedTargets)) {
          if (!(entity instanceof EntityPlayerSP)) {
             RenderUtil.drawEntityEspBox(entity, this.classicColor, (float)this.lineWidthTarget.getValue(), (short)255, this.smoothRendering.getValue());
-            BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.target, this.target.isBlurActive(), this.target.isShadowActive());
          }
       }
    }

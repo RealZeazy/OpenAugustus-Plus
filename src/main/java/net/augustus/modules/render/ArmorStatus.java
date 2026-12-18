@@ -87,7 +87,7 @@ public class ArmorStatus extends Module implements RenderListener {
 
    private void renderArmorList(String[] strings, int n, int n2) {
       if (this.backGround.getValue()) {
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackgroundRect(n, n2, shaderRenderPass));
       }
 
@@ -121,7 +121,7 @@ public class ArmorStatus extends Module implements RenderListener {
          if (this.backGround.getValue()) {
             this.renderArmorPieceAndDurability(strings, n, n2);
          } else {
-            BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
             RenderPassTask renderPassTask = shaderRenderPass -> {
                this.renderArmorPieceAndDurability(strings, n, n2);
             };

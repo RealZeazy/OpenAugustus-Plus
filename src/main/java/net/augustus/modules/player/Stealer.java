@@ -256,7 +256,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
    public void onRender(float f, ScaledResolution sr) {
       if (this.silent.getValue() && this.stealIndicator.getValue() && ContainerUtil.isChestOpen()) {
          String str = "Stealing (" + this.stolenSlotCount + "/" + this.initialSlotCount + ")";
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderStealIndicator(str, sr, shaderRenderPass));
          RenderUtil.resetGlColorState();
       }

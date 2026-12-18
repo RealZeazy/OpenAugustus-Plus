@@ -104,7 +104,7 @@ public class BlockMarker extends Module implements RenderListener {
    public void onRender(float f) {
       if (this.blockMarkerProfile != null) {
          RenderUtil.begin3DRender();
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderActiveProfilePass(shaderRenderPass));
          RenderUtil.end3DRender();
       }

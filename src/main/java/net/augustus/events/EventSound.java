@@ -8,6 +8,10 @@ public class EventSound extends AbstractEvent {
    public static final int ID = 35;
    private double y;
    private String soundName;
+   private String replacementSoundName;
+   private float replacementPitch = -1.0F;
+   private float replacementVolume = -1.0F;
+   private boolean cancelled;
    private double x;
 
    public void setSoundName(String str) {
@@ -16,6 +20,46 @@ public class EventSound extends AbstractEvent {
 
    public String getSoundName() {
       return this.soundName;
+   }
+
+   public String getReplacementSoundName() {
+      return this.replacementSoundName == null ? this.soundName : this.replacementSoundName;
+   }
+
+   public void setReplacementSoundName(String str) {
+      this.replacementSoundName = str;
+   }
+
+   public boolean hasReplacementPitch() {
+      return this.replacementPitch >= 0.0F;
+   }
+
+   public float getReplacementPitch() {
+      return this.replacementPitch;
+   }
+
+   public void setReplacementPitch(float f) {
+      this.replacementPitch = f;
+   }
+
+   public boolean hasReplacementVolume() {
+      return this.replacementVolume >= 0.0F;
+   }
+
+   public float getReplacementVolume() {
+      return this.replacementVolume;
+   }
+
+   public void setReplacementVolume(float f) {
+      this.replacementVolume = f;
+   }
+
+   public void cancel() {
+      this.cancelled = true;
+   }
+
+   public boolean isCancelled() {
+      return this.cancelled;
    }
 
    public void setY(double d) {
@@ -27,6 +71,10 @@ public class EventSound extends AbstractEvent {
       this.y = d2;
       this.z = d3;
       this.soundName = str;
+      this.replacementSoundName = null;
+      this.replacementPitch = -1.0F;
+      this.replacementVolume = -1.0F;
+      this.cancelled = false;
    }
 
    public static void reset(EventSound event, double d, double d2, double d3, String str) {

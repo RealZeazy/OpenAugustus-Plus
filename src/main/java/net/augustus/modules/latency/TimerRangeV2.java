@@ -5,6 +5,9 @@ import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.latency.helper.BacktrackCounter;
+import net.augustus.events.EventEntityHurt;
+import net.augustus.events.listeners.EntityHurtListener;
 import net.augustus.events.EventGameLoop;
 import net.augustus.utils.simulation.EntityMovementPredictor;
 import net.augustus.ClientManagers;
@@ -38,7 +41,7 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
-public class TimerRangeV2 extends Module implements GameLoopListener, PacketDelayListener, LoadWorldListener {
+public class TimerRangeV2 extends Module implements GameLoopListener, PacketDelayListener, LoadWorldListener, EntityHurtListener {
    private final BooleanValue dynamicLagTicks;
    private final DoubleValue lagTickDiff;
    private final DoubleValue lagTicks;
@@ -70,6 +73,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    private int elapsedStageTicks;
    private AxisAlignedBB predictedTargetBox;
    private boolean extremeDelayActive;
+   private final BacktrackCounter backtrackCounter;
 
    public TimerRangeV2() {
        super("TimerRangeV2", "ZeitDistanzV2", new Color(23, 233, 123), Categorys.LATENCY);
@@ -119,10 +123,18 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
       this.elapsedStageTicks = 0;
       this.predictedTargetBox = null;
       this.extremeDelayActive = false;
+      this.backtrackCounter = new BacktrackCounter(
+         this,
+         () -> (!this.onlyOnGround.getValue() || mc.thePlayer.onGround)
+            && (!this.notInLiquid.getValue() || !mc.thePlayer.isInWater() && !mc.thePlayer.isInLava()),
+         this::findTarget,
+         () -> (int)Math.max(1.0, this.timerTicks.getValue())
+      );
    }
 
    @Override
    public void onEnable() {
+      this.backtrackCounter.reset();
       this.canTimerTarget = false;
       this.delayingIncoming = false;
       this.preStopCompleted = false;
@@ -136,6 +148,12 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    @Override
    public void onDisable() {
       this.targetSelection.setCurrentTarget((Entity)null);
+      this.backtrackCounter.reset();
+   }
+
+   @Override
+   public void onEntityHurt(EventEntityHurt event) {
+      this.backtrackCounter.handleEntityHurt(event);
    }
 
    @Override
@@ -143,6 +161,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
       this.toggleEventSubscription((byte)16);
       this.toggleEventSubscription((byte)25);
       this.toggleEventSubscription((byte)17);
+      this.toggleEventSubscription((byte)50);
    }
 
    @Override
@@ -168,12 +187,29 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.targetSelection.setCurrentTarget((Entity)null);
+      this.backtrackCounter.reset();
    }
 
    @Override
    public void onGameLoop(EventGameLoop event) {
       EntityLivingBase entity = this.findTarget();
       event.setAllowSkipRender(this.correct.getValue());
+      EntityLivingBase forcedTarget = this.backtrackCounter.getTarget();
+      if (forcedTarget != null && this.stage == 0 && mc.thePlayer != null && mc.theWorld != null && mc.isNotInGui()) {
+         int forcedTicks = Math.max((int)this.timerTicks.getValue(), this.backtrackCounter.getCounterTicks());
+         event.setElapsedTicks(forcedTicks);
+         this.stage = 3;
+         this.elapsedStageTicks = 0;
+         this.canTimerTarget = false;
+         this.preStopCompleted = false;
+         this.plannedTimerTicks = forcedTicks;
+         this.lastPhaseChangeTimer.reset();
+         this.delayingIncoming = this.fixMode.getSelectedValue().equals("Fix2");
+         this.targetSelection.setCurrentTarget(forcedTarget);
+         this.backtrackCounter.consume();
+         return;
+      }
+
       int value2 = (int)this.timerTicks.getValue();
       this.preStopCompleted = this.lagTicks.getValue() <= 0.0 && !this.dynamicLagTicks.getValue() || this.preStopCompleted;
       if (!this.dynamicLagTicks.getValue()) {

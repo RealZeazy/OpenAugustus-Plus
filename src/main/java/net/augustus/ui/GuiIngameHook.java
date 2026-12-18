@@ -45,8 +45,10 @@ public class GuiIngameHook extends GuiIngame implements MC {
 
       this.disableVignette = true;
       HudBlurCompositor.beginHudCapture();
+      ClientManagers.moduleManager.blackWhite.prepareHudFrame();
       super.renderGameOverlay(f);
       this.disableVignette = false;
+      boolean bwExtrasCaptured = ClientManagers.moduleManager.blackWhite.beginClientHudCapture();
 
       try {
          if (ClientManagers.moduleManager.hotbar.isToggled() && ClientManagers.moduleManager.hotbar.armor.getValue()) {
@@ -68,13 +70,18 @@ public class GuiIngameHook extends GuiIngame implements MC {
          }
 
          if (ClientManagers.moduleManager.fovArrows.isToggled()) {
-            BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.fovArrows.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.fovArrows.blurShadowSettings.isShadowActive());
+            BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.fovArrows.blurShadowSettings, ClientManagers.moduleManager.fovArrows.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.fovArrows.blurShadowSettings.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderNotificationsPass(shaderRenderPass));
          }
       } catch (Exception e) {
+      } finally {
+         ClientManagers.moduleManager.blackWhite.endClientHudCapture(bwExtrasCaptured);
       }
 
       HudBlurCompositor.compositeHud(sr, false, () -> this.renderVanillaCrosshair(sr));
+      if (ClientManagers.moduleManager.blackWhite.isToggled() && !ClientManagers.moduleManager.blackWhite.isSplitMode()) {
+         ClientManagers.moduleManager.blackWhite.applyFullScreen(sr);
+      }
    }
 
    private static void renderHelmetSlot(int n, int n2, boolean flag, ShaderRenderPass shaderRenderPass) {

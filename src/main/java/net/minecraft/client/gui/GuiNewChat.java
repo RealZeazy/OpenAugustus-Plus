@@ -236,7 +236,7 @@ public class GuiNewChat extends Gui {
             GlStateManager.translate(2.0F, 20.0F, 0.0F);
             GlStateManager.scale(chatScale, chatScale, 1.0F);
             if (flag2 && ClientManagers.moduleManager.chat.isToggled()) {
-               BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.chat.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.chat.blurShadowSettings.isShadowActive());
+               BlurShadowManager.enableOneShotPass(ClientManagers.moduleManager.chat.blurShadowSettings, ClientManagers.moduleManager.chat.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.chat.blurShadowSettings.isShadowActive());
                if (n2 == Integer.MIN_VALUE) {
                   n2 = 2130706432;
                }

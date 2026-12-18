@@ -9,12 +9,15 @@ import net.augustus.modules.Module;
 import net.augustus.modules.misc.Debug;
 import net.augustus.events.EventPacket;
 import net.augustus.events.EventGameLoop;
+import net.augustus.modules.latency.helper.BacktrackCounter;
 import net.augustus.modules.latency.helper.LagRangeState;
 import net.augustus.events.listeners.RenderListener;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.ClientManagers;
 import net.augustus.events.listeners.LoadWorldListener;
+import net.augustus.events.EventEntityHurt;
+import net.augustus.events.listeners.EntityHurtListener;
 import net.augustus.utils.combat.EntityTargetFilter;
 import net.augustus.events.EventLoadWorld;
 import net.augustus.events.listeners.GameLoopListener;
@@ -47,7 +50,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import org.lwjgl.opengl.GL11;
 
-public class LagRange extends Module implements GameLoopListener, PacketListener, MoveInputListener, RenderListener, TickListener, LoadWorldListener {
+public class LagRange extends Module implements GameLoopListener, PacketListener, MoveInputListener, RenderListener, TickListener, LoadWorldListener, EntityHurtListener {
    public final DoubleValue predictTicks;
    public final DoubleValue ticks;
    private final BooleanValue correct;
@@ -82,6 +85,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
    private Vec3 cachedTargetPos;
    private long lastAttackTimeMs;
    private long lastLagTimeMs;
+   private final BacktrackCounter backtrackCounter;
 
    public LagRange() {
        super("LagRange", "LagDistanz", new Color(23, 233, 123), Categorys.LATENCY);
@@ -130,6 +134,13 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
       this.cachedTargetPos = null;
       this.lastAttackTimeMs = 0L;
       this.lastLagTimeMs = 0L;
+      this.backtrackCounter = new BacktrackCounter(
+         this,
+         () -> (!this.onlyOnGround.getValue() || mc.thePlayer.onGround)
+            && (!this.notInLiquid.getValue() || !mc.thePlayer.isInWater() && !mc.thePlayer.isInLava()),
+         this::findTarget,
+         () -> (int)Math.max(1.0, this.ticks.getValue())
+      );
    }
 
    @Override
@@ -142,6 +153,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
    @Override
    public void onDisable() {
+      this.backtrackCounter.reset();
    }
 
    @Override
@@ -152,6 +164,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
       this.toggleEventSubscription((byte)32);
       this.toggleEventSubscription((byte)40);
       this.toggleEventSubscription((byte)17);
+      this.toggleEventSubscription((byte)50);
    }
 
    @Override
@@ -183,6 +196,12 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.targetSelection.setCurrentTarget((Entity)null);
+      this.backtrackCounter.reset();
+   }
+
+   @Override
+   public void onEntityHurt(EventEntityHurt event) {
+      this.backtrackCounter.handleEntityHurt(event);
    }
 
    @Override
@@ -228,6 +247,12 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
       event.setAllowSkipRender(this.correct.getValue());
       int elapsedTicks = event.getElapsedTicks();
       EntityLivingBase entity = this.findTarget();
+      EntityLivingBase forcedTarget = this.backtrackCounter.getTarget();
+      if (forcedTarget != null) {
+         entity = forcedTarget;
+      }
+
+      boolean forced = entity != null && forcedTarget == entity;
       if (this.lagRangeState == LagRangeState.CHARGE2) {
          event.setElapsedTicks((byte)0);
          event.setRenderPartialTicks(0.0F);
@@ -242,7 +267,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
                this.inHitRangeAfterCharge = false;
             }
 
-            if (elapsedTicks == 1 && (double)(System.currentTimeMillis() - this.lastLagTimeMs) > this.delayBetweenLags.getValue()) {
+            if (elapsedTicks == 1 && (forced || (double)(System.currentTimeMillis() - this.lastLagTimeMs) > this.delayBetweenLags.getValue())) {
                if (this.shouldStartCharge((int)this.predictTicks.getValue(), entity)) {
                   this.charge1Ticks = 0;
                   this.lagRangeState = LagRangeState.CHARGE1;
@@ -253,10 +278,13 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
          if (this.lagRangeState == LagRangeState.CHARGE1) {
             this.charge1Ticks += elapsedTicks;
-            boolean flag3 = this.shouldReleaseEarly(this.charge1Ticks, entity);
-            if ((double)this.charge1Ticks >= this.ticks.getValue() || flag3 || this.velocityReceived) {
+            double requiredChargeTicks = forced
+               ? Math.max(this.ticks.getValue(), (double)this.backtrackCounter.getCounterTicks())
+               : this.ticks.getValue();
+            boolean flag3 = !forced && this.shouldReleaseEarly(this.charge1Ticks, entity);
+            if ((double)this.charge1Ticks >= requiredChargeTicks || !forced && (flag3 || this.velocityReceived)) {
                this.inHitRangeAfterCharge = false;
-               if (this.charge1Ticks >= 1 && !this.velocityReceived) {
+               if (!forced && this.charge1Ticks >= 1 && !this.velocityReceived) {
                   this.inHitRangeAfterCharge = this.canHitTargetAfterTicks(entity, this.charge1Ticks);
                }
 
@@ -286,7 +314,11 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
          if (this.lagRangeState == LagRangeState.TIMER1) {
             event.setElapsedTicks(this.charge1Ticks);
-            if (this.inHitRangeAfterCharge && this.stop.getValue()) {
+            if (forced) {
+               this.backtrackCounter.consume();
+               this.lagRangeState = LagRangeState.NOTHING;
+               this.charge1Ticks = 0;
+            } else if (this.inHitRangeAfterCharge && this.stop.getValue()) {
                this.lagRangeState = LagRangeState.CHARGE2;
                if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.lagRangeDebug.getValue()) {
                   String str2 = "TimerRange " + mc.thePlayer.ticksExisted;
@@ -383,6 +415,10 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
    }
 
    private boolean shouldStartCharge(int n, EntityLivingBase entity) {
+      if (entity != null && this.backtrackCounter.getTarget() == entity) {
+         return true;
+      }
+
       if ((!this.onlyOnGround.getValue() || mc.thePlayer.onGround)
          && (!this.notInLiquid.getValue() || !mc.thePlayer.isInWater() && !mc.thePlayer.isInLava())
          && entity != null

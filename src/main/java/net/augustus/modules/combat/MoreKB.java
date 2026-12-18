@@ -2,6 +2,7 @@ package net.augustus.modules.combat;
 
 import net.minecraft.util.MovingObjectPosition;
 import java.awt.Color;
+import java.util.concurrent.ThreadLocalRandom;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.modules.latency.TimerRangeV3;
@@ -59,6 +60,17 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
    private final BooleanValue failSprintReset;
    private final RandomizedRangeSettings failDelay;
    private final RandomizedRangeSettings failDuration;
+   private final SettingGroup dynamic;
+   private final BooleanValue dynamicEnabled;
+   private final DoubleValue dynamicRange;
+   private final BooleanValue onlyWhileBacktrack;
+   private final DoubleValue backtrackRange;
+   private final BooleanValue whileAirborne;
+   private final DoubleValue airborneRange;
+   private final BooleanValue whileOnGround;
+   private final DoubleValue onGroundRange;
+   private final DoubleValue dynamicInterval;
+   private final DoubleValue dynamicChance;
    private final BooleanValue onlyWhileKBItem;
    private final BooleanValue onlyWhenNotClicking;
    private final TickCounter tickCounter;
@@ -77,6 +89,7 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
    private boolean legitResetDetected;
    private MoreKbModeOption activeMode;
    private int minDelayTicks;
+   private int dynamicCooldownTicks;
 
    public MoreKB() {
        super("MoreKB", "MehrRückstoß", new Color(252, 73, 3), Categorys.COMBAT);
@@ -146,6 +159,35 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       BooleanValue failSprintReset3 = this.failSprintReset;
       this.failSprintReset.getClass();
       this.failDuration = (RandomizedRangeSettings)randomizedRangeSettings5.withVisibility(() -> failSprintReset3.getValue());
+      this.dynamic = new SettingGroup(this, "Dynamic", true);
+      this.dynamicEnabled = new BooleanValue(this, "Dynamic", false, this.dynamic);
+      this.dynamicRange = new DoubleValue(this, "DynamicRange", 3.0, 0.0, 6.0, 2, this.dynamic)
+         .named("Dynamic range")
+         .visibleWhen(() -> this.dynamicEnabled.getValue());
+      BooleanValue onlyWhileBacktrack = (BooleanValue)new BooleanValue(this, "OnlyWhileBacktrack", false, this.dynamic)
+         .withDisplayName("Only while backtrack");
+      this.onlyWhileBacktrack = (BooleanValue)onlyWhileBacktrack.withVisibility(() -> this.dynamicEnabled.getValue());
+      this.backtrackRange = new DoubleValue(this, "BacktrackRange", 3.5, 0.0, 6.0, 2, this.dynamic)
+         .named("Backtrack range")
+         .visibleWhen(() -> this.dynamicEnabled.getValue() && this.onlyWhileBacktrack.getValue());
+      BooleanValue whileAirborne = (BooleanValue)new BooleanValue(this, "WhileAirborne", true, this.dynamic)
+         .withDisplayName("While airborne");
+      this.whileAirborne = (BooleanValue)whileAirborne.withVisibility(() -> this.dynamicEnabled.getValue());
+      this.airborneRange = new DoubleValue(this, "AirborneRange", 3.0, 0.0, 6.0, 2, this.dynamic)
+         .named("Airborne range")
+         .visibleWhen(() -> this.dynamicEnabled.getValue() && this.whileAirborne.getValue());
+      BooleanValue whileOnGround = (BooleanValue)new BooleanValue(this, "WhileOnGround", false, this.dynamic)
+         .withDisplayName("While onground");
+      this.whileOnGround = (BooleanValue)whileOnGround.withVisibility(() -> this.dynamicEnabled.getValue());
+      this.onGroundRange = new DoubleValue(this, "OnGroundRange", 3.0, 0.0, 6.0, 2, this.dynamic)
+         .named("Onground range")
+         .visibleWhen(() -> this.dynamicEnabled.getValue() && this.whileOnGround.getValue());
+      this.dynamicInterval = new DoubleValue(this, "DynamicInterval", 4.0, 1.0, 10.0, 0, this.dynamic)
+         .named("Dynamic interval")
+         .visibleWhen(() -> this.dynamicEnabled.getValue());
+      this.dynamicChance = new DoubleValue(this, "DynamicChance", 100.0, 0.0, 100.0, 0, this.dynamic)
+         .named("Dynamic chance")
+         .visibleWhen(() -> this.dynamicEnabled.getValue());
       this.onlyWhileKBItem = new BooleanValue(this, "OnlyWhileKBItem", false);
       BooleanValue booleanValue5 = new BooleanValue(this, "OnlyWhenNotClicking", true);
       BooleanValue onlyAtSprinting2 = this.onlyAtSprinting;
@@ -165,6 +207,7 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       this.restartedSprintBeforeHit = false;
       this.legitResetDetected = false;
       this.minDelayTicks = 0;
+      this.dynamicCooldownTicks = 0;
 
       for (MoreKbModeOption moreKbModeOption : MoreKbModeOption.values()) {
          MoreKbModeOption.initOptionSettings(moreKbModeOption, this, this.modeSettings);
@@ -190,11 +233,13 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       this.doubleResetTiming.nextValue();
       this.legitResetDetected = false;
       this.activeMode = this.selectWeightedMode();
+      this.dynamicCooldownTicks = 0;
    }
 
    @Override
    public void onDisable() {
       this.target = null;
+      this.dynamicCooldownTicks = 0;
    }
 
    @Override
@@ -292,6 +337,21 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
          }
       }
 
+      if (this.dynamicCooldownTicks > 0) {
+         this.dynamicCooldownTicks--;
+      }
+      if (this.dynamicEnabled.getValue()
+         && !this.pendingSprintReset
+         && this.remainingResetTicks <= 0
+         && this.dynamicCooldownTicks <= 0
+         && (!this.legitResetDetected || !this.dontSprintResetIfYouAlreadyDidLegit.getValue())
+         && (!this.onlyAtSprinting.getValue() || isServerSprintState)
+         && this.isDynamicConditionMet()
+         && this.rollDynamicChance()) {
+         this.remainingResetTicks = (int)this.sprintResetTicks.nextSecureValue();
+         this.dynamicCooldownTicks = Math.max(1, (int)Math.round(this.dynamicInterval.getValue()));
+      }
+
       this.resettingSprint = this.remainingResetTicks > 0;
       if (this.remainingResetTicks > 0 && this.activeMode != MoreKbModeOption.LEGIT_SNEAK) {
          this.remainingResetTicks--;
@@ -376,6 +436,60 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       return !this.ignoreEatingTargets.getValue() || !this.target.isEating();
    }
 
+   private boolean isDynamicConditionMet() {
+      if (mc.thePlayer == null || mc.theWorld == null) {
+         return false;
+      }
+
+      EntityLivingBase dynamicTarget = this.target != null ? this.target : this.findTarget();
+      if (dynamicTarget == null || dynamicTarget == mc.thePlayer || dynamicTarget.isDead || dynamicTarget.getCurrentHealth() <= 0.0F) {
+         return false;
+      }
+
+      if (this.ignoreEatingTargets.getValue() && dynamicTarget.isEating()) {
+         return false;
+      }
+
+      double distanceToTarget = (double)mc.thePlayer.getDistanceToEntityBox(dynamicTarget);
+      if (distanceToTarget < this.dynamicRange.getValue()) {
+         return false;
+      }
+
+      if (this.onlyWhileBacktrack.getValue()) {
+         if (!ClientManagers.moduleManager.backTrack.isToggled() || !ClientManagers.moduleManager.backTrack.isBacktracking()) {
+            return false;
+         }
+
+         double distanceToReal = mc.thePlayer.getDistance(dynamicTarget.realPosX, dynamicTarget.realPosY, dynamicTarget.realPosZ);
+         if (distanceToReal < this.backtrackRange.getValue()) {
+            return false;
+         }
+      }
+
+      if (dynamicTarget.onGround) {
+         if (!this.whileOnGround.getValue() || distanceToTarget < this.onGroundRange.getValue()) {
+            return false;
+         }
+      } else if (!this.whileAirborne.getValue() || distanceToTarget < this.airborneRange.getValue()) {
+         return false;
+      }
+
+      return true;
+   }
+
+   private boolean rollDynamicChance() {
+      double chance = this.dynamicChance.getValue();
+      if (chance >= 100.0) {
+         return true;
+      }
+
+      if (chance <= 0.0) {
+         return false;
+      }
+
+      return ThreadLocalRandom.current().nextDouble(100.0) < chance;
+   }
+
    @Override
    public void onOrientCamera(EventOrientCamera event) {
       if (this.ticksSinceLegitSneak < 3 && this.hideSneakAnimation.getValue()) {
@@ -386,6 +500,7 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.target = null;
+      this.dynamicCooldownTicks = 0;
    }
 
    @Override

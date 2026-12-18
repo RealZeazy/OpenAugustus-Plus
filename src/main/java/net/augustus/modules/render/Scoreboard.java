@@ -60,7 +60,7 @@ public class Scoreboard extends Module implements RenderListener {
 
    @Override
    public void onRender(float f, ScaledResolution sr) {
-      if (!this.remove.getValue() && !ClientManagers.moduleManager.antiStrike.shouldHideScoreboard()) {
+      if (mc.theWorld != null && mc.thePlayer != null && !this.remove.getValue() && !ClientManagers.moduleManager.antiStrike.shouldHideScoreboard()) {
          GlStateManager.pushMatrix();
          ScaledResolution sr2 = new ScaledResolution(mc);
          GlStateManager.scale(1.0F / (float)sr2.getScaleFactor(), 1.0F / (float)sr2.getScaleFactor(), 1.0F);

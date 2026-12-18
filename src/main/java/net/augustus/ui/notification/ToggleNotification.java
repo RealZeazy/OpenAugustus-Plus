@@ -22,7 +22,7 @@ public class ToggleNotification extends AbstractNotification {
       GL11.glPushMatrix();
       GL11.glScaled(1.0 / (double)sr.getScaleFactor(), 1.0 / (double)sr.getScaleFactor(), 1.0);
       String str = this.module.getName2() + " toggled";
-      BlurShadowManager.enableOneShotPass(blurShadowSettings.isBlurActive(), blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(blurShadowSettings, blurShadowSettings.isBlurActive(), blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(
          false,
          shaderRenderPass -> {

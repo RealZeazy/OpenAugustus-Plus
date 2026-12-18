@@ -185,7 +185,7 @@ public class Trajectories extends Module implements RenderListener {
          n = this.color2.getColorInt((byte)0);
       }
 
-      BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
       int n2 = n;
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderTrajectoryPass(n2, hit, shaderRenderPass));
       GL11.glLineWidth(1.0F);

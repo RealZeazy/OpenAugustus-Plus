@@ -89,7 +89,7 @@ public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
       int halfWidth = this.getHalfWidth();
       int halfHeight = this.getHalfHeight();
       int colorInt = this.glassColor.getColorInt((byte)0);
-      BlurShadowManager.enableOneShotPass(true, ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(((TargetHud)this.parentModule).blurShadowSettings, true, ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderGlassCard(colorInt, halfWidth, halfHeight, clientPlayer, networkPlayerInfo, isUpsideDownPlayer, shaderRenderPass));
       this.renderPlayerName(clientPlayer);
    }

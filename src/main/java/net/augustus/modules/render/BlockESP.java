@@ -172,7 +172,7 @@ public class BlockESP extends Module implements RenderListener, RenderBlockListe
             this.lastColorUpdateMs = l;
          }
 
-         BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderTrackedBlocksPass(flag, flag2, shaderRenderPass));
          RenderUtil.end3DRender();
       }

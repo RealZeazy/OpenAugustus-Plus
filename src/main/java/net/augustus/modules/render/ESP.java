@@ -460,7 +460,7 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.render2DPassesByPriority.put((int)this.cornerPriority.getValue(), (Runnable)() -> this.render2DCorners());
       this.render2DPassesByPriority.put((int)this.picturePicturePriority.getValue(), (Runnable)() -> {
          if (EspRenderModeOption.PICTURE.isSelected() && mc.theWorld != null && this.espOverlayImage != null) {
-            BlurShadowManager.enableOneShotPass(this.picture2.isBlurActive(), this.picture2.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.picture2, this.picture2.isBlurActive(), this.picture2.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderPictureOverlaysPass(shaderRenderPass));
          }
       });
@@ -471,14 +471,14 @@ public class ESP extends Module implements RenderListener, TickListener {
       Int2ObjectAVLTreeMap int2ObjectAVLTreeMap = this.render3DPassesByPriority;
       int2ObjectAVLTreeMap.put((int)this.boxPriority.getValue(), (Runnable)() -> {
          if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.BOX) && mc.theWorld != null) {
-            BlurShadowManager.enableOneShotPass(this.box2.isBlurActive(), this.box2.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.box2, this.box2.isBlurActive(), this.box2.isShadowActive());
             BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderBoxesPass(shaderRenderPass));
          }
       });
       int2ObjectAVLTreeMap = this.render3DPassesByPriority;
       int2ObjectAVLTreeMap.put((int)this.hitBoxPriority.getValue(), (Runnable)() -> {
          if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.HIT_BOX) && mc.theWorld != null) {
-            BlurShadowManager.enableOneShotPass(this.hitBox2.isBlurActive(), this.hitBox2.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.hitBox2, this.hitBox2.isBlurActive(), this.hitBox2.isShadowActive());
             BlurShadowManager.submitRenderTask(true, shaderRenderPass2 -> this.renderHitBoxesPass(shaderRenderPass2));
          }
       });
@@ -605,7 +605,7 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void render3DCorners() {
       if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.THREE_E_CORNER) && mc.theWorld != null) {
-         BlurShadowManager.enableOneShotPass(this.fakeCorner.isBlurActive(), this.fakeCorner.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.fakeCorner, this.fakeCorner.isBlurActive(), this.fakeCorner.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.render3DCornersPass(shaderRenderPass));
       }
    }
@@ -622,7 +622,7 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void renderCollisionBoxes() {
       if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.COLLISION_BOX) && mc.theWorld != null) {
-         BlurShadowManager.enableOneShotPass(this.collisionBox2.isBlurActive(), this.collisionBox2.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.collisionBox2, this.collisionBox2.isBlurActive(), this.collisionBox2.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderCollisionBoxesPass(shaderRenderPass));
       }
    }
@@ -775,7 +775,7 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void render2DCorners() {
       if (EspRenderModeOption.CORNER.isSelected() && mc.theWorld != null) {
-         BlurShadowManager.enableOneShotPass(this.corner2.isBlurActive(), this.corner2.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.corner2, this.corner2.isBlurActive(), this.corner2.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.render2DCornersPass(shaderRenderPass));
       }
    }
@@ -819,7 +819,7 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void renderReal2DBoxes() {
       if (EspRenderModeOption.REAL_2D.isSelected() && mc.theWorld != null) {
-         BlurShadowManager.enableOneShotPass(this.real2D2.isBlurActive(), this.real2D2.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.real2D2, this.real2D2.isBlurActive(), this.real2D2.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderReal2DBoxesPass(shaderRenderPass));
       }
    }

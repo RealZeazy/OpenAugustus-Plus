@@ -1,5 +1,7 @@
 package net.augustus.render;
 
+import net.augustus.ClientManagers;
+import net.augustus.modules.render.BlackWhite;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.gui.ScaledResolution;
@@ -12,6 +14,7 @@ import net.minecraft.client.shader.Framebuffer;
 public final class HudBlurCompositor implements MC {
 
    public static void beginHudCapture() {
+      mc.framebufferOverride = null;
       if (BlurShadowManager.isShadersCompatible()) {
          BlurShadowManager.beginHudComposition();
          GlStateManager.clearColor(0.0F, 0.0F, 0.0F, 0.0F);
@@ -72,7 +75,12 @@ public final class HudBlurCompositor implements MC {
             runnable.run();
          }
 
-         drawHudFramebufferOverlay(sr);
+         BlackWhite blackWhite = ClientManagers.moduleManager.blackWhite;
+         if (blackWhite != null && blackWhite.isSplitMode() && blackWhite.isClientHudPrepared()) {
+            blackWhite.compositeHudLayers(sr);
+         } else {
+            drawHudFramebufferOverlay(sr);
+         }
       }
    }
 }

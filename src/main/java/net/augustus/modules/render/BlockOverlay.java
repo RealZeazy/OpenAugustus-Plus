@@ -90,7 +90,7 @@ public class BlockOverlay extends Module implements BlockOverlayListener {
                box = getFaceBoundingBox(box, mc.objectMouseOver.sideHit);
             }
 
-            BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+            BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
             AxisAlignedBB box2 = box;
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderOverlayPass(box2, colorInt, shaderRenderPass));
             event.cancel();

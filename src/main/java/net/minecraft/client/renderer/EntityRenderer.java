@@ -373,6 +373,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       if (flag) {
          Shaders.clearRenderBuffer();
       }
+      ClientManagers.moduleManager.blackWhite.prepareWorldPass();
 
       this.mc.mcProfiler.endStartSection("camera");
       this.setupCameraTransform(f, n);
@@ -629,6 +630,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       if (flag && shaderProgramSwitchEnabled) {
          Shaders.useProgram(Shaders.activeProgram);
       }
+      ClientManagers.moduleManager.blackWhite.applyWorldBeforeHand();
 
       this.mc.mcProfiler.endStartSection("hand");
       if (((Module)Augustus.getInstance().getModuleManager().baritone).isToggled()) {
@@ -657,6 +659,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          GlStateManager.clear(256);
       }
 
+      ClientManagers.moduleManager.blackWhite.applyWorldAfterHand();
       if (Config.isShaderPackLoaded()) {
          Shaders.endRender();
       }
@@ -2228,6 +2231,8 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
          if (this.mc.currentScreen != null) {
             GlStateManager.clear(256);
+            net.augustus.modules.render.BlackWhite bwScreen = ClientManagers.moduleManager.blackWhite;
+            boolean bwGuiCapture = bwScreen != null && bwScreen.beginGuiCapture();
 
             try {
                BlurShadowManager.enableGuiLayer();
@@ -2244,6 +2249,10 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                crashReportCategory.addCrashSectionCallable("Mouse location", new EntityRenderer.ValueCallable(this, n, n2));
                crashReportCategory.addCrashSectionCallable("Screen size", new EntityRenderer.ValueCallable2(this, sr));
                throw new ReportedException(crashReport);
+            } finally {
+               if (bwScreen != null) {
+                  bwScreen.endGuiCapture(bwGuiCapture);
+               }
             }
          } else {
             this.mc.audioPlayer.stop();

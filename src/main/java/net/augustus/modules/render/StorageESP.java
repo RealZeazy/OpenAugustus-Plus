@@ -327,7 +327,7 @@ public class StorageESP extends Module implements RenderListener, TickListener, 
 
    private void render3DCorners() {
       if (StorageEspRenderModeOption.CORNER_3D.isSelected()) {
-         BlurShadowManager.enableOneShotPass(this.corner3DShader.isBlurActive(), this.corner3DShader.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.corner3DShader, this.corner3DShader.isBlurActive(), this.corner3DShader.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.render3DCornersPass(shaderRenderPass));
       }
    }
@@ -344,7 +344,7 @@ public class StorageESP extends Module implements RenderListener, TickListener, 
 
    private void renderBlockBoxes() {
       if (StorageEspRenderModeOption.BLOCK_BOX.isSelected()) {
-         BlurShadowManager.enableOneShotPass(this.blockBoxShader.isBlurActive(), this.blockBoxShader.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.blockBoxShader, this.blockBoxShader.isBlurActive(), this.blockBoxShader.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderBlockBoxesPass(shaderRenderPass));
       }
    }
@@ -364,7 +364,7 @@ public class StorageESP extends Module implements RenderListener, TickListener, 
 
    private void renderBoxes() {
       if (StorageEspRenderModeOption.BOX.isSelected()) {
-         BlurShadowManager.enableOneShotPass(this.boxShader.isBlurActive(), this.boxShader.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.boxShader, this.boxShader.isBlurActive(), this.boxShader.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderBoxesPass(shaderRenderPass));
       }
    }
@@ -384,7 +384,7 @@ public class StorageESP extends Module implements RenderListener, TickListener, 
 
    private void render2DCorners() {
       if (StorageEspRenderModeOption.CORNER.isSelected()) {
-         BlurShadowManager.enableOneShotPass(this.cornerShader.isBlurActive(), this.cornerShader.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.cornerShader, this.cornerShader.isBlurActive(), this.cornerShader.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.render2DCornersPass(shaderRenderPass));
       }
    }
@@ -402,7 +402,7 @@ public class StorageESP extends Module implements RenderListener, TickListener, 
 
    private void renderReal2DBoxes() {
       if (StorageEspRenderModeOption.REAL_2D.isSelected()) {
-         BlurShadowManager.enableOneShotPass(this.real2DShader.isBlurActive(), this.real2DShader.isShadowActive());
+         BlurShadowManager.enableOneShotPass(this.real2DShader, this.real2DShader.isBlurActive(), this.real2DShader.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderReal2DBoxesPass(shaderRenderPass));
       }
    }

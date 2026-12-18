@@ -9,7 +9,7 @@ import org.lwjgl.input.Keyboard;
 public class BindCommand extends Command {
 
    public void sendUsageMessage() {
-      this.sendChat("§7" + this.getCommand() + " [§cModule§7] [§2Key§7]");
+      this.sendChat("§7" + this.getCommand() + " [§cModule§7] [§2Key§7] §7or §c" + this.getCommand() + " list");
    }
 
    public BindCommand() {
@@ -21,6 +21,11 @@ public class BindCommand extends Command {
    }
 
    public void commandAction(String[] strings, String str) {
+      if (strings.length >= 2 && strings[1].equalsIgnoreCase("list")) {
+         new BindsCommand().listBinds();
+         return;
+      }
+
       if (strings.length >= 3) {
          for (Module module : (Iterable<Module>)(Augustus.getInstance().getModuleManager().getModules())) {
             if (strings[1].equalsIgnoreCase(((FeatureBase)module).getName())) {

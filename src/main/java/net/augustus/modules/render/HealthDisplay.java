@@ -111,7 +111,7 @@ public class HealthDisplay extends Module implements RenderListener {
          this.posY.getValue() / 100.0 * (double)(n5 - (mc.fontRendererObj.FONT_HEIGHT + (this.background.getValue() ? 6 : 0))),
          0.0
       );
-      BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
+      BlurShadowManager.enableOneShotPass(this.blurShadowSettings, this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
       int n6 = n;
       String str3 = str2;
       String str4 = str;

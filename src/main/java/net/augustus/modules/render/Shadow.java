@@ -1,32 +1,34 @@
 package net.augustus.modules.render;
 
-import net.augustus.utils.render.ShaderRenderPass;
 import com.google.gson.JsonObject;
 import java.awt.Color;
+import java.util.HashMap;
+import java.util.Map;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventRenderEntity;
+import net.augustus.events.listeners.RenderEntityListener;
+import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.utils.shader.ResourceShaderProgram;
-import net.augustus.events.EventRenderEntity;
+import net.augustus.render.FramebufferStack;
 import net.augustus.render.RenderPassTask;
-import net.augustus.ClientManagers;
-import net.augustus.settings.MultiOptionSetting;
-import net.augustus.settings.ColorSetting;
-import net.augustus.utils.render.ResizableFramebuffer;
-import net.augustus.settings.options.ShadowItemOption;
 import net.augustus.render.StencilUtil;
+import net.augustus.settings.BooleanValue;
+import net.augustus.settings.ColorSetting;
+import net.augustus.settings.DoubleValue;
+import net.augustus.settings.MultiOptionSetting;
+import net.augustus.settings.StringValue;
+import net.augustus.settings.TargetSelectionSettings;
+import net.augustus.settings.options.EspRenderModeOption;
+import net.augustus.settings.options.ShadowItemOption;
+import net.augustus.settings.property.ConfigSerializerProvider;
+import net.augustus.utils.UnaryFunction;
 import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.render.BlurShadowManager;
-import net.augustus.events.listeners.RenderEntityListener;
-import net.augustus.settings.property.ConfigSerializerProvider;
-import net.augustus.events.listeners.TickListener;
-import net.augustus.utils.UnaryFunction;
-import net.augustus.render.FramebufferStack;
-import net.augustus.settings.options.EspRenderModeOption;
-import net.augustus.settings.TargetSelectionSettings;
-import net.augustus.settings.SettingVisibilityCondition;
-import net.augustus.settings.BooleanValue;
-import net.augustus.settings.StringValue;
-import net.augustus.settings.DoubleValue;
+import net.augustus.utils.render.ResizableFramebuffer;
+import net.augustus.utils.render.ShadowProfile;
+import net.augustus.utils.render.ShaderRenderPass;
+import net.augustus.utils.shader.ResourceShaderProgram;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
@@ -49,12 +51,11 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    private final Framebuffer horizontalPassFramebuffer;
    private final Framebuffer verticalPassFramebuffer;
    public final Framebuffer shadowMaskFramebuffer;
-   private ResourceShaderProgram shadowShader;
-   private boolean lastCustomColorEnabled;
-   private String lastShadowMode;
+   private final Map<String, Framebuffer> extraShadowMasks = new HashMap<>();
+   private final Map<String, ResourceShaderProgram> shaderCache = new HashMap<>();
 
    public Shadow() {
-       super("Shadow", "Schatten", new Color(170, 181, 182, 255), Categorys.RENDER);
+      super("Shadow", "Schatten", new Color(170, 181, 182, 255), Categorys.RENDER);
       this.shadowMode = new StringValue(this, "ShadowMode", "Gaussian", new String[]{"Gaussian", "Box"});
       this.customColor = new BooleanValue(this, "CustomColor", true);
       ColorSetting colorSetting = new ColorSetting(this, "Color", new Color(0, 0, 0, 1));
@@ -64,7 +65,9 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       this.shadowColor = (ColorSetting)colorSetting.withVisibility(() -> booleanValue.getValue());
       this.sigma = new DoubleValue(this, "Sigma", 5.0, 0.0, 30.0, 1);
       this.shadowEntities = new BooleanValue(this, "ShadowEntities", false);
-      TargetSelectionSettings targetSelectionSettings2 = new TargetSelectionSettings(this, TargetFilterPresets.createRenderFilterWithSelf()).withTargetsDisplayName("Entities");
+      TargetSelectionSettings targetSelectionSettings2 = new TargetSelectionSettings(
+         this, TargetFilterPresets.createRenderFilterWithSelf()
+      ).withTargetsDisplayName("Entities");
       customColor2 = this.shadowEntities;
       this.shadowEntities.getClass();
       BooleanValue booleanValue2 = customColor2;
@@ -73,33 +76,70 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       this.horizontalPassFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, false);
       this.verticalPassFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, false);
       this.shadowMaskFramebuffer = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, true);
-      this.lastShadowMode = "";
-      this.shadowShader = new ResourceShaderProgram("vertex.vert", this.getFragmentShaderPath());
    }
 
-   private String getFragmentShaderPath() {
-      if (this.shadowMode.getSelectedValue().equals("Box")) {
-         String str;
-         if (this.customColor.getValue()) {
-            str = "boxShadow2.glsl";
-         } else {
-            short s = 15295;
-            str = "boxShadow.glsl";
-         }
+   public String getShadowMode() {
+      return this.shadowMode.getSelectedValue();
+   }
 
-         return str;
-      } else {
-         return this.customColor.getValue() ? "alphaBlur2.glsl" : "alphaBlur.glsl";
+   public float getShadowSigma() {
+      return (float)this.sigma.getValue();
+   }
+
+   public ShadowProfile getGlobalShadowProfile() {
+      boolean useCustomColor = this.customColor.getValue();
+      int rgb = useCustomColor ? this.shadowColor.getColorInt((byte)0) & 16777215 : 0;
+      return new ShadowProfile(this.getShadowMode(), this.getShadowSigma(), rgb, useCustomColor);
+   }
+
+   public Framebuffer getShadowMask(ShadowProfile profile) {
+      if (profile == null) {
+         return this.shadowMaskFramebuffer;
+      }
+
+      ShadowProfile global = this.getGlobalShadowProfile();
+      if (profile.key.equals(global.key)) {
+         return this.shadowMaskFramebuffer;
+      }
+
+      Framebuffer mask = this.extraShadowMasks.get(profile.key);
+      if (mask == null) {
+         mask = new ResizableFramebuffer(mc.displayWidth, mc.displayHeight, true);
+         this.extraShadowMasks.put(profile.key, mask);
+      }
+
+      return mask;
+   }
+
+   public void clearShadowMask(Framebuffer mask) {
+      if (mask != null && Display.isActive()) {
+         mask.bindFramebuffer(true);
+         mask.clearBoundFramebuffer();
+         mc.getFramebuffer().bindFramebuffer(false);
       }
    }
 
-   private String getShadowMode() {
-      return this.shadowMode.getSelectedValue();
+   private String getFragmentShaderPath(String mode, boolean useCustomColor) {
+      if ("Box".equalsIgnoreCase(mode)) {
+         return useCustomColor ? "boxShadow2.glsl" : "boxShadow.glsl";
+      } else {
+         return useCustomColor ? "alphaBlur2.glsl" : "alphaBlur.glsl";
+      }
+   }
+
+   private ResourceShaderProgram getShaderFor(String mode, boolean useCustomColor) {
+      String path = this.getFragmentShaderPath(mode, useCustomColor);
+      ResourceShaderProgram shader = this.shaderCache.get(path);
+      if (shader == null) {
+         shader = new ResourceShaderProgram("vertex.vert", path);
+         this.shaderCache.put(path, shader);
+      }
+
+      return shader;
    }
 
    @Override
    public void onEnable() {
-      this.shadowShader = new ResourceShaderProgram("vertex.vert", this.getFragmentShaderPath());
       BlurShadowManager.shouldWarnIncompatibleSettings = true;
    }
 
@@ -115,37 +155,22 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
 
    @Override
    public JsonObject serialize(ConfigSerializerProvider configSerializerProvider, JsonObject json, UnaryFunction unaryFunction) {
-      JsonObject json2 = super.serialize(configSerializerProvider, json, unaryFunction);
-      if (!mc.isCallingFromMinecraftThread()) {
-         return json2;
-      } else {
-         this.shadowShader = new ResourceShaderProgram("vertex.vert", this.getFragmentShaderPath());
-         return json2;
-      }
+      return super.serialize(configSerializerProvider, json, unaryFunction);
    }
 
    @Override
    public void deserialize(ConfigSerializerProvider configSerializerProvider, JsonObject json, boolean flag, UnaryFunction unaryFunction) {
       super.deserialize(configSerializerProvider, json, flag, unaryFunction);
-      if (mc.isCallingFromMinecraftThread()) {
-         this.shadowShader = new ResourceShaderProgram("vertex.vert", this.getFragmentShaderPath());
-      }
    }
 
    @Override
    public void onTick2() {
-      String shadowMode2 = this.getShadowMode();
-      if (this.lastCustomColorEnabled != this.customColor.getValue() || !this.lastShadowMode.equals(shadowMode2)) {
-         this.shadowShader = new ResourceShaderProgram("vertex.vert", this.getFragmentShaderPath());
-         this.lastShadowMode = shadowMode2;
-      }
-
-      this.lastCustomColorEnabled = this.customColor.getValue();
    }
 
    @Override
    public void onRenderEntity(EventRenderEntity event) {
-      if (this.shadowEntities.getValue() && (!ClientManagers.moduleManager.esp.isToggled() || !EspRenderModeOption.VANILLA.isSelected())) {
+      if (this.shadowEntities.getValue()
+         && (!ClientManagers.moduleManager.esp.isToggled() || !EspRenderModeOption.VANILLA.isSelected())) {
          EntityLivingBase entity = event.getEntity();
          if (this.entities.getTargetFilter().matches(entity)) {
             BlurShadowManager.enableShadowOnce();
@@ -154,7 +179,14 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
             RendererLivingEntity renderer = event.getRenderer();
             boolean flag = !entity.isRenderNameTag();
             RenderPassTask renderPassTask = shaderRenderPass -> {
-               event.renderEntityModel(entity2, renderer, entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * (double)mc.getTimer().renderPartialTicks, entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)mc.getTimer().renderPartialTicks, entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * (double)mc.getTimer().renderPartialTicks, true);
+               event.renderEntityModel(
+                  entity2,
+                  renderer,
+                  entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * (double)mc.getTimer().renderPartialTicks,
+                  entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double)mc.getTimer().renderPartialTicks,
+                  entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * (double)mc.getTimer().renderPartialTicks,
+                  true
+               );
                BlurShadowManager.disableNormalPass();
             };
             BlurShadowManager.submitRenderTask(flag, renderPassTask);
@@ -162,9 +194,9 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       }
    }
 
-   private void renderToShadowMask(Runnable runnable, boolean flag) {
+   private void renderToShadowMask(Framebuffer mask, Runnable runnable, boolean flag) {
       if (Display.isActive()) {
-         this.bindShadowMaskFramebuffer();
+         this.bindShadowMaskFramebuffer(mask);
          runnable.run();
          this.unbindShadowMaskFramebuffer();
          if (flag) {
@@ -174,11 +206,15 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    }
 
    public void bindShadowMaskFramebuffer() {
+      this.bindShadowMaskFramebuffer(this.shadowMaskFramebuffer);
+   }
+
+   public void bindShadowMaskFramebuffer(Framebuffer mask) {
       if (Config.isShaderPackLoaded()) {
          FramebufferStack.pushFramebuffer();
       }
 
-      this.shadowMaskFramebuffer.bindFramebuffer(false);
+      mask.bindFramebuffer(false);
    }
 
    public void unbindShadowMaskFramebuffer() {
@@ -190,8 +226,12 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
    }
 
    public void renderShadowOverlay(ScaledResolution sr) {
-      if (Display.isActive()) {
-         this.renderToShadowMask(() -> Gui.drawRect(-2001, -2001, -2000, -2000, Color.red.getRGB()), false);
+      this.renderShadowOverlay(sr, this.shadowMaskFramebuffer, this.getGlobalShadowProfile());
+   }
+
+   public void renderShadowOverlay(ScaledResolution sr, Framebuffer maskFramebuffer, ShadowProfile profile) {
+      if (Display.isActive() && maskFramebuffer != null && profile != null) {
+         this.renderToShadowMask(maskFramebuffer, () -> Gui.drawRect(-2001, -2001, -2000, -2000, Color.red.getRGB()), false);
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
          GlStateManager.pushMatrix();
          GlStateManager.enableAlpha();
@@ -203,16 +243,17 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
          double scaledWidthDouble = sr.getScaledWidth_double();
          double scaledHeightDouble = sr.getScaledHeight_double();
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-         this.shadowShader.bind();
-         this.uploadShaderUniforms();
+         ResourceShaderProgram shadowShader = this.getShaderFor(profile.mode, profile.customColor);
+         shadowShader.bind();
+         this.uploadShaderUniforms(shadowShader, profile.mode, profile.sigma, profile.colorRgb, profile.customColor);
          float width = (float)scaledWidthDouble;
          float height = (float)scaledHeightDouble;
-         this.renderBlurPass(0, this.shadowMaskFramebuffer.framebufferTexture, this.horizontalPassFramebuffer, width, height);
-         this.renderBlurPass(1, this.horizontalPassFramebuffer.framebufferTexture, this.verticalPassFramebuffer, width, height);
-         this.shadowShader.unbind();
+         this.renderBlurPass(shadowShader, 0, maskFramebuffer.framebufferTexture, this.horizontalPassFramebuffer, width, height);
+         this.renderBlurPass(shadowShader, 1, this.horizontalPassFramebuffer.framebufferTexture, this.verticalPassFramebuffer, width, height);
+         shadowShader.unbind();
          StencilUtil.initStencilToWrite();
          StencilUtil.beginStencilWrite();
-         this.drawFullscreenTexture(this.shadowMaskFramebuffer.framebufferTexture, scaledWidthDouble, scaledHeightDouble);
+         this.drawFullscreenTexture(maskFramebuffer.framebufferTexture, scaledWidthDouble, scaledHeightDouble);
          StencilUtil.readStencilBuffer(0);
          this.drawFullscreenTexture(this.verticalPassFramebuffer.framebufferTexture, scaledWidthDouble, scaledHeightDouble);
          StencilUtil.uninitStencilBuffer();
@@ -221,45 +262,47 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
          GlStateManager.disableAlpha();
          GlStateManager.popMatrix();
          GlStateManager.disableBlend();
-         this.shadowMaskFramebuffer.bindFramebuffer(true);
-         this.shadowMaskFramebuffer.clearBoundFramebuffer();
+         maskFramebuffer.bindFramebuffer(true);
+         maskFramebuffer.clearBoundFramebuffer();
          mc.getFramebuffer().bindFramebuffer(false);
          GlStateManager.resetColor();
       }
    }
 
    public void renderBlurPass(int n, int n2, Framebuffer framebuffer, float width, float height) {
+      this.renderBlurPass(this.getShaderFor(this.getShadowMode(), this.customColor.getValue()), n, n2, framebuffer, width, height);
+   }
+
+   private void renderBlurPass(ResourceShaderProgram shadowShader, int n, int n2, Framebuffer framebuffer, float width, float height) {
       framebuffer.bindFramebuffer(true);
       framebuffer.clearBoundFramebuffer();
-      String str = "direction";
-      GL20.glUniform2f(this.shadowShader.getUniformLocation(str), (float)(1 - n), (float)n);
+      GL20.glUniform2f(shadowShader.getUniformLocation("direction"), (float)(1 - n), (float)n);
       GL11.glBindTexture(3553, n2);
-      this.shadowShader.drawFullscreenQuad(width, height);
+      shadowShader.drawFullscreenQuad(width, height);
    }
 
    public void uploadShaderUniforms() {
-      String str = "texelSize";
-      GL20.glUniform2f(this.shadowShader.getUniformLocation(str), 1.0F / (float)mc.displayWidth, 1.0F / (float)mc.displayHeight);
-      String str2 = "texture";
-      GL20.glUniform1i(this.shadowShader.getUniformLocation(str2), 0);
-      float value = (float)this.sigma.getValue();
-      String shadowMode2 = this.getShadowMode();
-      if (shadowMode2.equals("Box")) {
-         String str3 = "radius";
-         GL20.glUniform1f(this.shadowShader.getUniformLocation(str3), value);
-         if (this.customColor.getValue()) {
-            this.shadowColor.getColorInt((byte)0);
-            String str4 = "startColor";
-            GL20.glUniform3f(this.shadowShader.getUniformLocation(str4), this.shadowColor.getRedFloat(), this.shadowColor.getGreenFloat(), this.shadowColor.getBlueFloat());
-         }
-      } else if (shadowMode2.equals("Gaussian")) {
-         String str5 = "sigma";
-         GL20.glUniform1f(this.shadowShader.getUniformLocation(str5), value);
-         if (this.customColor.getValue()) {
-            this.shadowColor.getColorInt((byte)0);
-            String str6 = "startColor";
-            GL20.glUniform3f(this.shadowShader.getUniformLocation(str6), this.shadowColor.getRedFloat(), this.shadowColor.getGreenFloat(), this.shadowColor.getBlueFloat());
-         }
+      boolean useCustomColor = this.customColor.getValue();
+      int rgb = useCustomColor ? this.shadowColor.getColorInt((byte)0) & 16777215 : 0;
+      this.uploadShaderUniforms(
+         this.getShaderFor(this.getShadowMode(), useCustomColor), this.getShadowMode(), this.getShadowSigma(), rgb, useCustomColor
+      );
+   }
+
+   private void uploadShaderUniforms(ResourceShaderProgram shadowShader, String mode, float sigmaValue, int colorRgb, boolean useCustomColor) {
+      GL20.glUniform2f(shadowShader.getUniformLocation("texelSize"), 1.0F / (float)mc.displayWidth, 1.0F / (float)mc.displayHeight);
+      GL20.glUniform1i(shadowShader.getUniformLocation("texture"), 0);
+      if ("Box".equalsIgnoreCase(mode)) {
+         GL20.glUniform1f(shadowShader.getUniformLocation("radius"), sigmaValue);
+      } else {
+         GL20.glUniform1f(shadowShader.getUniformLocation("sigma"), sigmaValue);
+      }
+
+      if (useCustomColor) {
+         float red = (float)(colorRgb >> 16 & 255) / 255.0F;
+         float green = (float)(colorRgb >> 8 & 255) / 255.0F;
+         float blue = (float)(colorRgb & 255) / 255.0F;
+         GL20.glUniform3f(shadowShader.getUniformLocation("startColor"), red, green, blue);
       }
    }
 
@@ -277,5 +320,4 @@ public class Shadow extends Module implements TickListener, RenderEntityListener
       GL11.glVertex2d(d, 0.0);
       GL11.glEnd();
    }
-
 }
