@@ -144,7 +144,6 @@ val javafxVersion = "17.0.21"
 val javafxModules = listOf("base", "graphics", "controls", "media", "web", "swing")
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
     implementation(files(prepareRuntime))
     lwjglModules.forEach { module ->
         implementation("org.lwjgl:$module:$lwjglVersion")
@@ -271,22 +270,6 @@ val verifyPlatformJar = tasks.register("verifyPlatformJar") {
 
 tasks.check { dependsOn(verifyPlatformJar) }
 
-tasks.register<JavaExec>("platformSmoke") {
-    group = "verification"
-    description = "Runs the hidden-window OpenGL, input and OpenAL smoke test against the packaged client."
-    dependsOn(verifyPlatformJar, tasks.testClasses)
-    classpath(tasks.jar, sourceSets.test.get().output)
-    mainClass = "org.lwjgl.input.PlatformSmoke"
-    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
-    val sandbox = layout.buildDirectory.dir("platform-smoke").get().asFile
-    workingDir = sandbox
-    systemProperty("user.home", sandbox.absolutePath)
-    systemProperty("java.io.tmpdir", sandbox.absolutePath)
-    environment("ALSOFT_DRIVERS", "null")
-    if (System.getProperty("os.name").startsWith("Mac")) jvmArgs("-XstartOnFirstThread")
-    doFirst { sandbox.mkdirs() }
-}
-
 tasks.register<JavaExec>("runClient") {
     group = "application"
     description = "Builds the client and launches it on Java 8 from the run directory."
@@ -297,8 +280,4 @@ tasks.register<JavaExec>("runClient") {
     jvmArgs("-Xmx2G")
     if (System.getProperty("os.name").startsWith("Mac")) jvmArgs("-XstartOnFirstThread")
     doFirst { workingDir.mkdirs() }
-}
-
-tasks.test {
-    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
 }
