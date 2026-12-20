@@ -658,7 +658,7 @@ public class Scaffold
       this.pitchSelection = new StringValue(
          this, "PitchSelection", "Nearest", new String[]{"Nearest", "Furthest", "Highest", "Lowest", "Mid", "Random"}, this.rotations
       );
-      this.pitchMode = new StringValue(this, "PitchMode", "Off", new String[]{"Off", "NoPitch", "LessPitch"}, this.rotations);
+      this.pitchMode = new StringValue(this, "PitchMode", "Default", new String[]{"Default", "NoPitch", "LessPitch"}, this.rotations);
       this.lessPitchFactor = new DoubleValue(this, "LessPitchFactor", 0.5, 0.0, 1.0, 2, this.rotations)
          .visibleWhen(() -> this.pitchMode.getSelectedValue().equals("LessPitch"));
       this.maxPitchCorrection = new DoubleValue(this, "MaxPitchCorrection", 180.0, 0.0, 180.0, 2, this.rotations).visibleWhen(() -> this.isMaxPitchCorrectionVisible());
