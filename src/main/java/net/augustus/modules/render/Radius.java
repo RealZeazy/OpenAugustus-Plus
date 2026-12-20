@@ -70,6 +70,8 @@ public class Radius extends Module implements RenderListener {
    public final DoubleValue height;
    public final BooleanValue throughWalls;
    private final List<EntityLivingBase> enemies;
+   private boolean[] meCanHitFlags = new boolean[16];
+   private boolean[] enemyCanHitFlags = new boolean[16];
 
    public Radius() {
       super("Radius", "Radius", new Color(86, 156, 255), Categorys.RENDER);
@@ -163,14 +165,6 @@ public class Radius extends Module implements RenderListener {
          return;
       }
 
-      int enemyOutside = this.enemyColor.getColorInt((byte)0);
-      int enemyInside = this.enemyInsideColor.getColorInt((byte)0);
-      int enemyMe = this.enemyMeColor.getColorInt((byte)0);
-      int enemyBoth = this.enemyBothColor.getColorInt((byte)0);
-      int mineOutside = this.mineColor.getColorInt((byte)0);
-      int mineInside = this.mineInsideColor.getColorInt((byte)0);
-      int mineEnemy = this.mineEnemyColor.getColorInt((byte)0);
-      int mineBoth = this.mineBothColor.getColorInt((byte)0);
       double enemyRadiusValue = this.enemyRadius.getValue();
       double mineRadiusValue = this.mineRadius.getValue();
       int segmentsValue = (int)Math.round(this.segments.getValue());
@@ -193,12 +187,32 @@ public class Radius extends Module implements RenderListener {
          }
       }
 
+      int enemyCount = this.enemies.size();
+      this.ensureHitFlags(enemyCount);
+      double meReach = this.mineReach.getValue();
+      double enemyReachBase = this.enemyReach.getValue();
+      if (usePing) {
+         meReach += this.getPingBonus(mc.thePlayer);
+      }
+
+      double meReachSq = meReach * meReach;
+      for (int i = 0; i < enemyCount; i++) {
+         EntityLivingBase enemy = this.enemies.get(i);
+         double dx = mc.thePlayer.posX - enemy.posX;
+         double dz = mc.thePlayer.posZ - enemy.posZ;
+         double distSq = dx * dx + dz * dz;
+         double enemyReach = enemyReachBase;
+         if (usePing) {
+            enemyReach += this.getPingBonus(enemy);
+         }
+
+         this.meCanHitFlags[i] = distSq <= meReachSq;
+         this.enemyCanHitFlags[i] = distSq <= enemyReach * enemyReach;
+      }
+
       double playerX = mc.thePlayer.lastTickPosX + (mc.thePlayer.posX - mc.thePlayer.lastTickPosX) * (double)renderPartialTicks - renderX;
       double playerY = mc.thePlayer.lastTickPosY + (mc.thePlayer.posY - mc.thePlayer.lastTickPosY) * (double)renderPartialTicks - renderY;
       double playerZ = mc.thePlayer.lastTickPosZ + (mc.thePlayer.posZ - mc.thePlayer.lastTickPosZ) * (double)renderPartialTicks - renderZ;
-
-      double meReach = this.mineReach.getValue() + (usePing ? this.getPingBonus(mc.thePlayer) : 0.0);
-      double meReachSq = meReach * meReach;
 
       RenderUtil.begin3DRender();
       if (!this.throughWalls.getValue()) {
@@ -206,27 +220,17 @@ public class Radius extends Module implements RenderListener {
       }
 
       if (drawMine) {
-         boolean inside = false;
-         int insideColor = mineInside;
+         int color = this.mineColor.getColorInt((byte)0);
          String mineMode = this.mineInRange.getSelectedValue();
-
-         for (int i = 0; i < this.enemies.size(); i++) {
-            EntityLivingBase enemy = this.enemies.get(i);
-            double dx = mc.thePlayer.posX - enemy.posX;
-            double dz = mc.thePlayer.posZ - enemy.posZ;
-            double distSq = dx * dx + dz * dz;
-            double enemyReach = this.enemyReach.getValue() + (usePing ? this.getPingBonus(enemy) : 0.0);
-            boolean meCanHit = distSq <= meReachSq;
-            boolean enemyCanHit = distSq <= enemyReach * enemyReach;
-            boolean triggered = this.matchesMode(mineMode, meCanHit, enemyCanHit);
-            if (triggered) {
-               inside = true;
-               insideColor = this.getMineInsideColor(mineMode, mineInside, mineEnemy, mineBoth);
-               break;
+         if (!"None".equals(mineMode)) {
+            for (int i = 0; i < enemyCount; i++) {
+               if (this.matchesMode(mineMode, this.meCanHitFlags[i], this.enemyCanHitFlags[i])) {
+                  color = this.getMineInsideColor(mineMode);
+                  break;
+               }
             }
          }
 
-         int color = inside ? insideColor : mineOutside;
          CircleRenderer.drawCircle(
             playerX,
             playerY + yOffset,
@@ -242,20 +246,24 @@ public class Radius extends Module implements RenderListener {
 
       if (drawEnemy) {
          String enemyMode = this.enemyInRange.getSelectedValue();
-         for (int i = 0; i < this.enemies.size(); i++) {
+         boolean checkRange = !"None".equals(enemyMode);
+         int enemyOutside = this.enemyColor.getColorInt((byte)0);
+         int enemyInsideCached = 0;
+         boolean enemyInsideResolved = false;
+
+         for (int i = 0; i < enemyCount; i++) {
             EntityLivingBase enemy = this.enemies.get(i);
             double enemyX = enemy.lastTickPosX + (enemy.posX - enemy.lastTickPosX) * (double)renderPartialTicks - renderX;
             double enemyY = enemy.lastTickPosY + (enemy.posY - enemy.lastTickPosY) * (double)renderPartialTicks - renderY;
             double enemyZ = enemy.lastTickPosZ + (enemy.posZ - enemy.lastTickPosZ) * (double)renderPartialTicks - renderZ;
-            double dx = mc.thePlayer.posX - enemy.posX;
-            double dz = mc.thePlayer.posZ - enemy.posZ;
-            double distSq = dx * dx + dz * dz;
-            double enemyReach = this.enemyReach.getValue() + (usePing ? this.getPingBonus(enemy) : 0.0);
-            boolean meCanHit = distSq <= meReachSq;
-            boolean enemyCanHit = distSq <= enemyReach * enemyReach;
             int color = enemyOutside;
-            if (this.matchesMode(enemyMode, meCanHit, enemyCanHit)) {
-               color = this.getEnemyInsideColor(enemyMode, enemyInside, enemyMe, enemyBoth);
+            if (checkRange && this.matchesMode(enemyMode, this.meCanHitFlags[i], this.enemyCanHitFlags[i])) {
+               if (!enemyInsideResolved) {
+                  enemyInsideCached = this.getEnemyInsideColor(enemyMode);
+                  enemyInsideResolved = true;
+               }
+
+               color = enemyInsideCached;
             }
 
             CircleRenderer.drawCircle(
@@ -276,6 +284,14 @@ public class Radius extends Module implements RenderListener {
       RenderUtil.end3DRender();
    }
 
+   private void ensureHitFlags(int size) {
+      if (this.meCanHitFlags.length < size) {
+         int newSize = Math.max(size, this.meCanHitFlags.length * 2);
+         this.meCanHitFlags = new boolean[newSize];
+         this.enemyCanHitFlags = new boolean[newSize];
+      }
+   }
+
    private boolean matchesMode(String mode, boolean meCanHit, boolean enemyCanHit) {
       switch (mode) {
          case "ICanHit":
@@ -292,23 +308,23 @@ public class Radius extends Module implements RenderListener {
       }
    }
 
-   private int getEnemyInsideColor(String mode, int enemyInside, int enemyMe, int enemyBoth) {
+   private int getEnemyInsideColor(String mode) {
       if ("ICanHit".equals(mode)) {
-         return enemyMe;
+         return this.enemyMeColor.getColorInt((byte)0);
       } else if ("BothCanHit".equals(mode)) {
-         return enemyBoth;
+         return this.enemyBothColor.getColorInt((byte)0);
       } else {
-         return enemyInside;
+         return this.enemyInsideColor.getColorInt((byte)0);
       }
    }
 
-   private int getMineInsideColor(String mode, int mineInside, int mineEnemy, int mineBoth) {
+   private int getMineInsideColor(String mode) {
       if ("ICanHit".equals(mode)) {
-         return mineInside;
+         return this.mineInsideColor.getColorInt((byte)0);
       } else if ("BothCanHit".equals(mode)) {
-         return mineBoth;
+         return this.mineBothColor.getColorInt((byte)0);
       } else {
-         return mineEnemy;
+         return this.mineEnemyColor.getColorInt((byte)0);
       }
    }
 
@@ -353,7 +369,7 @@ public class Radius extends Module implements RenderListener {
    }
 
    private int getPingMs(Entity entity) {
-      if (entity == null || mc.getNetHandler() == null) {
+      if (!(entity instanceof EntityPlayer) || mc.getNetHandler() == null) {
          return 0;
       }
 

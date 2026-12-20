@@ -234,11 +234,8 @@ public class TargetHud extends Module implements RenderListener, TickListener, E
       }
 
       double distanceValue = (double)mc.thePlayer.getDistanceToEntity(target);
-      int decimals = 1;
-      try {
-         decimals = Integer.parseInt(this.distanceDecimals.getSelectedValue());
-      } catch (NumberFormatException ignored) {
-      }
+      String decimalsOption = this.distanceDecimals.getSelectedValue();
+      int decimals = "0".equals(decimalsOption) ? 0 : ("2".equals(decimalsOption) ? 2 : 1);
 
       String text = String.format(Locale.ROOT, "%." + decimals + "f", distanceValue);
       String format = this.distanceFormat.getSelectedValue();

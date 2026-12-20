@@ -46,7 +46,7 @@ public class BindsCommand extends Command {
       int count = 0;
 
       for (Module module : (Iterable<Module>)ClientManagers.moduleManager.getModules()) {
-         int keyCode = module.getKeyCode();
+         int keyCode = module.getStoredKeyCode();
          if (keyCode > 0) {
             command.sendChat("§c" + module.getName2() + "§7 bound to §2" + getKeyName(keyCode));
             count++;

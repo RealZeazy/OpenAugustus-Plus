@@ -85,6 +85,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.Packet;
@@ -1665,6 +1666,9 @@ public class Scaffold
       int current = mc.thePlayer.inventory.currentItem;
       int bestSlot = -1;
       int bestSize = held.stackSize;
+      int bestSameSlot = -1;
+      int bestSameSize = held.stackSize;
+      Item heldItem = held.getItem();
 
       for (int i = 0; i < 9; i++) {
          if (i != current) {
@@ -1674,12 +1678,21 @@ public class Scaffold
                   continue;
                }
 
-               if (stack.stackSize > bestSize) {
+               if (stack.getItem() == heldItem) {
+                  if (stack.stackSize > bestSameSize) {
+                     bestSameSize = stack.stackSize;
+                     bestSameSlot = i;
+                  }
+               } else if (stack.stackSize > bestSize) {
                   bestSize = stack.stackSize;
                   bestSlot = i;
                }
             }
          }
+      }
+
+      if (bestSameSlot != -1) {
+         bestSlot = bestSameSlot;
       }
 
       if (bestSlot != -1) {
@@ -3484,12 +3497,14 @@ public class Scaffold
    }
 
    private void applyScaffoldRotation(float f, float f2, MovingObjectPosition hit, boolean flag, boolean flag2) {
-      float previousScaffoldPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
-      String pitchModeValue = this.pitchMode.getSelectedValue();
-      if (pitchModeValue.equals("NoPitch")) {
-         f2 = previousScaffoldPitch;
-      } else if (pitchModeValue.equals("LessPitch")) {
-         f2 = previousScaffoldPitch + (f2 - previousScaffoldPitch) * (float)this.lessPitchFactor.getValue();
+      if (!this.godBridge.getValue()) {
+         float previousScaffoldPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
+         String pitchModeValue = this.pitchMode.getSelectedValue();
+         if (pitchModeValue.equals("NoPitch")) {
+            f2 = previousScaffoldPitch;
+         } else if (pitchModeValue.equals("LessPitch")) {
+            f2 = previousScaffoldPitch + (f2 - previousScaffoldPitch) * (float)this.lessPitchFactor.getValue();
+         }
       }
 
       this.rotationUtil.updateLastRotationSpeeds(new Rotation(f, f2), ClientManagers.rotationController.getPreviousRotation());

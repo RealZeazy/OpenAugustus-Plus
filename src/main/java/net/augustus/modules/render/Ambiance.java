@@ -119,6 +119,7 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
    private float savedThunderStrength;
    private final List<WorldParticle> particles = new ArrayList<>();
    private final List<WorldParticle> particlePool = new ArrayList<>();
+   private final int[] blackWhiteStencilRefs = new int[4];
    private long lastFrameNanos;
    private double spawnAccumulator;
    private float cameraRightX;
@@ -371,25 +372,24 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
          return;
       }
 
+      int refCount = 0;
       if (world) {
-         BlackWhiteRenderer.applyWithStencil(saturation, contrast, brightness, invert, 0, 255);
+         this.blackWhiteStencilRefs[refCount++] = 0;
       }
 
       if (players) {
-         BlackWhiteRenderer.applyWithStencil(
-            saturation, contrast, brightness, invert, BlackWhiteRenderer.STENCIL_PLAYERS, 255
-         );
+         this.blackWhiteStencilRefs[refCount++] = BlackWhiteRenderer.STENCIL_PLAYERS;
       }
 
       if (mob) {
-         BlackWhiteRenderer.applyWithStencil(saturation, contrast, brightness, invert, BlackWhiteRenderer.STENCIL_MOB, 255);
+         this.blackWhiteStencilRefs[refCount++] = BlackWhiteRenderer.STENCIL_MOB;
       }
 
       if (myself) {
-         BlackWhiteRenderer.applyWithStencil(
-            saturation, contrast, brightness, invert, BlackWhiteRenderer.STENCIL_SELF, 255
-         );
+         this.blackWhiteStencilRefs[refCount++] = BlackWhiteRenderer.STENCIL_SELF;
       }
+
+      BlackWhiteRenderer.applyWithStencils(saturation, contrast, brightness, invert, this.blackWhiteStencilRefs, refCount, 255);
    }
 
    private void applyBlackWhiteLook() {

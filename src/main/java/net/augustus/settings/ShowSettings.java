@@ -40,7 +40,6 @@ public class ShowSettings {
    private final boolean hasText;
    private final boolean hasMode;
    private final boolean hasMs;
-   private int hudCachedBoxWidth;
 
    public ShowSettings(
       Module module,
@@ -277,22 +276,16 @@ public class ShowSettings {
       int screenH = mc.displayHeight;
       float textWidth = font.getStringWidth(text);
       float textHeight = font.getFontHeight();
-      int actualBoxWidth = (int)Math.ceil((double)textWidth) + 8;
-      if (actualBoxWidth > this.hudCachedBoxWidth) {
-         this.hudCachedBoxWidth = actualBoxWidth;
-      }
-      int boxWidth = this.hudCachedBoxWidth;
+      int boxWidth = (int)Math.ceil((double)textWidth) + 8;
       int boxHeight = (int)Math.ceil((double)textHeight) + 6;
       int x = (int)((double)(screenW - boxWidth) * (this.xPos.getValue() / 100.0));
       int y = (int)((double)(screenH - boxHeight) * (this.yPos.getValue() / 100.0));
       int bgColor = this.backgroundColor.getColorInt((byte)0);
       if (ColorUtil.getAlpha(bgColor) > 0) {
+         int shadowColor = this.blurShadow.resolveShadowColor(ColorUtil.withAlpha(bgColor, 255));
          BlurShadowManager.enableOneShotPass(this.blurShadow.isBlurActive(), this.blurShadow.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
-            int color = this.backgroundColor.getColorInt((byte)0);
-            int passColor = shaderRenderPass == ShaderRenderPass.SHADOW
-               ? this.blurShadow.resolveShadowColor(ColorUtil.withAlpha(color, 255))
-               : color;
+            int passColor = shaderRenderPass == ShaderRenderPass.SHADOW ? shadowColor : bgColor;
             RenderUtil.drawRoundedRect((float)x, (float)y, (float)(x + boxWidth), (float)(y + boxHeight), 3.0F, 1, passColor);
          });
       }

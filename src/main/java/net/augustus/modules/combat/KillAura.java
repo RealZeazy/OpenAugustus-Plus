@@ -1715,6 +1715,11 @@ public class KillAura
       }
    }
 
+   private void drawRadiusCircle(double x, double y, double z, double radius, int segments, float thickness, boolean fill, boolean inside) {
+      int color = (inside ? this.targetRadiusInsideColor : this.targetRadiusColor).getColorInt((byte)0);
+      CircleRenderer.drawCircle(x, y, z, radius, segments, thickness, color, fill, ColorUtil.scaleAlpha(color, 0.3F));
+   }
+
    @Override
    public void onRender(float f) {
       if (ClientManagers.moduleManager.line.isToggled() && ClientManagers.moduleManager.line.activateAuraLine.getValue() && !ClientManagers.moduleManager.line.displayLegitimateRotations.getValue()) {
@@ -1731,56 +1736,36 @@ public class KillAura
          BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderTargetDotPass(f, shaderRenderPass2));
       }
 
-      if (this.targetRadius.getValue() && this.target != null) {
+      if (this.targetRadius.getValue() && this.target != null || this.radiusMine.getValue()) {
          RenderUtil.begin3DRender();
-         double targetX = this.target.lastTickPosX + (this.target.posX - this.target.lastTickPosX) * (double)f - mc.getRenderManager().getRenderPosX();
-         double targetY = this.target.lastTickPosY + (this.target.posY - this.target.lastTickPosY) * (double)f - mc.getRenderManager().getRenderPosY();
-         double targetZ = this.target.lastTickPosZ + (this.target.posZ - this.target.lastTickPosZ) * (double)f - mc.getRenderManager().getRenderPosZ();
          double radiusSize = this.targetRadiusSize.getValue();
-         double dx = mc.thePlayer.posX - this.target.posX;
-         double dz = mc.thePlayer.posZ - this.target.posZ;
-         boolean inside = dx * dx + dz * dz <= radiusSize * radiusSize;
-         int color = (inside ? this.targetRadiusInsideColor : this.targetRadiusColor).getColorInt((byte)0);
-         CircleRenderer.drawCircle(
-            targetX,
-            targetY + 0.05,
-            targetZ,
-            radiusSize,
-            (int)Math.round(this.targetRadiusSegments.getValue()),
-            (float)this.targetRadiusThickness.getValue(),
-            color,
-            this.targetRadiusFill.getValue(),
-            ColorUtil.scaleAlpha(color, 0.3F)
-         );
-         GL11.glLineWidth(1.0F);
-         RenderUtil.end3DRender();
-      }
-
-      if (this.radiusMine.getValue()) {
-         RenderUtil.begin3DRender();
-         double playerX = mc.thePlayer.lastTickPosX + (mc.thePlayer.posX - mc.thePlayer.lastTickPosX) * (double)f - mc.getRenderManager().getRenderPosX();
-         double playerY = mc.thePlayer.lastTickPosY + (mc.thePlayer.posY - mc.thePlayer.lastTickPosY) * (double)f - mc.getRenderManager().getRenderPosY();
-         double playerZ = mc.thePlayer.lastTickPosZ + (mc.thePlayer.posZ - mc.thePlayer.lastTickPosZ) * (double)f - mc.getRenderManager().getRenderPosZ();
-         double radiusSize = this.targetRadiusSize.getValue();
-         boolean inside = false;
-         if (this.target != null) {
+         int radiusSegments = (int)Math.round(this.targetRadiusSegments.getValue());
+         float radiusThickness = (float)this.targetRadiusThickness.getValue();
+         boolean radiusFill = this.targetRadiusFill.getValue();
+         if (this.targetRadius.getValue() && this.target != null) {
+            double targetX = this.target.lastTickPosX + (this.target.posX - this.target.lastTickPosX) * (double)f - mc.getRenderManager().getRenderPosX();
+            double targetY = this.target.lastTickPosY + (this.target.posY - this.target.lastTickPosY) * (double)f - mc.getRenderManager().getRenderPosY();
+            double targetZ = this.target.lastTickPosZ + (this.target.posZ - this.target.lastTickPosZ) * (double)f - mc.getRenderManager().getRenderPosZ();
             double dx = mc.thePlayer.posX - this.target.posX;
             double dz = mc.thePlayer.posZ - this.target.posZ;
-            inside = dx * dx + dz * dz <= radiusSize * radiusSize;
+            boolean inside = dx * dx + dz * dz <= radiusSize * radiusSize;
+            this.drawRadiusCircle(targetX, targetY + 0.05, targetZ, radiusSize, radiusSegments, radiusThickness, radiusFill, inside);
          }
 
-         int color = (inside ? this.targetRadiusInsideColor : this.targetRadiusColor).getColorInt((byte)0);
-         CircleRenderer.drawCircle(
-            playerX,
-            playerY + 0.05,
-            playerZ,
-            radiusSize,
-            (int)Math.round(this.targetRadiusSegments.getValue()),
-            (float)this.targetRadiusThickness.getValue(),
-            color,
-            this.targetRadiusFill.getValue(),
-            ColorUtil.scaleAlpha(color, 0.3F)
-         );
+         if (this.radiusMine.getValue()) {
+            double playerX = mc.thePlayer.lastTickPosX + (mc.thePlayer.posX - mc.thePlayer.lastTickPosX) * (double)f - mc.getRenderManager().getRenderPosX();
+            double playerY = mc.thePlayer.lastTickPosY + (mc.thePlayer.posY - mc.thePlayer.lastTickPosY) * (double)f - mc.getRenderManager().getRenderPosY();
+            double playerZ = mc.thePlayer.lastTickPosZ + (mc.thePlayer.posZ - mc.thePlayer.lastTickPosZ) * (double)f - mc.getRenderManager().getRenderPosZ();
+            boolean inside = false;
+            if (this.target != null) {
+               double dx = mc.thePlayer.posX - this.target.posX;
+               double dz = mc.thePlayer.posZ - this.target.posZ;
+               inside = dx * dx + dz * dz <= radiusSize * radiusSize;
+            }
+
+            this.drawRadiusCircle(playerX, playerY + 0.05, playerZ, radiusSize, radiusSegments, radiusThickness, radiusFill, inside);
+         }
+
          GL11.glLineWidth(1.0F);
          RenderUtil.end3DRender();
       }

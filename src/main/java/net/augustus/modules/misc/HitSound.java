@@ -273,11 +273,28 @@ public class HitSound extends Module implements AttackEntityListener, EntityHurt
 
    @Override
    public void onTick() {
+      long now = System.currentTimeMillis();
+      if (!this.recentlyAttacked.isEmpty()) {
+         this.prune(this.recentlyAttacked, now, ATTACK_WINDOW_MS);
+      }
+
+      if (!this.recentlyAttackedBlocking.isEmpty()) {
+         this.prune(this.recentlyAttackedBlocking, now, ATTACK_WINDOW_MS);
+      }
+
+      if (!this.recentlyHurtEnemies.isEmpty()) {
+         this.prune(this.recentlyHurtEnemies, now, HURT_WINDOW_MS);
+      }
+
+      if (!this.recentlyHurtBlockingEnemies.isEmpty()) {
+         this.prune(this.recentlyHurtBlockingEnemies, now, HURT_WINDOW_MS);
+      }
+
       if (this.pendingBlockSelfAtMs == 0L) {
          return;
       }
 
-      if (System.currentTimeMillis() - this.pendingBlockSelfAtMs <= 75L) {
+      if (now - this.pendingBlockSelfAtMs <= 75L) {
          return;
       }
 

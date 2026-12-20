@@ -55,7 +55,7 @@ public final class BlackWhiteRenderer {
    }
 
    public static void applyRegion(float saturation, float contrast, float brightness, boolean invert, int x, int y, int width, int height) {
-      applyRegionInternal(saturation, contrast, brightness, invert, x, y, width, height, false, 0, 0, 0);
+      applyRegionInternal(saturation, contrast, brightness, invert, x, y, width, height, false, GL11.GL_EQUAL, (int[])null, 0, 0);
    }
 
    public static void applyWithStencil(
@@ -77,7 +77,33 @@ public final class BlackWhiteRenderer {
          mc.displayHeight,
          true,
          GL11.GL_EQUAL,
-         stencilRef,
+         new int[]{stencilRef},
+         1,
+         stencilMask
+      );
+   }
+
+   public static void applyWithStencils(
+      float saturation, float contrast, float brightness, boolean invert, int[] stencilRefs, int stencilRefCount, int stencilMask
+   ) {
+      Minecraft mc = Minecraft.getMinecraft();
+      if (mc == null || stencilRefs == null || stencilRefCount <= 0) {
+         return;
+      }
+
+      applyRegionInternal(
+         saturation,
+         contrast,
+         brightness,
+         invert,
+         0,
+         0,
+         mc.displayWidth,
+         mc.displayHeight,
+         true,
+         GL11.GL_EQUAL,
+         stencilRefs,
+         stencilRefCount,
          stencilMask
       );
    }
@@ -93,7 +119,8 @@ public final class BlackWhiteRenderer {
       int height,
       boolean useStencil,
       int stencilFunc,
-      int stencilRef,
+      int[] stencilRefs,
+      int stencilRefCount,
       int stencilMask
    ) {
       Minecraft mc = Minecraft.getMinecraft();
@@ -189,22 +216,25 @@ public final class BlackWhiteRenderer {
 
          GL11.glEnable(GL11.GL_SCISSOR_TEST);
          GL11.glScissor(clipX, clipY, clipW, clipH);
-         if (useStencil) {
-            GL11.glEnable(GL11.GL_STENCIL_TEST);
-            GL11.glStencilMask(0);
-            GL11.glStencilFunc(stencilFunc, stencilRef, stencilMask);
-            GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-         } else {
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-         }
-
          shader.bind();
          GL20.glUniform1i(uniformTexture, 0);
          GL20.glUniform1f(uniformSaturation, clamp(saturation, 0.0F, 1.0F));
          GL20.glUniform1f(uniformContrast, Math.max(0.1F, contrast));
          GL20.glUniform1f(uniformBrightness, Math.max(0.0F, brightness));
          GL20.glUniform1f(uniformInvert, invert ? 1.0F : 0.0F);
-         shader.drawFullscreenQuad((float)fbWidth, (float)fbHeight);
+         if (useStencil) {
+            GL11.glEnable(GL11.GL_STENCIL_TEST);
+            GL11.glStencilMask(0);
+            GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+            int passes = stencilRefs != null ? Math.min(stencilRefCount, stencilRefs.length) : 0;
+            for (int pass = 0; pass < passes; pass++) {
+               GL11.glStencilFunc(stencilFunc, stencilRefs[pass], stencilMask);
+               shader.drawFullscreenQuad((float)fbWidth, (float)fbHeight);
+            }
+         } else {
+            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            shader.drawFullscreenQuad((float)fbWidth, (float)fbHeight);
+         }
       } catch (Throwable ignored) {
       } finally {
          if (shader != null) {
