@@ -534,6 +534,10 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       return this.lastToggleTimeMs < this.createdTimeMs + 192744000L ? (Integer)this.mK.getValue() : 0;
    }
 
+   public int getStoredKeyCode() {
+      return (Integer)this.mK.getValue();
+   }
+
    public void setKeyCode(int n) {
       IntegerProperty mk = this.mK;
       Integer num = n;

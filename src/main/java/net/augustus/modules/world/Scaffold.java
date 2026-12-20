@@ -201,6 +201,8 @@ public class Scaffold
    public final BooleanValue intaveSafe;
    public final BooleanValue intaveFast;
    public final StringValue pitchSelection;
+   public final StringValue pitchMode;
+   public final DoubleValue lessPitchFactor;
    public final DoubleValue maxPitchCorrection;
    public final DoubleValue maxPitchCorrectionAtBlockClutch;
    public final BooleanValue expand;
@@ -655,6 +657,9 @@ public class Scaffold
       this.pitchSelection = new StringValue(
          this, "PitchSelection", "Nearest", new String[]{"Nearest", "Furthest", "Highest", "Lowest", "Mid", "Random"}, this.rotations
       );
+      this.pitchMode = new StringValue(this, "PitchMode", "Off", new String[]{"Off", "NoPitch", "LessPitch"}, this.rotations);
+      this.lessPitchFactor = new DoubleValue(this, "LessPitchFactor", 0.5, 0.0, 1.0, 2, this.rotations)
+         .visibleWhen(() -> this.pitchMode.getSelectedValue().equals("LessPitch"));
       this.maxPitchCorrection = new DoubleValue(this, "MaxPitchCorrection", 180.0, 0.0, 180.0, 2, this.rotations).visibleWhen(() -> this.isMaxPitchCorrectionVisible());
       this.maxPitchCorrectionAtBlockClutch = new DoubleValue(this, "MaxPitchCorrectionAtBlockClutch", 180.0, 0.0, 180.0, 2, this.rotations).visibleWhen(() -> this.isMaxPitchCorrectionClutchVisible());
       this.expand = new BooleanValue(this, "Expand", false, this.rotations);
@@ -3479,6 +3484,14 @@ public class Scaffold
    }
 
    private void applyScaffoldRotation(float f, float f2, MovingObjectPosition hit, boolean flag, boolean flag2) {
+      float previousScaffoldPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
+      String pitchModeValue = this.pitchMode.getSelectedValue();
+      if (pitchModeValue.equals("NoPitch")) {
+         f2 = previousScaffoldPitch;
+      } else if (pitchModeValue.equals("LessPitch")) {
+         f2 = previousScaffoldPitch + (f2 - previousScaffoldPitch) * (float)this.lessPitchFactor.getValue();
+      }
+
       this.rotationUtil.updateLastRotationSpeeds(new Rotation(f, f2), ClientManagers.rotationController.getPreviousRotation());
       this.overrideRayTrace = hit;
       if (this.randomizeYaw.getValue() && this.randomizeYawChanceWhilePitchRotation.getValue() > 0.0 && f2 != ClientManagers.rotationController.getPreviousRotation().pitch && !flag && f == ClientManagers.rotationController.getPreviousRotation().yaw) {
