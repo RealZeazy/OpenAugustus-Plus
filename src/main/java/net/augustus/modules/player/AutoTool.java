@@ -20,7 +20,10 @@ import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemAppleGold;
 import net.minecraft.item.ItemAxe;
+import net.minecraft.item.ItemEnderPearl;
+import net.minecraft.item.ItemFireball;
 import net.minecraft.item.ItemPickaxe;
 import net.minecraft.item.ItemShears;
 import net.minecraft.item.ItemSpade;
@@ -37,6 +40,7 @@ public class AutoTool extends Module implements SilentSlotListener, AttackEntity
    private final RandomizedRangeSettings backSwitchDelay;
    private final BooleanValue onlyAtSneak;
    private final BooleanValue silent;
+   private final BooleanValue swapOnUse;
    private int selectedSlot;
    private int previousBestSlot;
    private int ticksSinceToolNeeded;
@@ -55,6 +59,7 @@ public class AutoTool extends Module implements SilentSlotListener, AttackEntity
       this.backSwitchDelay = new RandomizedRangeSettings(this, "BackSwitchDelay", 2.0, 3.0, 0.0, 20.0, 0);
       this.onlyAtSneak = new BooleanValue(this, "OnlyAtSneak", false);
       this.silent = new BooleanValue(this, "Silent", true);
+      this.swapOnUse = new BooleanValue(this, "SwapOnUse", true);
       this.selectedSlot = 0;
       this.previousBestSlot = 0;
       this.ticksSinceToolNeeded = 0;
@@ -91,6 +96,16 @@ public class AutoTool extends Module implements SilentSlotListener, AttackEntity
    public void onSilentSlot() {
       if (mc.gameSettings.keyBindAttack.getPressTime() > 0) {
          this.lastClickTimer.reset();
+      }
+
+      if (this.shouldSwapToUseItem()) {
+         this.selectedSlot = SilentSlotManager.realHotbarSlot;
+         this.previousBestSlot = this.selectedSlot;
+         this.ticksSinceSlotChange = 0;
+         this.ticksSinceToolNeeded = 0;
+         this.resetBackSwitchTimer();
+         SilentSlotManager.requestSlot(this, (byte)8, this.selectedSlot, this.silent.getValue());
+         return;
       }
 
       double d = 0.0;
@@ -190,6 +205,36 @@ public class AutoTool extends Module implements SilentSlotListener, AttackEntity
 
       this.ticksSinceToolNeeded++;
       this.previousBestSlot = n;
+   }
+
+   private boolean shouldSwapToUseItem() {
+      if (!this.swapOnUse.getValue() || mc.thePlayer == null || mc.thePlayer.inventoryContainer == null) {
+         return false;
+      }
+
+      if (mc.gameSettings.keyBindAttack.isKeyDown() || mc.gameSettings.keyBindAttack.getPressTime() > 0) {
+         return false;
+      }
+
+      boolean usingItem = mc.gameSettings.keyBindUseItem.isKeyDown()
+         || mc.gameSettings.keyBindUseItem.isPressed()
+         || mc.thePlayer.isUsingItem();
+      if (!usingItem) {
+         return false;
+      }
+
+      int slot = SilentSlotManager.realHotbarSlot;
+      if (slot < 0 || slot > 8) {
+         return false;
+      }
+
+      ItemStack stack = mc.thePlayer.inventoryContainer.getSlot(slot + 36).getStack();
+      if (stack == null) {
+         return false;
+      }
+
+      Item item = stack.getItem();
+      return item instanceof ItemAppleGold || item instanceof ItemEnderPearl || item instanceof ItemFireball;
    }
 
    private boolean shouldSwitchToWeapon(MovingObjectPosition hit) {

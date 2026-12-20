@@ -21,9 +21,72 @@ public class StringValue extends Setting {
    private static final int SEPARATOR_WIDTH;
    private int renderedHeight;
    private String[] options;
+   private TextInputSetting customInput;
+   private boolean inlineCustomInput;
 
    public String getSelectedValue() {
       return (String)this.s.getValue();
+   }
+
+   @Override
+   public boolean isFocused() {
+      return this.inlineCustomInput && this.customInput != null && this.customInput.isFocused();
+   }
+
+   @Override
+   public void onGuiClosed() {
+      if (this.inlineCustomInput && this.customInput != null) {
+         this.customInput.unfocusTextField();
+      }
+   }
+
+   @Override
+   public void updateVisibility() {
+      super.updateVisibility();
+      if (this.inlineCustomInput && this.customInput != null && !this.isVisible()) {
+         this.customInput.unfocusTextField();
+      }
+   }
+
+   @Override
+   public void keyTyped(char typedChar, int keyCode) throws IOException {
+      super.keyTyped(typedChar, keyCode);
+      if (this.inlineCustomInput && this.customInput != null) {
+         this.customInput.keyTyped(typedChar, keyCode);
+         this.customInput.syncTextFieldValue();
+      }
+   }
+
+   private boolean isInlineCustomOption(String option) {
+      return this.inlineCustomInput && this.customInput != null && "Custom".equals(option);
+   }
+
+   private String getOptionLabel(String option) {
+      if (this.isInlineCustomOption(option)) {
+         String custom = this.customInput.getValue();
+         if (custom != null && !custom.isEmpty()) {
+            return custom;
+         }
+      }
+
+      return SettingNameManager.displayOption(this, option);
+   }
+
+   private int getOptionWidth(String option) {
+      if (this.isInlineCustomOption(option)) {
+         int width = (int)FontManager.consolas30Booleans.getStringWidth(this.getOptionLabel(option));
+         this.optionWidthCache.put(option, width);
+         return width;
+      }
+
+      Integer cached = (Integer)this.optionWidthCache.get(option);
+      if (cached == null) {
+         int width = (int)FontManager.consolas30Booleans.getStringWidth(this.getOptionLabel(option));
+         this.optionWidthCache.put(option, width);
+         return width;
+      }
+
+      return cached;
    }
 
    @Override
@@ -87,41 +150,56 @@ public class StringValue extends Setting {
             int n7 = n3 + this.labelWidth;
             int n8 = n4;
             int n9 = 0;
+            int customOptionX = 0;
+            int customOptionY = 0;
+            boolean customOptionVisible = false;
 
             for (String str2 : this.getOptions()) {
                try {
-                  Integer num = (Integer)this.optionWidthCache.get(str2);
-                  if (num != null) {
-                     if (n7 + num + (n9 < this.getOptions().length - 1 ? SEPARATOR_WIDTH : 0) > n5) {
-                        n8 += (int)(customFontUtil.getFontHeight() + 1.0F);
-                        n7 = n3 + this.labelWidth;
-                     }
-
-                     int n10 = str2.equals(this.getSelectedValue())
-                        ? RenderUtil.getHoveredColor(colorInt2, 0.1294, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F))
-                        : RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F));
-                     boolean flag3 = n9 < this.getOptions().length - 1;
-                     d = (double)n7;
-                     customFontUtil.drawString(SettingNameManager.displayOption(this, str2), d, (double)n8, n10);
-                     n7 += num;
-                     if (flag3) {
-                        d = (double)n7;
-                        double d6 = (double)n8;
-                        double d7 = d;
-                        customFontUtil.drawString(", ", d7, d6, colorInt);
-                        n7 += SEPARATOR_WIDTH;
-                     }
-
-                     if (n9 > 150) {
-                        customFontUtil = FontManager.consolas30Default;
-                     }
-
-                     n9++;
+                  int num = this.getOptionWidth(str2);
+                  if (n7 + num + (n9 < this.getOptions().length - 1 ? SEPARATOR_WIDTH : 0) > n5) {
+                     n8 += (int)(customFontUtil.getFontHeight() + 1.0F);
+                     n7 = n3 + this.labelWidth;
                   }
+
+                  boolean customEditing = this.isInlineCustomOption(str2) && this.customInput.isFocused();
+                  if (this.isInlineCustomOption(str2)) {
+                     customOptionX = n7;
+                     customOptionY = n8;
+                     customOptionVisible = true;
+                  }
+
+                  int n10 = str2.equals(this.getSelectedValue())
+                     ? RenderUtil.getHoveredColor(colorInt2, 0.1294, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F))
+                     : RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F));
+                  boolean flag3 = n9 < this.getOptions().length - 1;
+                  d = (double)n7;
+                  if (!customEditing) {
+                     customFontUtil.drawString(this.getOptionLabel(str2), d, (double)n8, n10);
+                  }
+
+                  n7 += num;
+                  if (flag3) {
+                     d = (double)n7;
+                     double d6 = (double)n8;
+                     double d7 = d;
+                     customFontUtil.drawString(", ", d7, d6, colorInt);
+                     n7 += SEPARATOR_WIDTH;
+                  }
+
+                  if (n9 > 150) {
+                     customFontUtil = FontManager.consolas30Default;
+                  }
+
+                  n9++;
                } catch (Exception e) {
                   String str4 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString((Object[])this.getOptions()) + " " + customFontUtil;
                   throw new RuntimeException(str4, e);
                }
+            }
+
+            if (this.inlineCustomInput && this.customInput != null && this.customInput.isFocused() && customOptionVisible) {
+               this.customInput.renderInline(customOptionX, customOptionY, n, n2, customFontUtil, colorInt);
             }
 
             this.renderedHeight = (int)((float)n8 + customFontUtil.getFontHeight() + 12.0F - (float)n4);
@@ -180,6 +258,16 @@ public class StringValue extends Setting {
       }
    }
 
+   public StringValue withCustomInput(TextInputSetting setting) {
+      return this.withCustomInput(setting, false);
+   }
+
+   public StringValue withCustomInput(TextInputSetting setting, boolean inline) {
+      this.customInput = setting;
+      this.inlineCustomInput = inline;
+      return this;
+   }
+
    @Override
    public boolean mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       boolean flag = false;
@@ -187,29 +275,43 @@ public class StringValue extends Setting {
          int n = this.renderX + this.labelWidth;
          int renderY2 = this.renderY;
          int n2 = 0;
+         boolean clickedOption = false;
 
          for (String str : this.getOptions()) {
-            Integer num = (Integer)this.optionWidthCache.get(str);
-            if (num != null) {
-               if (n + num + (n2 < this.getOptions().length - 1 ? SEPARATOR_WIDTH : 0) > this.boundsWidth) {
-                  renderY2 += (int)(this.renderFont.getFontHeight() + 1.0F);
-                  n = this.renderX + this.labelWidth;
-               }
-
-               if (RenderUtil.isHovered((float)(n - 6), (float)renderY2, (float)(num + 12), (float)((int)(this.renderFont.getFontHeight() + 1.0F)), mouseX, mouseY)) {
-                  this.notifyUserChanged();
-                  this.setSelectedValue(str);
-                  flag = true;
-                  break;
-               }
-
-               n += num;
-               if (n2 < this.getOptions().length - 1) {
-                  n += SEPARATOR_WIDTH;
-               }
-
-               n2++;
+            int num = this.getOptionWidth(str);
+            if (n + num + (n2 < this.getOptions().length - 1 ? SEPARATOR_WIDTH : 0) > this.boundsWidth) {
+               renderY2 += (int)(this.renderFont.getFontHeight() + 1.0F);
+               n = this.renderX + this.labelWidth;
             }
+
+            if (RenderUtil.isHovered((float)(n - 6), (float)renderY2, (float)(num + 12), (float)((int)(this.renderFont.getFontHeight() + 1.0F)), mouseX, mouseY)) {
+               clickedOption = true;
+               this.notifyUserChanged();
+               this.setSelectedValue(str);
+               if ("Custom".equals(str) && this.customInput != null) {
+                  if (this.inlineCustomInput) {
+                     this.customInput.focusInlineTextField();
+                  } else if (mouseButton == 1) {
+                     this.customInput.focusTextField();
+                  }
+               } else if (this.inlineCustomInput && this.customInput != null) {
+                  this.customInput.unfocusTextField();
+               }
+
+               flag = true;
+               break;
+            }
+
+            n += num;
+            if (n2 < this.getOptions().length - 1) {
+               n += SEPARATOR_WIDTH;
+            }
+
+            n2++;
+         }
+
+         if (!clickedOption && this.inlineCustomInput && this.customInput != null) {
+            this.customInput.unfocusTextField();
          }
       }
 

@@ -67,6 +67,17 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
    }
 
    @Override
+   public void deserialize(JsonElement elem) {
+      if (elem != null && elem.isJsonObject()) {
+         JsonObject json = elem.getAsJsonObject();
+         ConfigFormatV2.migratePingFlushConditions(json);
+         ConfigFormatV2.migrateVelocityLag(json);
+      }
+
+      super.deserialize(elem);
+   }
+
+   @Override
    public void captureSnapshot() {
       if (Augustus.getInstance().isConfigEditingEnabled()) {
          super.captureSnapshot();

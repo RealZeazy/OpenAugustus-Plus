@@ -104,9 +104,107 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
             ClickGuiScreen.configEditable = flag;
             ClickGuiScreen.protectedConfigCreator = false;
             JsonObject asJsonObject2 = json.get("Configuration").getAsJsonObject();
+            migratePingFlushConditions(asJsonObject2);
+            migrateVelocityLag(asJsonObject2);
+            migrateTimerRangeModes(asJsonObject2);
             ModuleSettingsConfigSection.abstractFeature.deserialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, asJsonObject2, true, var -> shouldLoadProperty((ConfigProperty)var));
          }
       }
+   }
+
+   public static void migratePingFlushConditions(JsonObject configuration) {
+      JsonElement pingElement = configuration.get("Ping");
+      if (pingElement != null && pingElement.isJsonObject()) {
+         JsonElement flushElement = pingElement.getAsJsonObject().get("FlushConditions");
+         if (flushElement != null && flushElement.isJsonObject()) {
+            JsonObject flush = flushElement.getAsJsonObject();
+            if (flush.has("Velocity")) {
+               JsonElement velocity = flush.get("Velocity");
+               if (!flush.has("PlayerVelocity")) {
+                  flush.add("PlayerVelocity", velocity);
+               }
+
+               flush.remove("Velocity");
+            }
+         }
+      }
+   }
+
+   public static void migrateVelocityLag(JsonObject configuration) {
+      JsonElement velocityElement = configuration.get("Velocity");
+      if (velocityElement != null && velocityElement.isJsonObject()) {
+         JsonObject velocity = velocityElement.getAsJsonObject();
+         if (!velocity.has("LagTimingsExplosion")) {
+            JsonElement lagTimings = velocity.get("LagTimings");
+            if (lagTimings != null) {
+               velocity.add("LagTimingsExplosion", lagTimings.deepCopy());
+            }
+         }
+      }
+   }
+
+   private static void migrateTimerRangeModes(JsonObject configuration) {
+      JsonElement timerRangeElement = configuration.get("TimerRange");
+      if (timerRangeElement == null || !timerRangeElement.isJsonObject()) {
+         return;
+      }
+
+      JsonObject timerRange = timerRangeElement.getAsJsonObject();
+      JsonElement modesElement = timerRange.get("Modes");
+      if (modesElement != null && modesElement.isJsonObject()) {
+         timerRange.remove("V1Enabled");
+         timerRange.remove("V2Enabled");
+         timerRange.remove("V3Enabled");
+         return;
+      }
+
+      boolean v1 = readBooleanSetting(timerRange.get("V1Enabled"), readModuleToggle(configuration, "TimerRange"));
+      boolean v2 = readBooleanSetting(timerRange.get("V2Enabled"), readModuleToggle(configuration, "TimerRangeV2"));
+      boolean v3 = readBooleanSetting(timerRange.get("V3Enabled"), readModuleToggle(configuration, "TimerRangeV3"));
+      JsonObject modes = new JsonObject();
+      modes.addProperty("V1", v1);
+      modes.addProperty("V2", v2);
+      modes.addProperty("V3", v3);
+      timerRange.add("Modes", modes);
+      timerRange.remove("V1Enabled");
+      timerRange.remove("V2Enabled");
+      timerRange.remove("V3Enabled");
+   }
+
+   private static boolean readBooleanSetting(JsonElement element, boolean fallback) {
+      if (element != null) {
+         if (element.isJsonPrimitive()) {
+            try {
+               return element.getAsBoolean();
+            } catch (RuntimeException ignored) {
+            }
+         } else if (element.isJsonObject()) {
+            JsonElement value = element.getAsJsonObject().get("B");
+            if (value != null && value.isJsonPrimitive()) {
+               try {
+                  return value.getAsBoolean();
+               } catch (RuntimeException ignored) {
+               }
+            }
+         }
+      }
+
+      return fallback;
+   }
+
+   private static boolean readModuleToggle(JsonObject configuration, String moduleName) {
+      JsonElement moduleElement = configuration.get(moduleName);
+      if (moduleElement != null && moduleElement.isJsonObject()) {
+         JsonElement toggle = moduleElement.getAsJsonObject().get("M_T");
+         if (toggle != null && toggle.isJsonPrimitive()) {
+            try {
+               return toggle.getAsBoolean();
+            } catch (RuntimeException ignored) {
+            }
+         }
+      }
+
+      return false;
    }
 
    public static void setFormatFlags(int[] ints) {

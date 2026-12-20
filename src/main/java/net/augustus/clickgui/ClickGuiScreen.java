@@ -53,6 +53,7 @@ public class ClickGuiScreen extends GuiScreen {
    private boolean closingScreen;
    private float screenProgress;
    private long lastScreenAnimationTime = System.currentTimeMillis();
+   public static int openAnimationGeneration = 0;
 
    private boolean isMouseOver(int n, int n2, int n3, int n4, int n5, int n6) {
       return n5 >= n && n6 >= n2 && n5 < n + n3 && n6 < n2 + n4;
@@ -206,6 +207,7 @@ public class ClickGuiScreen extends GuiScreen {
       this.closingScreen = false;
       this.screenProgress = 0.0F;
       this.lastScreenAnimationTime = System.currentTimeMillis();
+      openAnimationGeneration++;
       this.activeWindow = null;
       GuiScreen.NO_TOGGLE_SCREENS.add(Minecraft.getMinecraft().currentScreen);
    }

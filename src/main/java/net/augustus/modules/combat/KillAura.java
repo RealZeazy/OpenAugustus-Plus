@@ -83,6 +83,8 @@ import net.augustus.modules.modes.killaura.unoise3.UNoise3SettingContext;
 import net.augustus.utils.TickCounter;
 import net.augustus.utils.BoundedHistoryList;
 import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.CircleRenderer;
+import net.augustus.utils.render.ColorUtil;
 import net.augustus.modules.combat.helper.ClickSpeedMonitor;
 import net.augustus.Augustus;
 import net.augustus.utils.player.PlayerUtil;
@@ -327,6 +329,13 @@ public class KillAura
    public final DoubleValue dotSize;
    public final ColorSetting dotColor;
    public final BlurShadowSettings dotShadowSettings;
+   public final BooleanValue targetRadius;
+   public final DoubleValue targetRadiusSize;
+   public final DoubleValue targetRadiusThickness;
+   public final DoubleValue targetRadiusSegments;
+   public final BooleanValue targetRadiusFill;
+   public final ColorSetting targetRadiusColor;
+   public final ColorSetting targetRadiusInsideColor;
    private final TimeHelper targetSwitchTimer;
    private final TimeHelper lastAttackTimer;
    private final TimeHelper clickCycleTimer;
@@ -813,6 +822,20 @@ public class KillAura
       BooleanValue dot4 = this.dot;
       this.dot.getClass();
       this.dotShadowSettings = (BlurShadowSettings)((BlurShadowSettings)blurShadowSettings.withVisibility(() -> dot4.getValue())).disableBlurByDefault().withCustomShadowColor(Color.black).markAllVisualOnly();
+      this.targetRadius = (BooleanValue)(new BooleanValue(this, "Radius", false, this.visuals)).markVisualOnly();
+      this.targetRadiusSize = (DoubleValue)(new DoubleValue(this, "RadiusSize", 3.0, 0.5, 8.0, 2, this.visuals).visibleWhen(() -> this.targetRadius.getValue()))
+         .markVisualOnly();
+      this.targetRadiusThickness = (DoubleValue)(new DoubleValue(this, "RadiusThickness", 2.0, 1.0, 6.0, 1, this.visuals).visibleWhen(() -> this.targetRadius.getValue()))
+         .markVisualOnly();
+      this.targetRadiusSegments = (DoubleValue)(new DoubleValue(this, "RadiusSegments", 48.0, 8.0, 128.0, 0, this.visuals).visibleWhen(() -> this.targetRadius.getValue()))
+         .markVisualOnly();
+      this.targetRadiusFill = (BooleanValue)(new BooleanValue(this, "RadiusFill", false, this.visuals).withVisibility(() -> this.targetRadius.getValue()))
+         .markVisualOnly();
+      this.targetRadiusColor = (ColorSetting)(new ColorSetting(this, "RadiusColor", new Color(41, 146, 222, 170), this.visuals).withVisibility(() -> this.targetRadius.getValue()))
+         .markVisualOnly();
+      this.targetRadiusInsideColor = (ColorSetting)(new ColorSetting(this, "RadiusInsideColor", new Color(255, 60, 60, 220), this.visuals)
+            .withVisibility(() -> this.targetRadius.getValue()))
+         .markVisualOnly();
       this.targetSwitchTimer = new TimeHelper();
       this.lastAttackTimer = new TimeHelper();
       this.clickCycleTimer = new TimeHelper();
@@ -1699,6 +1722,31 @@ public class KillAura
 
          BlurShadowManager.enableOneShotPass(this.dotShadowSettings.isBlurActive(), this.dotShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderTargetDotPass(f, shaderRenderPass2));
+      }
+
+      if (this.targetRadius.getValue() && this.target != null) {
+         RenderUtil.begin3DRender();
+         double targetX = this.target.lastTickPosX + (this.target.posX - this.target.lastTickPosX) * (double)f - mc.getRenderManager().getRenderPosX();
+         double targetY = this.target.lastTickPosY + (this.target.posY - this.target.lastTickPosY) * (double)f - mc.getRenderManager().getRenderPosY();
+         double targetZ = this.target.lastTickPosZ + (this.target.posZ - this.target.lastTickPosZ) * (double)f - mc.getRenderManager().getRenderPosZ();
+         double radiusSize = this.targetRadiusSize.getValue();
+         double dx = mc.thePlayer.posX - this.target.posX;
+         double dz = mc.thePlayer.posZ - this.target.posZ;
+         boolean inside = dx * dx + dz * dz <= radiusSize * radiusSize;
+         int color = (inside ? this.targetRadiusInsideColor : this.targetRadiusColor).getColorInt((byte)0);
+         CircleRenderer.drawCircle(
+            targetX,
+            targetY + 0.05,
+            targetZ,
+            radiusSize,
+            (int)Math.round(this.targetRadiusSegments.getValue()),
+            (float)this.targetRadiusThickness.getValue(),
+            color,
+            this.targetRadiusFill.getValue(),
+            ColorUtil.scaleAlpha(color, 0.3F)
+         );
+         GL11.glLineWidth(1.0F);
+         RenderUtil.end3DRender();
       }
 
       if (RotationUtil.debugAimPoint1 != null) {

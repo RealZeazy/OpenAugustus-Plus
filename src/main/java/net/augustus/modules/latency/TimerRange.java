@@ -23,8 +23,12 @@ import net.augustus.utils.player.PlayerUtil;
 import net.augustus.events.listeners.PacketListener;
 import net.augustus.events.EventMotion;
 import net.augustus.settings.BooleanValue;
+import net.augustus.settings.MultiOptionSetting;
+import net.augustus.settings.SelectableOption;
 import net.augustus.settings.StringValue;
+import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.options.PingFlushConditionOption;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -63,6 +67,11 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    private int patternTickIndex;
    private int additionalStopMs;
    private final ArrayList forwardMovePatterns;
+   private final MultiOptionSetting modes;
+   private final SettingGroup v1Group;
+   private final SettingGroup v2Group;
+   private final SettingGroup v3Group;
+   private boolean syncingSubModes;
 
    public TimerRange() {
        super("TimerRange", "ZeitDistanz", new Color(23, 233, 123), Categorys.LATENCY);
@@ -71,18 +80,23 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       this.activationDelayTimer = new TimeHelper();
       this.worldChangeTimer = new TimeHelper();
       this.lastWorld = null;
-      this.delay = new DoubleValue(this, "Delay", 0.0, 0.0, 20000.0, 0);
-      this.timerTicksForward = new DoubleValue(this, "TimerTicksForward", 5.0, 1.0, 10.0, 0);
-      this.tolerance = new DoubleValue(this, "Tolerance", 0.0, -1.0, 1.0, 2);
-      this.balanceCheck = new BooleanValue(this, "BalanceCheck", true);
-      this.additionalStop = new RangeSetting(this, "AdditionalStop", 1.0, 0.0, 0.0, 300.0, 0);
-      this.onlyOnGround = new BooleanValue(this, "OnlyOnGround", false);
-      this.dynamic = new BooleanValue(this, "Dynamic", true);
-      this.onlyKillAura = new BooleanValue(this, "OnlyKillAura", true);
-      this.notInLiquid = new BooleanValue(this, "NotInLiquid", false);
-      this.clickCheck = new BooleanValue(this, "ClickCheck", false);
-      this.forbiddenSneak = new BooleanValue(this, "ForbiddenSneak", true);
-      this.fixMode = new StringValue(this, "FixMode", "None", new String[]{"None", "Fix1", "Fix2"});
+      this.modes = (MultiOptionSetting)new MultiOptionSetting(this, "Modes", TimerMode.values())
+         .withChangeListener(this::onSubModeSettingChanged);
+      this.v1Group = new SettingGroup(this, "V1", false).visibleWhen(() -> this.isModeSelected("V1"));
+      this.v2Group = new SettingGroup(this, "V2", false).visibleWhen(() -> this.isModeSelected("V2"));
+      this.v3Group = new SettingGroup(this, "V3", false).visibleWhen(() -> this.isModeSelected("V3"));
+      this.delay = new DoubleValue(this, "Delay", 0.0, 0.0, 20000.0, 0, this.v1Group);
+      this.timerTicksForward = new DoubleValue(this, "TimerTicksForward", 5.0, 1.0, 10.0, 0, this.v1Group);
+      this.tolerance = new DoubleValue(this, "Tolerance", 0.0, -1.0, 1.0, 2, this.v1Group);
+      this.balanceCheck = new BooleanValue(this, "BalanceCheck", true, this.v1Group);
+      this.additionalStop = new RangeSetting(this, "AdditionalStop", 1.0, 0.0, 0.0, 300.0, 0, this.v1Group);
+      this.onlyOnGround = new BooleanValue(this, "OnlyOnGround", false, this.v1Group);
+      this.dynamic = new BooleanValue(this, "Dynamic", true, this.v1Group);
+      this.onlyKillAura = new BooleanValue(this, "OnlyKillAura", true, this.v1Group);
+      this.notInLiquid = new BooleanValue(this, "NotInLiquid", false, this.v1Group);
+      this.clickCheck = new BooleanValue(this, "ClickCheck", false, this.v1Group);
+      this.forbiddenSneak = new BooleanValue(this, "ForbiddenSneak", true, this.v1Group);
+      this.fixMode = new StringValue(this, "FixMode", "None", new String[]{"None", "Fix1", "Fix2"}, this.v1Group);
       this.fastAttackScore = 0;
       this.lastPosLookTimeMs = System.currentTimeMillis();
       this.delayingIncoming = false;
@@ -98,13 +112,124 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       this.forwardMovePatterns.add(new float[]{-1.0F, 1.0F});
    }
 
+   public SettingGroup getV2Group() {
+      return this.v2Group;
+   }
+
+   public SettingGroup getV3Group() {
+      return this.v3Group;
+   }
+
+   private boolean isModeSelected(String modeName) {
+      for (SelectableOption option : this.modes.getOptions()) {
+         if (option.getName().equals(modeName)) {
+            return option.isSelected();
+         }
+      }
+
+      return false;
+   }
+
+   private boolean hasAnyModeSelected() {
+      return this.isModeSelected("V1") || this.isModeSelected("V2") || this.isModeSelected("V3");
+   }
+
+   private void onSubModeSettingChanged() {
+      if (this.syncingSubModes) {
+         return;
+      }
+
+      if (!this.isModeSelected("V1")) {
+         this.delayingIncoming = false;
+         this.timerBalanceMs = -1L;
+      }
+
+      if (this.hasAnyModeSelected() && !this.isToggled()) {
+         this.setToggled(true, false);
+         return;
+      }
+
+      if (this.isToggled()) {
+         this.syncHiddenSubModes();
+      } else {
+         this.disableHiddenSubModes();
+      }
+   }
+
+   private void syncHiddenSubModes() {
+      if (ClientManagers.moduleManager == null) {
+         return;
+      }
+
+      TimerRangeV2 v2 = ClientManagers.moduleManager.timerRangeV2;
+      TimerRangeV3 v3 = ClientManagers.moduleManager.timerRangeV3;
+      this.syncingSubModes = true;
+
+      try {
+         if (v2 != null && v2.isToggled() != this.isModeSelected("V2")) {
+            v2.toggle(false);
+         }
+
+         if (v3 != null && v3.isToggled() != this.isModeSelected("V3")) {
+            v3.toggle(false);
+         }
+      } finally {
+         this.syncingSubModes = false;
+      }
+   }
+
+   private void disableHiddenSubModes() {
+      if (ClientManagers.moduleManager == null) {
+         return;
+      }
+
+      TimerRangeV2 v2 = ClientManagers.moduleManager.timerRangeV2;
+      TimerRangeV3 v3 = ClientManagers.moduleManager.timerRangeV3;
+      this.syncingSubModes = true;
+
+      try {
+         if (v2 != null && v2.isToggled()) {
+            v2.toggle(false);
+         }
+
+         if (v3 != null && v3.isToggled()) {
+            v3.toggle(false);
+         }
+      } finally {
+         this.syncingSubModes = false;
+      }
+   }
+
+   @Override
+   public void onAfterDeserialize() {
+      if (!this.isModeSelected("V1")) {
+         this.delayingIncoming = false;
+         this.timerBalanceMs = -1L;
+      }
+
+      if (this.hasAnyModeSelected() && !this.isToggled()) {
+         this.setToggled(true, false);
+      }
+
+      if (ClientManagers.moduleManager != null) {
+         if (this.isToggled()) {
+            this.syncHiddenSubModes();
+         } else {
+            this.disableHiddenSubModes();
+         }
+      }
+   }
+
    public void onEnable() {
       this.timerBalanceMs = -1L;
       this.lastMotionTimeMs = System.currentTimeMillis();
+      this.syncHiddenSubModes();
    }
 
    public void onDisable() {
       this.lastWorld = null;
+      this.delayingIncoming = false;
+      this.disableHiddenSubModes();
    }
 
    public void updateEventSubscriptions() {
@@ -116,6 +241,12 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onMotion(EventMotion event) {
+      if (!this.isModeSelected("V1")) {
+         this.timerBalanceMs = -1L;
+         this.lastMotionTimeMs = System.currentTimeMillis();
+         return;
+      }
+
       if (this.lastWorld == null || this.lastWorld != mc.theWorld) {
          this.worldChangeTimer.reset();
       }
@@ -134,6 +265,11 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onPacketDelay2(EventPacketDelay event) {
+      if (!this.isModeSelected("V1")) {
+         this.delayingIncoming = false;
+         return;
+      }
+
       EntityPlayerSP thePlayer = mc.thePlayer;
       if (!this.fixMode.getSelectedValue().equals("None") && thePlayer != null && thePlayer.ticksExisted > 10) {
          event.setDelayed(this.delayingIncoming);
@@ -141,6 +277,10 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onMoveInput3(EventMoveInput event) {
+      if (!this.isModeSelected("V1")) {
+         return;
+      }
+
       if (this.patternTickIndex < 2) {
          event.setMoveForward(((float[])this.forwardMovePatterns.get(this.selectedPatternIndex))[this.patternTickIndex] * event.getMoveForward());
       }
@@ -149,6 +289,11 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onTimerUpdate(EventTimerUpdate event) {
+      if (!this.isModeSelected("V1")) {
+         this.delayingIncoming = false;
+         return;
+      }
+
       this.delayingIncoming = false;
       if ((!ClientManagers.moduleManager.killAura.isToggled() || !ClientManagers.moduleManager.killAura.rangeMode.getSelectedValue().equals("Grim") || !ClientManagers.moduleManager.killAura.grimRangeActive)
          && !BlockUtil.isScaffoldActiveAndValid()
@@ -283,6 +428,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
                            this.balanceRecoveryTimer.reset();
                            this.activationDelayTimer.reset();
                            this.patternTickIndex = 0;
+                           PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
                         }
 
                         if (!this.dynamic.getValue()
@@ -306,6 +452,10 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onPacket2(EventPacket event) {
+      if (!this.isModeSelected("V1")) {
+         return;
+      }
+
       Packet packet = event.getPacket();
       if (packet instanceof C03PacketPlayer.C06PacketPlayerPosLook) {
          this.lastPosLookTimeMs = System.currentTimeMillis();
@@ -325,6 +475,34 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
 
+   private enum TimerMode implements SelectableOption {
+      V1("V1", true),
+      V2("V2", false),
+      V3("V3", false);
 
+      private final String name;
+      private final boolean defaultSelected;
+      private boolean selected;
 
+      TimerMode(String name, boolean defaultSelected) {
+         this.name = name;
+         this.defaultSelected = defaultSelected;
+         this.selected = defaultSelected;
+      }
+
+      @Override
+      public String getName() {
+         return this.name;
+      }
+
+      @Override
+      public boolean isSelected() {
+         return this.selected;
+      }
+
+      @Override
+      public void setSelected(boolean flag) {
+         this.selected = flag;
+      }
+   }
 }

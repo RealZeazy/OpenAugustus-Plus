@@ -120,6 +120,7 @@ import net.minecraft.util.MovingObjectPosition;
 public class Debug extends Module implements AttackEntityListener, PacketListener, TickListener, RenderListener, SoundListener, MoveInputListener, PacketDelayListener, EntityHurtListener {
    public final BooleanValue rangeDebug;
    public final BooleanValue ignoreBackTrack;
+   public final BooleanValue onlyHit;
    public final DoubleValue minRange;
    public final DoubleValue decimalPlaces;
    public final BooleanValue timerRangeDebug;
@@ -228,6 +229,10 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
    private int unusedCounterD;
    private double lastRecordedHealth;
    private double lastRecordedAbsorption;
+   private double pendingRangeDebugDistance;
+   private long pendingRangeDebugAtMs;
+   private long lastRangeHitSoundCount;
+   private EntityLivingBase pendingRangeDebugTarget;
    private static final String[] c = new String[0];
    private static final String[] d = new String[0];
 
@@ -243,6 +248,7 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
       rangeDebug2 = this.rangeDebug;
       this.rangeDebug.getClass();
       BooleanValue booleanValue3 = rangeDebug2;
+      this.onlyHit = (BooleanValue)((BooleanValue)new BooleanValue(this, "OnlyWhenHit", false).withVisibility(() -> this.rangeDebug.getValue())).markVisualOnly();
       this.minRange = (DoubleValue)stringValue.visibleWhen(() -> booleanValue3.getValue()).markVisualOnly();
       DoubleValue stringValue2 = new DoubleValue(this, "DecimalPlaces", 4.0, 1.0, 10.0, 0);
       rangeDebug2 = this.rangeDebug;
@@ -351,6 +357,10 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
       this.unusedCounterD = 0;
       this.lastRecordedHealth = 0.0;
       this.lastRecordedAbsorption = 0.0;
+      this.pendingRangeDebugDistance = -1.0;
+      this.pendingRangeDebugAtMs = 0L;
+      this.lastRangeHitSoundCount = 0L;
+      this.pendingRangeDebugTarget = null;
       Augustus.getInstance().getClass();
    }
 
@@ -362,10 +372,17 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
       this.opponentCritCount = 0;
       this.unusedDamageAccumulatorA = 0.0F;
       this.unusedDamageAccumulatorB = 0.0F;
+      this.pendingRangeDebugDistance = -1.0;
+      this.pendingRangeDebugAtMs = 0L;
+      this.pendingRangeDebugTarget = null;
+      this.lastRangeHitSoundCount = HitSound.getPlayedCount();
    }
 
    @Override
    public void onDisable() {
+      this.pendingRangeDebugDistance = -1.0;
+      this.pendingRangeDebugAtMs = 0L;
+      this.pendingRangeDebugTarget = null;
       this.sprintResetTarget = null;
       this.lastAttackedEntity = null;
       this.inputLogTarget = null;
@@ -433,6 +450,19 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
             this.sprintResetTimestamps.clear();
             this.sprintResetDurations.clear();
             this.ticksSinceHurtReset = 0;
+         }
+      }
+
+      if (this.rangeDebug.getValue() && this.onlyHit.getValue() && this.pendingRangeDebugDistance >= 0.0) {
+         long played = HitSound.getPlayedCount();
+         boolean expired = System.currentTimeMillis() - this.pendingRangeDebugAtMs > 1500L;
+         if (played != this.lastRangeHitSoundCount) {
+            this.lastRangeHitSoundCount = played;
+            this.confirmPendingRangeDebug();
+         } else if (expired) {
+            this.pendingRangeDebugDistance = -1.0;
+            this.pendingRangeDebugAtMs = 0L;
+            this.pendingRangeDebugTarget = null;
          }
       }
 
@@ -714,8 +744,31 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
       RenderUtil.resetGlColorState();
    }
 
+   private void confirmPendingRangeDebug() {
+      if (this.pendingRangeDebugDistance < 0.0) {
+         return;
+      }
+
+      double distance = this.pendingRangeDebugDistance;
+      this.pendingRangeDebugDistance = -1.0;
+      this.pendingRangeDebugAtMs = 0L;
+      this.pendingRangeDebugTarget = null;
+      if (distance >= this.minRange.getValue()) {
+         this.outputDebugMessage("Attack distance: " + MathStatisticsUtil.formatRounded(distance, (int)this.decimalPlaces.getValue()));
+      }
+   }
+
    @Override
    public void onEntityHurt(EventEntityHurt event) {
+      if (this.rangeDebug.getValue()
+         && this.onlyHit.getValue()
+         && this.pendingRangeDebugDistance >= 0.0
+         && event.getEntity() != null
+         && event.getEntity() != mc.thePlayer
+         && (this.pendingRangeDebugTarget == null || this.pendingRangeDebugTarget == event.getEntity())) {
+         this.confirmPendingRangeDebug();
+      }
+
       Augustus.getInstance().getClass();
    }
 
@@ -745,7 +798,12 @@ public class Debug extends Module implements AttackEntityListener, PacketListene
             d2 = mc.thePlayer.getPositionEyes(1.0F).distanceTo(hit.hitVec);
          }
 
-         if (d2 >= this.minRange.getValue()) {
+         if (this.onlyHit.getValue()) {
+            this.pendingRangeDebugDistance = d2;
+            this.pendingRangeDebugAtMs = System.currentTimeMillis();
+            this.pendingRangeDebugTarget = event.getTarget() instanceof EntityLivingBase ? (EntityLivingBase)event.getTarget() : null;
+            this.lastRangeHitSoundCount = HitSound.getPlayedCount();
+         } else if (d2 >= this.minRange.getValue()) {
             this.outputDebugMessage("Attack distance: " + MathStatisticsUtil.formatRounded(d2, (int)this.decimalPlaces.getValue()));
          }
       }

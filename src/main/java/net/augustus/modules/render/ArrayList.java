@@ -294,7 +294,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                      }
 
                      int n6 = flag ? n : -n;
-                     float x1 = (float)(n5 - 3 - horizontal + n6);
+                     float x1 = (float)(n5 - 1 - horizontal + n6);
                      float y1 = f2 - (float)value2;
                      float x2 = (float)(n5 + (int)module2.getFullDisplayWidth() + 3 + horizontal + n6);
                      float y2 = f2 + (float)n4 - (float)value2;
@@ -368,9 +368,9 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                         n8 = this.blurShadowSettings.resolvePassColor(shaderRenderPass, n8, n3);
                         if (flag) {
                            RenderUtil.drawRect3(
-                              n7 - 3 - horizontal,
+                              n7 - 1 - horizontal,
                               (int)f2 - value2 + n2,
-                              n7 + n - 3 - horizontal,
+                              n7 + n - 1 - horizontal,
                               (int)f2 + (int)module3.getDisplayHeight() + value2 - n2,
                               n8
                            );

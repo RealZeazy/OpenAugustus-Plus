@@ -287,6 +287,7 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       if (this.isToggled()) {
          this.mT.setValue(Boolean.valueOf(false));
          if (mc.theWorld != null
+            && !this.hiddenInGui
             && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue()
             && this.isToggleSoundEnabled()) {
             PacketThreadUtil.runOnMainThread(() -> ClientSettings.playModuleDisableSound());
@@ -297,6 +298,7 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       } else {
          this.mT.setValue(Boolean.valueOf(true));
          if (mc.theWorld != null
+            && !this.hiddenInGui
             && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue()
             && this.isToggleSoundEnabled()) {
             PacketThreadUtil.runOnMainThread(() -> ClientSettings.playModuleEnableSound());
@@ -306,11 +308,12 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
          this.toggleAnimation.start(n, easeInOutBack, 1, false);
       }
 
-      if (mc.thePlayer != null && Augustus.getInstance().getModuleManager().oldNotification.isToggled()) {
+      if (mc.thePlayer != null && !this.hiddenInGui && Augustus.getInstance().getModuleManager().oldNotification.isToggled()) {
          Augustus.getInstance().getModuleManager().oldNotification.pushModuleToggleNotification(this);
       }
 
       if (mc.thePlayer != null
+         && !this.hiddenInGui
          && !(this instanceof ClickGui)
          && Augustus.getInstance().getModuleManager().notifications != null
          && Augustus.getInstance().getModuleManager().notifications.isToggled()
@@ -449,7 +452,7 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       }
 
       String formattedSuffix2 = this.formattedSuffix;
-      if (mc.thePlayer != null) {
+      if (mc.thePlayer != null && str != null && !str.isEmpty()) {
          switch (ClientManagers.moduleManager.arrayList.suffix.getSelectedValue()) {
             case "None":
                this.formattedSuffix = "";
@@ -473,11 +476,17 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
          this.formattedSuffix = "";
       }
 
-      if (!this.formattedSuffix.equalsIgnoreCase(formattedSuffix2) || !this.lastSuffixCaseMode.equals(ClientManagers.moduleManager.arrayList.suffixCasing.getSelectedValue())) {
-         ClientManagers.moduleManager.sortModules();
+      String suffixCaseMode = ClientManagers.moduleManager.arrayList.suffixCasing.getSelectedValue();
+      if (!this.formattedSuffix.equalsIgnoreCase(formattedSuffix2) || !this.lastSuffixCaseMode.equals(suffixCaseMode)) {
+         this.updateDisplayDimensions();
+         boolean wasEmpty = formattedSuffix2 == null || formattedSuffix2.isEmpty();
+         boolean isEmpty = this.formattedSuffix == null || this.formattedSuffix.isEmpty();
+         if (wasEmpty != isEmpty && ClientManagers.moduleManager != null) {
+            ClientManagers.moduleManager.sortModules();
+         }
       }
 
-      this.lastSuffixCaseMode = ClientManagers.moduleManager.arrayList.suffixCasing.getSelectedValue();
+      this.lastSuffixCaseMode = suffixCaseMode;
    }
 
    public boolean isToggled() {
@@ -560,19 +569,18 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       if (Augustus.getInstance().getModuleManager().arrayList.sorting.getSelectedValue().equals("Alphabet")) {
          return -module.name.compareTo(this.name);
       }
-      return (int)(module.fullDisplayWidth - this.fullDisplayWidth);
+      return Double.compare(module.fullDisplayWidth, this.fullDisplayWidth);
    }
 
    public void updateDisplayDimensions() {
-      if (Augustus.getInstance().getModuleManager().arrayList.font.getSelectedValue().equals("Minecraft")) {
+      boolean minecraftFont = Augustus.getInstance().getModuleManager().arrayList.font.getSelectedValue().equals("Minecraft");
+      if (minecraftFont) {
+         this.nameWidth = Augustus.getInstance().getModuleManager().arrayList.bold.getValue() ? mc.fontRendererObj.getStringWidthFloat("§l" + this.displayName) : mc.fontRendererObj.getStringWidthFloat(this.displayName);
          this.fullDisplayWidth = Augustus.getInstance().getModuleManager().arrayList.bold.getValue() ? mc.fontRendererObj.getStringWidthFloat("§l" + this.getFullDisplayName()) : mc.fontRendererObj.getStringWidthFloat(this.getFullDisplayName());
-      } else {
-         this.fullDisplayWidth = (double)(int)Augustus.getInstance().getModuleManager().arrayList.getCustomFont().getStringWidth(this.getFullDisplayName());
-      }
-
-      if (Augustus.getInstance().getModuleManager().arrayList.font.getSelectedValue().equals("Minecraft")) {
          this.displayHeight = (double)mc.fontRendererObj.FONT_HEIGHT;
       } else {
+         this.nameWidth = (double)Augustus.getInstance().getModuleManager().arrayList.getCustomFont().getStringWidth(this.displayName);
+         this.fullDisplayWidth = (double)(int)Augustus.getInstance().getModuleManager().arrayList.getCustomFont().getStringWidth(this.getFullDisplayName());
          this.displayHeight = (double)(int)Augustus.getInstance().getModuleManager().arrayList.getCustomFont().getFontHeight();
       }
    }

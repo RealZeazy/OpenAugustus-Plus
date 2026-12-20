@@ -19,6 +19,7 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.TargetSelectionSettings;
+import net.augustus.settings.options.PingFlushConditionOption;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.utils.combat.EntityTargetSelector;
@@ -31,21 +32,18 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.AxisAlignedBB;
 
 public class TimerRangeV3 extends Module implements RunGameLoopListener, BestClickTimingListener, PostTickListener, RunTickListener {
-   public final DoubleValue maxTicks = new DoubleValue(this, "MaxTicks", 4.0, 0.0, 20.0, 0);
-   public final DoubleValue maxTargetHurtTime = new DoubleValue(this, "MaxTargetHurtTime", 4.0, 0.0, 10.0, 0);
-   public final DoubleValue partialTicks = new DoubleValue(this, "PartialTicks", 1.0, 0.0, 2.5, 1);
-   public final DoubleValue additionalTicks = new DoubleValue(this, "AdditionalTicks", 1.0, 0.0, 5.0, 0);
-   public final DoubleValue threshold = new DoubleValue(this, "Threshold", 50.0, 0.0, 100.0, 0);
-   public final DoubleValue tickDelay = new DoubleValue(this, "TickDelay", 0.0, 0.0, 20.0, 0);
-   public final StringValue snapConditions = new StringValue(this, "SnapConditions", "ToClick", new String[]{"ToClick", "ToTeleport"});
-   public final BooleanValue debug = new BooleanValue(this, "Debug", false);
-   public final SettingGroup targets = new SettingGroup(this, "Targets");
-   public final BooleanValue onlyWhileKillAura = new BooleanValue(this, "OnlyWhileKillAura", true, this.targets);
-   public final TargetSelectionSettings targetSelection = new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter(), this.targets)
-      .withSorting()
-      .withVisibility(() -> !this.onlyWhileKillAura.getValue());
-   public final DoubleValue preAimRange = new DoubleValue(this, "PreAimRange", 4.0, 0.0, 15.0, 1, this.targets)
-      .visibleWhen(() -> !this.onlyWhileKillAura.getValue());
+   public final DoubleValue maxTicks;
+   public final DoubleValue maxTargetHurtTime;
+   public final DoubleValue partialTicks;
+   public final DoubleValue additionalTicks;
+   public final DoubleValue threshold;
+   public final DoubleValue tickDelay;
+   public final StringValue snapConditions;
+   public final BooleanValue debug;
+   public final SettingGroup targets;
+   public final BooleanValue onlyWhileKillAura;
+   public final TargetSelectionSettings targetSelection;
+   public final DoubleValue preAimRange;
 
    public static boolean teleporting = false, click = false;
    public static int balance = 0;
@@ -53,8 +51,28 @@ public class TimerRangeV3 extends Module implements RunGameLoopListener, BestCli
 
    TimeHelper timer = new TimeHelper();
 
-   public TimerRangeV3() {
+   public TimerRangeV3(TimerRange owner, SettingGroup parentGroup) {
       super("TimerRangeV3", "ZeitDistanzV3", new Color(23, 233, 123), Categorys.LATENCY);
+      this.maxTicks = new DoubleValue(this, "MaxTicks", 4.0, 0.0, 20.0, 0, parentGroup);
+      this.maxTargetHurtTime = new DoubleValue(this, "MaxTargetHurtTime", 4.0, 0.0, 10.0, 0, parentGroup);
+      this.partialTicks = new DoubleValue(this, "PartialTicks", 1.0, 0.0, 2.5, 1, parentGroup);
+      this.additionalTicks = new DoubleValue(this, "AdditionalTicks", 1.0, 0.0, 5.0, 0, parentGroup);
+      this.threshold = new DoubleValue(this, "Threshold", 50.0, 0.0, 100.0, 0, parentGroup);
+      this.tickDelay = new DoubleValue(this, "TickDelay", 0.0, 0.0, 20.0, 0, parentGroup);
+      this.snapConditions = new StringValue(this, "SnapConditions", "ToClick", new String[]{"ToClick", "ToTeleport"}, parentGroup);
+      this.debug = new BooleanValue(this, "Debug", false, parentGroup);
+      this.targets = new SettingGroup(this, "Targets", parentGroup);
+      this.onlyWhileKillAura = new BooleanValue(this, "OnlyWhileKillAura", true, this.targets);
+      this.targetSelection = new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter(), this.targets)
+         .withSorting()
+         .withVisibility(() -> !this.onlyWhileKillAura.getValue());
+      this.preAimRange = new DoubleValue(this, "PreAimRange", 4.0, 0.0, 15.0, 1, this.targets)
+         .visibleWhen(() -> !this.onlyWhileKillAura.getValue());
+   }
+
+   @Override
+   public boolean isShownInArrayList() {
+      return false;
    }
 
    private EntityLivingBase target;
@@ -163,6 +181,7 @@ public class TimerRangeV3 extends Module implements RunGameLoopListener, BestCli
       if (balance > 0) {
          timer.reset();
          click = true;
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
          if (this.debug.getValue()) {
             this.sendChatMessage2("Teleport " + teleportTicks + " (" + balance + ")");
          }

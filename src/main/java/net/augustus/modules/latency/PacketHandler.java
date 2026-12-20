@@ -219,6 +219,10 @@ public class PacketHandler extends Module implements PacketDelayListener, TickLi
       return !this.outgoingPacketQueue.isEmpty();
    }
 
+   public boolean hasQueuedIncomingPackets() {
+      return !this.incomingPacketQueue.isEmpty();
+   }
+
    public void flushAllIncomingPackets() {
 
       while (!this.incomingPacketQueue.isEmpty()) {

@@ -440,6 +440,10 @@ public class EntityRenderer implements IResourceManagerReloadListener {
       }
 
       this.updateFogColor(f);
+      if (ClientManagers.moduleManager.ambiance.needsBlackWhiteStencil()) {
+         ClientManagers.moduleManager.ambiance.prepareBlackWhiteStencil();
+      }
+
       GlStateManager.clear(16640);
       if (flag) {
          ShaderPipeline.clearRenderBuffer();
@@ -691,10 +695,15 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          }
 
          GlStateManager.clear(256);
+         boolean blackWhiteHandMask = ClientManagers.moduleManager.ambiance.beginBlackWhiteHandMask();
          if (flag) {
             ShaderPasses.renderFPOverlay(this, f, n);
          } else {
             this.renderHand(f, n);
+         }
+
+         if (blackWhiteHandMask) {
+            ClientManagers.moduleManager.ambiance.endBlackWhiteHandMask();
          }
 
          this.renderWorldDirections(f);
@@ -2286,6 +2295,11 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                }
 
                BlurShadowManager.disableGuiLayer();
+               if (ClientManagers.moduleManager != null
+                  && ClientManagers.moduleManager.ambiance != null
+                  && ClientManagers.moduleManager.ambiance.hasActiveBlackWhite()) {
+                  ClientManagers.moduleManager.ambiance.onScreenRendered();
+               }
             } catch (Throwable e) {
                CrashReport crashReport = CrashReport.makeCrashReport(e, "Rendering screen");
                CrashReportCategory crashReportCategory = crashReport.makeCategory("Screen render details");

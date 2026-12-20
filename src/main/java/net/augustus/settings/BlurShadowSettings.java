@@ -15,6 +15,18 @@ public class BlurShadowSettings extends SettingComposite {
    private BooleanValue blur;
    private BooleanValue useCustomShadowColor;
 
+   public BlurShadowSettings withChildDisplayNames(String blurName, String shadowName) {
+      if (this.blur != null) {
+         this.blur.setDisplayName(blurName);
+      }
+
+      if (this.shadow != null) {
+         this.shadow.setDisplayName(shadowName);
+      }
+
+      return this;
+   }
+
    public BlurShadowSettings withCustomShadowColor(Color color) {
       Setting setting = new BooleanValue(this.parentModule, this.namePrefix + "CustomShadowColor", false, this.parentGroup).withVisibility(() -> this.isCustomShadowToggleVisible());
       this.useCustomShadowColor = (BooleanValue)this.registerNamedSetting("CustomShadowColor", setting);

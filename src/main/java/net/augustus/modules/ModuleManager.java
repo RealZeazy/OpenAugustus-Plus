@@ -201,6 +201,7 @@ import net.augustus.modules.render.SwingAnimation;
 import net.augustus.modules.render.TabList;
 import net.augustus.modules.render.TargetESP;
 import net.augustus.modules.render.TargetHud;
+import net.augustus.modules.render.Radius;
 import net.augustus.modules.render.TntESP;
 import net.augustus.modules.render.Tracers;
 import net.augustus.modules.render.Trajectories;
@@ -305,6 +306,7 @@ public class ModuleManager {
    public final AntiBlind antiBlind;
    public final InvisMode invisMode;
    public final TargetHud targetHud;
+   public final Radius radius;
    public final CustomSkin customSkin;
    public final CustomCape customCape;
    public final CustomCamera customCamera;
@@ -452,6 +454,7 @@ public class ModuleManager {
    public final CombatRotationTracker combatRotationTracker;
    public final RotationRenderer rotationRenderer;
    public final RawMouseInput rawMouseInput;
+   public final HitSound hitSound;
    public final BeverageNotify beverageNotify;
    public final EnderPearlNotify enderPearlNotify;
    public final ProtocolVersion protocolVersion;
@@ -491,8 +494,10 @@ public class ModuleManager {
       this.kbDisplacement = new KBDisplacement();
       this.autoGapple = new AutoGapple();
       this.bowAimbot = new BowAimbot();
-      this.timerRangeV2 = new TimerRangeV2();
-      this.timerRangeV3 = new TimerRangeV3();
+      this.timerRangeV2 = new TimerRangeV2(this.timerRange, this.timerRange.getV2Group());
+      this.timerRangeV2.setHiddenInGui(true);
+      this.timerRangeV3 = new TimerRangeV3(this.timerRange, this.timerRange.getV3Group());
+      this.timerRangeV3.setHiddenInGui(true);
       this.keepSprint = new KeepSprint();
       this.lagRange = new LagRange();
       this.backTrack = new BackTrack();
@@ -558,6 +563,7 @@ public class ModuleManager {
       this.antiBlind = new AntiBlind();
       this.invisMode = new InvisMode();
       this.targetHud = new TargetHud();
+      this.radius = new Radius();
       this.customSkin = new CustomSkin();
       this.customCape = new CustomCape();
       this.customCamera = new CustomCamera();
@@ -705,6 +711,7 @@ public class ModuleManager {
       this.combatRotationTracker = new CombatRotationTracker();
       this.rotationRenderer = new RotationRenderer();
       this.rawMouseInput = new RawMouseInput();
+      this.hitSound = new HitSound();
       this.beverageNotify = new BeverageNotify();
       this.enderPearlNotify = new EnderPearlNotify();
       this.protocolVersion = new ProtocolVersion();

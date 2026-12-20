@@ -197,6 +197,9 @@ public class ModuleSettingsPanel {
       for (Setting setting : (Iterable<Setting>)(this.currentModule.getSettings())) {
          setting.keyTyped(typedChar, keyCode);
       }
+
+      this.anySettingFocused = false;
+      this.checkFocusedSettings(this.currentModule.getSettings());
    }
 
    public void mouseReleased(int mouseX, int mouseY, int state) {

@@ -4,6 +4,11 @@ import java.awt.Color;
 import java.util.function.BiFunction;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.events.listeners.RenderListener;
+import net.augustus.settings.ShowSettings;
+import net.augustus.settings.TextLabelSetting;
+import net.augustus.settings.ToggleTextSetting;
+import net.minecraft.client.gui.ScaledResolution;
 import net.augustus.events.EventPacket;
 import net.augustus.utils.LicenseTimestampStore;
 import net.augustus.ClientManagers;
@@ -11,6 +16,7 @@ import net.augustus.settings.MultiModeSetting;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.events.EventPacketDelay;
 import net.augustus.settings.options.VelocityLagTimingOption;
+import net.augustus.settings.options.VelocityExplosionLagTimingOption;
 import net.augustus.modules.modes.velocity.PushGroundVelocityMode;
 import net.augustus.modules.modes.velocity.KarhuVelocityMode;
 import net.augustus.modules.modes.velocity.FenceVelocityMode;
@@ -50,7 +56,7 @@ import net.minecraft.network.play.server.S12PacketEntityVelocity;
 import net.minecraft.network.play.server.S27PacketExplosion;
 import net.minecraft.network.play.server.S29PacketSoundEffect;
 
-public class Velocity extends Module implements MoveInputListener, PacketListener, TickListener, PacketDelayListener {
+public class Velocity extends Module implements MoveInputListener, PacketListener, TickListener, PacketDelayListener, RenderListener {
    public final MultiModeSetting mode;
    public final BooleanValue notWhileSPressed;
    public final BooleanValue notWhileLongJump;
@@ -58,12 +64,25 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
    public final BooleanValue cancelDamageSoundsFromOtherPlayers;
    private final SettingGroup lag;
    private final DoubleValue lagDuration;
-   private final DoubleValue lagDurationExplosion;
+   private final DoubleValue lagChance;
+   private final DoubleValue lagInterval;
+   private final ToggleTextSetting lagIntervalSwap;
    private final MultiOptionSetting lagTimings;
+   private final TextLabelSetting explosionLabel;
+   private final DoubleValue lagDurationExplosion;
+   private final DoubleValue lagChanceExplosion;
+   private final DoubleValue lagIntervalExplosion;
+   private final ToggleTextSetting lagIntervalSwapExplosion;
+   private final MultiOptionSetting lagTimingsExplosion;
+   private boolean velocityLagPending;
+   private boolean explosionLagPending;
+   private int velocityLagIntervalIndex;
+   private int explosionLagIntervalIndex;
    private final SettingGroup packetCancelingGroup;
    private final MultiOptionSetting packetToCancel;
    private final TimeHelper velocityLagTimer;
    private final TimeHelper explosionLagTimer;
+   private final ShowSettings show;
    public int attackSlowdownCount;
    public boolean movingBackward;
 
@@ -98,12 +117,33 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       this.cancelDamageSoundsFromOtherPlayers = (BooleanValue)(new BooleanValue(this, "CancelDamageSoundsFromOtherPlayers", false)).markVisualOnly();
       this.lag = new SettingGroup(this, "Lag");
       this.lagDuration = new DoubleValue(this, "LagDuration", 0.0, 0.0, 400.0, 0, this.lag);
-      this.lagDurationExplosion = new DoubleValue(this, "LagDurationExplosion", 0.0, 0.0, 400.0, 0, this.lag);
+      this.lagChance = (DoubleValue)new DoubleValue(this, "LagChance", 100.0, 0.0, 100.0, 0, this.lag).named("Chance");
+      this.lagInterval = (DoubleValue)new DoubleValue(this, "LagInterval", 0.0, 0.0, 5.0, 0, this.lag).named("Interval").withStep(1.0);
+      this.lagIntervalSwap = new ToggleTextSetting(this, this.lag, "LagIntervalSwap", false);
+      this.lagIntervalSwap.setDisplayName("Swap");
+      this.lagInterval.withInlineToggle(this.lagIntervalSwap);
       this.lagTimings = new MultiOptionSetting(this, "LagTimings", VelocityLagTimingOption.values(), this.lag);
+      this.explosionLabel = new TextLabelSetting(this, this.lag, "ExplosionLabel", 0xFF9A9A9A);
+      this.explosionLabel.setDisplayName("Explosion");
+      this.lagDurationExplosion = (DoubleValue)new DoubleValue(this, "LagDurationExplosion", 0.0, 0.0, 400.0, 0, this.lag).named("LagDuration");
+      this.lagChanceExplosion = (DoubleValue)new DoubleValue(this, "LagChanceExplosion", 100.0, 0.0, 100.0, 0, this.lag).named("Chance");
+      this.lagIntervalExplosion = (DoubleValue)new DoubleValue(this, "LagIntervalExplosion", 0.0, 0.0, 5.0, 0, this.lag).named("Interval").withStep(1.0);
+      this.lagIntervalSwapExplosion = new ToggleTextSetting(this, this.lag, "LagIntervalSwapExplosion", false);
+      this.lagIntervalSwapExplosion.setDisplayName("Swap");
+      this.lagIntervalExplosion.withInlineToggle(this.lagIntervalSwapExplosion);
+      this.lagTimingsExplosion = new MultiOptionSetting(this, "LagTimingsExplosion", VelocityExplosionLagTimingOption.values(), this.lag)
+         .named("LagTimings");
+      this.show = new ShowSettings(
+         this, this.lag, true, new String[]{"Holding", "Lagging", "Lag", "Custom"}, "Holding", false, null, null, false, null, null
+      );
       this.packetCancelingGroup = (SettingGroup)new SettingGroup(this, "PacketCancelingGroup", true).withDisplayName("PacketCanceling");
       this.packetToCancel = new MultiOptionSetting(this, "PacketToCancel", VelocityCancelPacketOption.values(), this.packetCancelingGroup).named("PacketsToCancel");
       this.velocityLagTimer = new TimeHelper();
       this.explosionLagTimer = new TimeHelper();
+      this.velocityLagPending = false;
+      this.explosionLagPending = false;
+      this.velocityLagIntervalIndex = 0;
+      this.explosionLagIntervalIndex = 0;
       this.attackSlowdownCount = 0;
       this.movingBackward = false;
 
@@ -122,6 +162,28 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
 
    @Override
    public void onDisable() {
+      this.velocityLagPending = false;
+      this.explosionLagPending = false;
+   }
+
+   private boolean matchesVelocityTiming() {
+      if (mc.thePlayer == null) {
+         return false;
+      }
+
+      return mc.thePlayer.onGround
+         ? VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.ON_GROUND)
+         : VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.IN_AIR);
+   }
+
+   private boolean matchesExplosionTiming() {
+      if (mc.thePlayer == null) {
+         return false;
+      }
+
+      return mc.thePlayer.onGround
+         ? VelocityExplosionLagTimingOption.isOptionSelected(VelocityExplosionLagTimingOption.ON_GROUND)
+         : VelocityExplosionLagTimingOption.isOptionSelected(VelocityExplosionLagTimingOption.IN_AIR);
    }
 
    @Override
@@ -130,6 +192,7 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       this.toggleEventSubscription((byte)26);
       this.toggleEventSubscription((byte)40);
       this.toggleEventSubscription((byte)25);
+      this.toggleEventSubscription((byte)32);
    }
 
    private boolean canProcessVelocity(EntityPlayerSP player) {
@@ -143,27 +206,133 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
    @Override
    public void onTick2() {
       this.attackSlowdownCount = 0;
+      this.updateShow(null, false);
+   }
+
+   @Override
+   public void onRender(float f, ScaledResolution sr) {
+      this.updateShow(sr, true);
+   }
+
+   private boolean isVelocityLaggingForShow() {
+      if (mc.thePlayer == null) {
+         return false;
+      }
+
+      boolean velocityLag = this.velocityLagPending
+         && this.lagDuration.getValue() > 0.0
+         && this.matchesVelocityTiming()
+         && !this.velocityLagTimer.reached(this.lagDuration.getValue());
+      boolean explosionLag = this.explosionLagPending
+         && this.lagDurationExplosion.getValue() > 0.0
+         && this.matchesExplosionTiming()
+         && !this.explosionLagTimer.reached(this.lagDurationExplosion.getValue());
+      return velocityLag || explosionLag;
+   }
+
+   private void updateShow(ScaledResolution sr, boolean renderHud) {
+      if (mc.thePlayer == null) {
+         return;
+      }
+
+      boolean active = this.isVelocityLaggingForShow();
+      this.show.updateArrayList(this, active, null, null, null);
+      if (renderHud && sr != null) {
+         this.show.renderHud(sr, active, null, null, null);
+      }
    }
 
    @Override
    public void onPacketDelay2(EventPacketDelay event) {
       EntityPlayerSP thePlayer = mc.thePlayer;
-      if (this.canProcessVelocity(thePlayer)) {
-         Packet packet = event.getPacket();
-         if (this.lagDuration.getValue() > 0.0 && packet instanceof S12PacketEntityVelocity && ((S12PacketEntityVelocity)packet).getEntityID() == thePlayer.getEntityId()) {
+      if (!this.canProcessVelocity(thePlayer)) {
+         return;
+      }
+
+      Packet packet = event.getPacket();
+      boolean velocityTiming = this.matchesVelocityTiming();
+      boolean explosionTiming = this.matchesExplosionTiming();
+      if (packet instanceof S12PacketEntityVelocity && ((S12PacketEntityVelocity)packet).getEntityID() == thePlayer.getEntityId()) {
+         if (this.lagDuration.getValue() > 0.0 && thePlayer.ticksExisted > 20 && velocityTiming) {
+            this.handleLagTrigger(true);
+         }
+      } else if (packet instanceof S27PacketExplosion) {
+         if (this.lagDurationExplosion.getValue() > 0.0 && thePlayer.ticksExisted > 20 && explosionTiming) {
+            this.handleLagTrigger(false);
+         }
+      }
+
+      boolean delayVelocity = this.consumeActiveLag(true, thePlayer.ticksExisted > 20, velocityTiming);
+      boolean delayExplosion = this.consumeActiveLag(false, thePlayer.ticksExisted > 20, explosionTiming);
+      if (delayVelocity || delayExplosion) {
+         event.setDelayed(true);
+      }
+   }
+
+   private void handleLagTrigger(boolean velocity) {
+      boolean swap = velocity ? this.lagIntervalSwap.getValue() : this.lagIntervalSwapExplosion.getValue();
+      int interval = (int)Math.round(velocity ? this.lagInterval.getValue() : this.lagIntervalExplosion.getValue());
+      double chance = velocity ? this.lagChance.getValue() : this.lagChanceExplosion.getValue();
+      int index = velocity ? this.velocityLagIntervalIndex : this.explosionLagIntervalIndex;
+      boolean intervalAllows = true;
+      if (interval > 0) {
+         int cycle = interval + 1;
+         intervalAllows = swap ? index % cycle != interval : index % cycle == 0;
+         index = (index + 1) % cycle;
+      } else {
+         index = 0;
+      }
+
+      if (velocity) {
+         this.velocityLagIntervalIndex = index;
+      } else {
+         this.explosionLagIntervalIndex = index;
+      }
+
+      boolean chanceAllows = chance >= 100.0 || chance > 0.0 && Math.random() * 100.0 < chance;
+      boolean apply = intervalAllows && chanceAllows;
+      if (velocity) {
+         this.velocityLagPending = apply;
+         if (apply) {
             this.velocityLagTimer.reset();
          }
-
-         if (this.lagDurationExplosion.getValue() > 0.0 && packet instanceof S27PacketExplosion) {
+      } else {
+         this.explosionLagPending = apply;
+         if (apply) {
             this.explosionLagTimer.reset();
          }
+      }
+   }
 
-         if (thePlayer.onGround && VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.ON_GROUND) || !thePlayer.onGround && VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.IN_AIR)) {
-            TimeHelper velocityLagTimer2 = this.velocityLagTimer;
-            event.setDelayed(!velocityLagTimer2.reached(this.lagDuration.getValue()) && thePlayer.ticksExisted > 20);
-            velocityLagTimer2 = this.explosionLagTimer;
-            event.setDelayed(!velocityLagTimer2.reached(this.lagDurationExplosion.getValue()) && thePlayer.ticksExisted > 20);
+   private boolean consumeActiveLag(boolean velocity, boolean worldReady, boolean timingMatches) {
+      if (!worldReady) {
+         return false;
+      }
+
+      if (velocity) {
+         double duration = this.lagDuration.getValue();
+         if (duration <= 0.0 || !this.velocityLagPending) {
+            return false;
          }
+
+         if (this.velocityLagTimer.reached(duration)) {
+            this.velocityLagPending = false;
+            return false;
+         }
+
+         return timingMatches;
+      } else {
+         double duration = this.lagDurationExplosion.getValue();
+         if (duration <= 0.0 || !this.explosionLagPending) {
+            return false;
+         }
+
+         if (this.explosionLagTimer.reached(duration)) {
+            this.explosionLagPending = false;
+            return false;
+         }
+
+         return timingMatches;
       }
    }
 

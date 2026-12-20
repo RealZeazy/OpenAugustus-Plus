@@ -95,6 +95,7 @@ public class MinecraftTargetHudMode extends AbstractTargetHudMode {
             n = -145 / b5;
             fontRendererObj.drawString(name2, n, -45 / b5, this.textColor.getColorInt((byte)0));
             GlStateManager.popMatrix();
+            this.renderDistanceText(clientPlayer, 44.0, -45.0, AbstractTargetHudMode.DISTANCE_ALIGN_RIGHT);
          }
 
          this.renderHealthBar(clientPlayer, shaderRenderPass);

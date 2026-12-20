@@ -1,6 +1,7 @@
 package net.augustus.modules.latency;
 
 import java.awt.Color;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import net.augustus.modules.Categorys;
@@ -41,6 +42,8 @@ import net.augustus.utils.player.PlayerUtil;
 import net.augustus.viaversion.packet.C0APacketSwingHand;
 import net.augustus.events.listeners.TickListener;
 import net.augustus.settings.TargetSelectionSettings;
+import net.augustus.settings.ShowSettings;
+import net.minecraft.client.gui.ScaledResolution;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.settings.BooleanValue;
@@ -128,6 +131,10 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
    private final TimeHelper betweenLagsTimer;
    private int lagPacketCount;
    private int effectiveLagPackets;
+   private final ShowSettings show;
+   private final TimeHelper showStopwatch;
+   private boolean showActive;
+   private long showElapsedMs;
    private boolean incomingReady;
    private boolean outgoingReady;
    private boolean attackSentInLag;
@@ -267,6 +274,22 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
       this.gommeAttacked = false;
       this.pingModeActive = true;
       this.classicBacktrackActive = false;
+      this.showStopwatch = new TimeHelper();
+      this.showActive = false;
+      this.showElapsedMs = 0L;
+      this.show = new ShowSettings(
+         this,
+         null,
+         true,
+         new String[]{"Hold", "Holding", "Custom"},
+         "Hold",
+         true,
+         new String[]{"Text", "MS", "Range"},
+         "MS",
+         true,
+         new String[]{"Left", "Holding"},
+         "Left"
+      );
    }
 
    @Override
@@ -290,6 +313,7 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
    public void onDisable() {
       this.targetSelection.setCurrentTarget((Entity)null);
       this.currentTarget = null;
+      this.resetShowTimer();
    }
 
    @Override
@@ -307,6 +331,13 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
    public void onLoadWorld(EventLoadWorld event) {
       this.currentTarget = null;
       this.targetSelection.setCurrentTarget((Entity)null);
+      this.resetShowTimer();
+   }
+
+   private void resetShowTimer() {
+      this.showStopwatch.reset();
+      this.showActive = false;
+      this.showElapsedMs = 0L;
    }
 
    @Override
@@ -350,7 +381,6 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
             break;
          case "BackTrack":
             EntityLivingBase currentTarget3 = this.currentTarget;
-            this.setSuffix(Math.max(0, this.currentDelayMs) + " ms");
             if (theWorld == null || thePlayer == null || thePlayer.ticksExisted < 10 || theWorld.loadedEntityList == null) {
                return;
             }
@@ -430,7 +460,6 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
             break;
          case "Ping":
             EntityLivingBase currentTarget4 = this.currentTarget;
-            this.setSuffix(this.pingDelay.getLastIntValue() + " ms");
             if (currentTarget4 != null && theWorld != null && thePlayer != null && thePlayer.ticksExisted >= 10 && theWorld.loadedEntityList != null && currentTarget4.interpolatedServerPos != null) {
                Vec3 positionEyes2 = thePlayer.getPositionEyes(1.0F);
                Vec3 vec = RotationUtil.clampPointToBox(positionEyes2, RotationUtil.createEntityBoxAt(currentTarget4, this.getServerEntityPos(currentTarget4)));
@@ -441,17 +470,24 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
                   if (this.betweenBacktracksTimer.reached(this.delayBetweenBacktrackPing.getValue()) && this.checkHurtTimeCondition(thePlayer)) {
                      if (this.checkAbortAndStartDistance(thePlayer, ClientManagers.moduleManager.packetHandler.isDelayingIncoming(), currentTarget4)) {
                         if (this.isWithinMaxHitRange(thePlayer, currentTarget4)) {
-                           if (this.dynamicPing.getValue()) {
-                              if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || positionEyes2.distanceTo(vec2) > 3.0) {
-                                 event.setIncomingDelayWithTarget(this.pingDelay.getLastIntValue(), currentTarget4, 3.0);
+                           int pingDelayMs = this.pingDelay.getLastIntValue();
+                           if (pingDelayMs > 0) {
+                              if (this.dynamicPing.getValue()) {
+                                 if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || positionEyes2.distanceTo(vec2) > 3.0) {
+                                    event.setIncomingDelayWithTarget(pingDelayMs, currentTarget4, 3.0);
+                                 } else {
+                                    this.pingModeActive = false;
+                                    this.backtracking = false;
+                                    return;
+                                 }
+                              } else {
+                                 event.setIncomingDelayMs(pingDelayMs);
                               }
-                           } else {
-                              event.setIncomingDelayMs(this.pingDelay.getLastIntValue());
-                           }
 
-                           this.pingModeActive = true;
-                           this.backtracking = true;
-                           return;
+                              this.pingModeActive = true;
+                              this.backtracking = true;
+                              return;
+                           }
                         }
                      }
                   }
@@ -517,7 +553,6 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
       }
 
       if (this.mode.getSelectedValue().equals("ClassicBackTrack") && this.currentTarget != null) {
-         this.setSuffix(Math.max(0, this.classicBackTrackDelay.getLastIntValue()) + " ms");
          double posZ = this.currentTarget.posZ;
          double posY = this.currentTarget.posY;
          double posX = this.currentTarget.posX;
@@ -567,6 +602,7 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
       EntityLivingBase currentTarget2 = this.currentTarget;
       this.targetSelection.setCurrentTarget(currentTarget2);
       this.currentTarget = this.findTarget();
+      this.updateShow(null, false);
       switch (this.mode.getSelectedValue()) {
          case "BackTrack":
             if (this.currentTarget != null) {
@@ -576,7 +612,6 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
             }
             break;
          case "Gomme":
-            this.setSuffix(this.lagPackets.getValue() + "");
             if (mc.getTimer().elapsedTicks >= 1 && mc.theWorld != null) {
                this.gommeLagTicks = this.gommeLagTicks + mc.getTimer().elapsedTicks;
                boolean flag = false;
@@ -662,7 +697,6 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
 
       switch (this.mode.getSelectedValue()) {
          case "LagTrack":
-            this.setSuffix(this.maxLagPackets.getLastIntValue() + "");
             EntityPlayerSP thePlayer = mc.thePlayer;
             WorldClient theWorld = mc.theWorld;
             if (theWorld == null || thePlayer == null || thePlayer.ticksExisted < 10 || theWorld.loadedEntityList == null) {
@@ -750,6 +784,66 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
          }
 
          RenderUtil.end3DRender();
+      }
+   }
+
+   @Override
+   public void onRender(float f, ScaledResolution sr) {
+      this.updateShow(sr, true);
+   }
+
+   private boolean isShowActive() {
+      if (mc.thePlayer == null || ClientManagers.moduleManager == null || ClientManagers.moduleManager.packetHandler == null) {
+         return false;
+      }
+
+      PacketHandler packetHandler = ClientManagers.moduleManager.packetHandler;
+      boolean incoming = packetHandler.hasQueuedIncomingPackets();
+      boolean outgoing = packetHandler.hasQueuedOutgoingPackets();
+      if (this.mode.getSelectedValue().equals("LagTrack")) {
+         return outgoing && (this.lagTrackActive || this.backtracking);
+      } else if (this.mode.getSelectedValue().equals("Gomme")) {
+         return outgoing && (this.gommeDelaying || this.backtracking);
+      } else if (this.mode.getSelectedValue().equals("ClassicBackTrack")) {
+         return incoming && this.classicBacktrackActive;
+      } else if (this.mode.getSelectedValue().equals("Ping")) {
+         return incoming && (this.pingModeActive || this.backtracking);
+      } else {
+         return incoming && this.backtracking;
+      }
+   }
+
+   private void updateShow(ScaledResolution sr, boolean renderHud) {
+      if (mc.thePlayer == null) {
+         return;
+      }
+
+      boolean actualActive = this.isShowActive();
+      if (actualActive) {
+         if (!this.showActive) {
+            this.showStopwatch.reset();
+            this.showActive = true;
+         }
+
+         this.showElapsedMs = this.showStopwatch.getTime();
+      } else {
+         this.resetShowTimer();
+      }
+
+      boolean displayActive = this.showActive && this.showElapsedMs > 0L;
+      String msText = this.showElapsedMs + " ms";
+      String range = "0.00 blocks";
+      if (this.currentTarget != null) {
+         Vec3 serverPos = this.getServerEntityPos(this.currentTarget);
+         double dx = serverPos.xCoord - this.currentTarget.realPosX;
+         double dy = serverPos.yCoord - this.currentTarget.realPosY;
+         double dz = serverPos.zCoord - this.currentTarget.realPosZ;
+         range = String.format(Locale.ROOT, "%.2f blocks", Math.sqrt(dx * dx + dy * dy + dz * dz));
+      }
+
+      this.show.updateArrayList(this, displayActive, msText, msText, range);
+      if (renderHud && sr != null) {
+         this.show.renderHud(sr, displayActive, msText, msText, range);
       }
    }
 

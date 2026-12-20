@@ -69,6 +69,9 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    private SmoothScrollBar categoryScrollBar;
    private final StringProperty selectedCategory;
    private SmoothScrollBar moduleScrollBar;
+   private long tabAnimationStartMs;
+   private int tabAnimationDirection = 1;
+   private boolean tabAnimationActive;
 
    private void handleCategoryContextMenuClick(int n, int n2) {
       if (this.contextMenuCategory != null) {
@@ -212,6 +215,9 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          );
          int n19 = 0;
          List<Module> visibleModules = this.getVisibleModules();
+         int tabOffset = this.getTabAnimationOffset();
+         GL11.glPushMatrix();
+         GL11.glTranslatef((float)tabOffset, 0.0F, 0.0F);
 
          for (Module module2 : visibleModules) {
             if (!module2.isHiddenInGui()) {
@@ -229,6 +235,8 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          if (visibleModules.isEmpty()) {
             this.moduleFont.drawString("No module found", 20.0, 40.0, ColorUtil.applyAlphaMask(colorInt2, 150));
          }
+
+         GL11.glPopMatrix();
 
          categoryScrollBar2 = this.moduleScrollBar;
          n13 = this.getHeight() - this.cornerRadius;
@@ -717,7 +725,47 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       return this.moduleFont;
    }
 
+   private int getTabAnimationOffset() {
+      if (!this.tabAnimationActive) {
+         return 0;
+      }
+
+      ClickGui clickGui = ClientManagers.moduleManager != null ? ClientManagers.moduleManager.clickGui : null;
+      if (clickGui == null || !clickGui.animation.getValue() || !clickGui.tabAnimation.getValue()) {
+         this.tabAnimationActive = false;
+         return 0;
+      }
+
+      long duration = (long)Math.max(50.0, clickGui.tabAnimationDuration.getValue());
+      double progress = Math.min(1.0, (double)(System.currentTimeMillis() - this.tabAnimationStartMs) / (double)duration);
+      double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
+      if (progress >= 1.0) {
+         this.tabAnimationActive = false;
+         return 0;
+      }
+
+      return (int)Math.round(-(double)this.tabAnimationDirection * clickGui.tabAnimationDistance.getValue() * (1.0 - eased));
+   }
+
    public void setSelectedCategory(CategoryTabButton categoryTabButton) {
+      if (categoryTabButton == null) {
+         return;
+      }
+
+      CategoryTabButton previous = this.selectedCategory2;
+      if (previous != null && previous != categoryTabButton && ClientManagers.moduleManager != null) {
+         ClickGui clickGui = ClientManagers.moduleManager.clickGui;
+         if (clickGui != null && clickGui.animation.getValue() && clickGui.tabAnimation.getValue()) {
+            int oldIndex = this.categoryTabs.indexOf(previous);
+            int newIndex = this.categoryTabs.indexOf(categoryTabButton);
+            if (oldIndex >= 0 && newIndex >= 0 && oldIndex != newIndex) {
+               this.tabAnimationDirection = newIndex > oldIndex ? 1 : -1;
+               this.tabAnimationStartMs = System.currentTimeMillis();
+               this.tabAnimationActive = true;
+            }
+         }
+      }
+
       this.selectedCategory2 = categoryTabButton;
    }
 
@@ -830,7 +878,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                         this.lastSearchText = "";
                         int moduleScrollOffset2 = this.moduleScrollOffset;
                         this.selectedCategory2.setScrollOffset(moduleScrollOffset2);
-                        this.selectedCategory2 = categoryTabButton;
+                        this.setSelectedCategory(categoryTabButton);
                         this.moduleScrollOffset = wasSearching ? 0 : categoryTabButton.getScrollOffset();
                         this.moduleScrollBar.resetPendingScroll();
                      }

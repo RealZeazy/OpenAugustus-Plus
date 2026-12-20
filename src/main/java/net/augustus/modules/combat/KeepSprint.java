@@ -9,7 +9,9 @@ import net.augustus.utils.combat.CombatOptimizationUtil;
 import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.network.play.client.C0BPacketEntityAction;
 import net.minecraft.util.MovingObjectPosition;
 
 public class KeepSprint extends Module implements AttackSlowdownListener {
@@ -18,14 +20,24 @@ public class KeepSprint extends Module implements AttackSlowdownListener {
    private final DoubleValue moveSlowdownInAir;
    private final BooleanValue sprintOnGroundInAir;
    private final BooleanValue smart;
+   private final BooleanValue legit;
+   private final DoubleValue legitSlowdownOnGround;
+   private final DoubleValue legitSlowdownInAir;
 
    public KeepSprint() {
        super("KeepSprint", "BeibehaltenSprinten", new Color(66, 132, 245), Categorys.COMBAT);
-      this.moveSlowdownOnGround = new DoubleValue(this, "MoveSlowdownOnGround", 1.0, 0.0, 1.0, 2);
+      this.legit = new BooleanValue(this, "Legit", false);
+      this.moveSlowdownOnGround = (DoubleValue)new DoubleValue(this, "MoveSlowdownOnGround", 1.0, 0.0, 1.0, 2)
+         .visibleWhen(() -> !this.legit.getValue());
       this.sprintOnGround = new BooleanValue(this, "SprintOnGround", true);
-      this.moveSlowdownInAir = new DoubleValue(this, "MoveSlowdownInAir", 1.0, 0.0, 1.0, 2);
+      this.moveSlowdownInAir = (DoubleValue)new DoubleValue(this, "MoveSlowdownInAir", 1.0, 0.0, 1.0, 2)
+         .visibleWhen(() -> !this.legit.getValue());
       this.sprintOnGroundInAir = new BooleanValue(this, "SprintOnGroundInAir", true);
       this.smart = new BooleanValue(this, "Smart", true);
+      this.legitSlowdownOnGround = (DoubleValue)new DoubleValue(this, "LegitSlowdownOnGround", 0.85, 0.6, 1.0, 2)
+         .visibleWhen(() -> this.legit.getValue());
+      this.legitSlowdownInAir = (DoubleValue)new DoubleValue(this, "LegitSlowdownInAir", 0.85, 0.6, 1.0, 2)
+         .visibleWhen(() -> this.legit.getValue());
    }
 
    public void onEnable() {
@@ -38,10 +50,10 @@ public class KeepSprint extends Module implements AttackSlowdownListener {
       this.toggleEventSubscription((byte)2, (byte)10);
    }
 
-   public void onAttackSlowdown(EventAttackSlowdown event) {
+   private boolean shouldKeepSprint(EventAttackSlowdown event) {
       if (this.smart.getValue()) {
          if (event.isSimulated()) {
-            return;
+            return false;
          }
 
          MovingObjectPosition objectMouseOver = mc.objectMouseOver;
@@ -49,18 +61,43 @@ public class KeepSprint extends Module implements AttackSlowdownListener {
             EntityLivingBase activeTargetOrDefault = CombatTargetUtil.getActiveTargetOrDefault(objectMouseOver.entityHit instanceof EntityLivingBase ? (EntityLivingBase)objectMouseOver.entityHit : null);
             if (activeTargetOrDefault != null) {
                if (!CombatOptimizationUtil.shouldReduceSprintKnockback(activeTargetOrDefault, mc.thePlayer.rotationYaw)) {
-                  return;
+                  return false;
                }
             }
          }
       }
 
+      return true;
+   }
+
+   private void resyncSprint() {
+      EntityPlayerSP player = mc.thePlayer;
+      if (player == null || !player.isSprinting()) {
+         return;
+      }
+
+      player.sendQueue.addToSendQueue(new C0BPacketEntityAction(player, C0BPacketEntityAction.Action.STOP_SPRINTING));
+      player.sendQueue.addToSendQueue(new C0BPacketEntityAction(player, C0BPacketEntityAction.Action.START_SPRINTING));
+      player.setServerSprintState(true);
+   }
+
+   public void onAttackSlowdown(EventAttackSlowdown event) {
+      if (!this.shouldKeepSprint(event)) {
+         return;
+      }
+
+      boolean keepSprint;
       if (mc.thePlayer.onGround) {
-         event.setSlowDownFactor(this.moveSlowdownOnGround.getValue());
-         event.setSprint(this.sprintOnGround.getValue());
+         event.setSlowDownFactor(this.legit.getValue() ? this.legitSlowdownOnGround.getValue() : this.moveSlowdownOnGround.getValue());
+         keepSprint = this.sprintOnGround.getValue();
       } else {
-         event.setSlowDownFactor(this.moveSlowdownInAir.getValue());
-         event.setSprint(this.sprintOnGroundInAir.getValue());
+         event.setSlowDownFactor(this.legit.getValue() ? this.legitSlowdownInAir.getValue() : this.moveSlowdownInAir.getValue());
+         keepSprint = this.sprintOnGroundInAir.getValue();
+      }
+
+      event.setSprint(keepSprint);
+      if (this.legit.getValue() && keepSprint && !event.isSimulated()) {
+         this.resyncSprint();
       }
    }
 

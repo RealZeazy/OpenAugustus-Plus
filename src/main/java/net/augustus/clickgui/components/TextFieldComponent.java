@@ -38,6 +38,11 @@ public class TextFieldComponent extends GuiComponent {
       this.selectionAnchor = this.cursorIndex;
    }
 
+   public void selectAll() {
+      this.selectionAnchor = 0;
+      this.cursorIndex = this.textBuffer.length();
+   }
+
    private void insertFilteredText(String str) {
       StringBuilder sb = new StringBuilder(this.textBuffer.getCachedText());
       int n = Math.min(this.cursorIndex, this.selectionAnchor);

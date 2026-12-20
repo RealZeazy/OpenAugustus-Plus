@@ -3,6 +3,7 @@ package net.augustus.modules.latency;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
@@ -39,6 +40,7 @@ import net.augustus.events.EventAttackEntity;
 import net.augustus.events.listeners.TickListener;
 import net.augustus.events.listeners.AttackEntityListener;
 import net.augustus.settings.TargetSelectionSettings;
+import net.augustus.settings.ShowSettings;
 import net.augustus.settings.options.PingFlushConditionOption;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.events.EventMotion;
@@ -48,11 +50,16 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityPotion;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemEnderPearl;
+import net.minecraft.item.ItemFireball;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
@@ -62,6 +69,7 @@ import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.network.play.client.C0DPacketCloseWindow;
 import net.minecraft.network.play.client.C0EPacketClickWindow;
 import net.minecraft.network.play.server.S07PacketRespawn;
+import net.minecraft.network.play.server.S0BPacketAnimation;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
 import net.minecraft.network.play.server.S27PacketExplosion;
@@ -108,6 +116,14 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
    private final AtomicBoolean hurtTimeCounted;
    private volatile boolean targetMovedAway;
    private volatile boolean incomingProjectileDetected;
+   private final ShowSettings show;
+   private long lastOtherPlayerAttackTimeMs = -1L;
+   private BooleanValue forceFlushOnAttack;
+   private BooleanValue ignoreFlushConditionOnMoveForward;
+   private DoubleValue moveForwardSpeed;
+   private volatile boolean playerVelocityForwardCheckActive;
+   private volatile long playerVelocityForwardCheckStartMs;
+   private static final long PLAYER_VELOCITY_FORWARD_CHECK_WINDOW_MS = 1500L;
 
    public Ping() {
        super("Ping", "Verzögerung", new Color(235, 64, 52), Categorys.LATENCY);
@@ -185,13 +201,32 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
          doubleValue2 = (SettingGroup)doubleValue2.withDisplayName(pingFlushConditionOption.getName());
          SettingGroup doubleValue3 = doubleValue2.visibleWhen(pingFlushConditionOption::isSelected);
          PingFlushConditionOption.setFlushDurationSetting(pingFlushConditionOption, new DoubleValue(this, "FlushDuration" + pingFlushConditionOption.getName(), 200.0, 20.0, 1000.0, 0, doubleValue3).named("FlushCondition"));
+         PingFlushConditionOption.setIgnoreFlushConditionSetting(
+            pingFlushConditionOption,
+            new DoubleValue(this, "IgnoreFlushCondition" + pingFlushConditionOption.getName(), 0.0, 0.0, 1000.0, 0, doubleValue3)
+               .named("IgnoreFlushCondition")
+               .withStep(10.0)
+         );
+         if (pingFlushConditionOption == PingFlushConditionOption.PLAYER_VELOCITY) {
+            this.ignoreFlushConditionOnMoveForward = new BooleanValue(this, "IgnoreFlushConditionOnMoveForward", false, doubleValue3);
+            this.moveForwardSpeed = (DoubleValue)new DoubleValue(this, "MoveForwardSpeed", 3.0, 0.0, 5.7, 1, doubleValue3)
+               .named("Speed")
+               .withStep(0.1)
+               .visibleWhen(() -> pingFlushConditionOption.isSelected() && this.ignoreFlushConditionOnMoveForward.getValue());
+         } else if (pingFlushConditionOption == PingFlushConditionOption.ATTACK) {
+            this.forceFlushOnAttack = new BooleanValue(this, "ForcefullyFlushOnAttack", false, doubleValue3);
+            this.forceFlushOnAttack.setDisplayName("Forcefully flush on Attack");
+         }
       }
+
+      this.show = new ShowSettings(this, null, false, null, null, true, new String[]{"MS", "Range"}, "MS", false, null, null);
    }
 
    @Override
    public void onEnable() {
       this.sendChatMessage2("Ping");
       this.combatPaused.set(false);
+      this.playerVelocityForwardCheckActive = false;
       this.outgoingController.resetAccelerationState();
       this.incomingController.resetAccelerationState();
    }
@@ -200,6 +235,7 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
    public void onDisable() {
       this.sendChatMessage2("Pong");
       this.renderedTargets.clear();
+      this.playerVelocityForwardCheckActive = false;
    }
 
    @Override
@@ -267,19 +303,18 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
 
    @Override
    public void onClick(EventClick event) {
-      if (PingFlushConditionOption.HOLDING_BLOCKS.isSelected()
-         && mc.thePlayer != null
+      if (mc.thePlayer != null
          && mc.thePlayer.getCurrentEquippedItem() != null
          && mc.thePlayer.getCurrentEquippedItem().getItem() instanceof ItemBlock) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.HOLDING_BLOCKS).reset();
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.HOLDING_BLOCKS);
       }
    }
 
    @Override
    public void onMotion(EventMotion event) {
       if (mc.thePlayer != null) {
-         if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SPRINT_RESET) && mc.thePlayer.isSprinting() != mc.thePlayer.isServerSprintState()) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SPRINT_RESET).reset();
+         if (mc.thePlayer.isSprinting() != mc.thePlayer.isServerSprintState()) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.SPRINT_RESET);
          }
 
          if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SPLASH_POTION)) {
@@ -287,27 +322,36 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
                double distanceToEntity = (double)mc.thePlayer.getDistanceToEntity((Entity)obj2);
                double distance2DToEntity = (double)mc.thePlayer.getDistance2DToEntity((Entity)obj2);
                if (distanceToEntity < 2.0 && distance2DToEntity < 1.0) {
-                  PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SPLASH_POTION).reset();
+                  PingFlushConditionOption.tryFlush(PingFlushConditionOption.SPLASH_POTION);
                }
             });
          }
 
-         if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.OPEN_GUI) && !mc.isNotInGui()) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.OPEN_GUI).reset();
+         if (!mc.isNotInGui()) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.OPEN_GUI);
          }
 
-         if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.STANDING_STILL) && !MoveUtil.isMoving()) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.STANDING_STILL).reset();
+         if (!MoveUtil.isMoving()) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.STANDING_STILL);
          }
 
-         if (BlockUtil.isScaffoldActiveAndValid() && PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SCAFFOLD_TOGGLED)) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SCAFFOLD_TOGGLED).reset();
+         if (BlockUtil.isScaffoldActiveAndValid()) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.SCAFFOLD_TOGGLED);
          }
 
-         if (PingFlushConditionOption.USE_ITEM.isSelected() && mc.thePlayer.isUsingItem()) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.USE_ITEM).reset();
+         if (mc.thePlayer.isUsingItem()) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.USE_ITEM);
          }
 
+         if (!mc.thePlayer.onGround && mc.thePlayer.motionY < 0.0) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.FALL);
+         }
+
+         if (mc.thePlayer.posY < 0.0) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.VOID_FALL);
+         }
+
+         this.handlePlayerVelocityForwardCheck();
          if (mc.getNetHandler() != null && mc.getNetHandler().getNetworkManager() != null) {
             mc.getNetHandler().getNetworkManager().receivePacketAsync(new PacketFlushMarker());
             mc.getNetHandler().getNetworkManager().sendPacket(new PacketFlushMarker());
@@ -326,10 +370,12 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.lastAttackedTarget = null;
+      this.playerVelocityForwardCheckActive = false;
    }
 
    @Override
    public void onTick2() {
+      this.updateShow(null, false);
       this.renderedTargets.clear();
       boolean flag = false;
       if (this.targetTimeoutTimer.reached2(2000L)) {
@@ -481,6 +527,37 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
    }
 
    @Override
+   public void onRender(float f, ScaledResolution sr) {
+      this.updateShow(sr, true);
+   }
+
+   private void updateShow(ScaledResolution sr, boolean renderHud) {
+      EntityPlayerSP player = mc.thePlayer;
+      if (player == null) {
+         return;
+      }
+
+      int incoming = Math.max(0, this.incomingController.getCurrentDelayMs());
+      int outgoing = Math.max(0, this.outgoingController.getCurrentDelayMs());
+      int totalMs = incoming + outgoing;
+      boolean active = true;
+      String msText = totalMs + " ms";
+      String rangeText = "0.00 blocks";
+      Vec3 serverPos = player.getServerPos();
+      if (serverPos != null) {
+         double dx = serverPos.xCoord - player.posX;
+         double dy = serverPos.yCoord - player.posY;
+         double dz = serverPos.zCoord - player.posZ;
+         rangeText = String.format(Locale.ROOT, "%.2f blocks", Math.sqrt(dx * dx + dy * dy + dz * dz));
+      }
+
+      this.show.updateArrayList(this, active, msText, null, rangeText);
+      if (renderHud && sr != null) {
+         this.show.renderHud(sr, active, msText, null, rangeText);
+      }
+   }
+
+   @Override
    public boolean needsImmediateRender(EntityLivingBase entity) {
       return entity == mc.thePlayer || this.isPlayerModelEspMode(this.targetESP) && ClientManagers.moduleManager.packetHandler.isDelayingIncoming();
    }
@@ -513,59 +590,146 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
          this.combatStartTimer.reset();
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.ATTACK) && packet instanceof C02PacketUseEntity && ((C02PacketUseEntity)packet).getAction() == C02PacketUseEntity.Action.ATTACK) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.ATTACK).reset();
+      if (packet instanceof C02PacketUseEntity && ((C02PacketUseEntity)packet).getAction() == C02PacketUseEntity.Action.ATTACK) {
+         if (this.shouldFlushOnAttack((C02PacketUseEntity)packet)) {
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.ATTACK);
+         }
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.INVENTORY_ACTIONS) && (packet instanceof C0EPacketClickWindow || packet instanceof C0DPacketCloseWindow)) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.INVENTORY_ACTIONS).reset();
+      if (packet instanceof C0EPacketClickWindow || packet instanceof C0DPacketCloseWindow) {
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.INVENTORY_ACTIONS);
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.BREAK_BLOCKS) && packet instanceof C07PacketPlayerDigging) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.BREAK_BLOCKS).reset();
+      if (packet instanceof C07PacketPlayerDigging) {
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.BREAK_BLOCKS);
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PROJECTILE) && packet instanceof C03PacketPlayer && this.incomingProjectileDetected) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.PROJECTILE).reset();
+      if (packet instanceof C03PacketPlayer && this.incomingProjectileDetected) {
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.PROJECTILE);
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SLOT_SWITCH) && packet instanceof C09PacketHeldItemChange) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SLOT_SWITCH).reset();
+      if (packet instanceof C09PacketHeldItemChange) {
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.SLOT_SWITCH);
       }
 
-      if (packet instanceof C08PacketPlayerBlockPlacement && PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PLACE_BLOCK)) {
+      if (packet instanceof C08PacketPlayerBlockPlacement) {
          C08PacketPlayerBlockPlacement packet2 = (C08PacketPlayerBlockPlacement)packet;
+         ItemStack heldStack = packet2.getStack();
+         if (heldStack != null) {
+            if (heldStack.getItem() instanceof ItemEnderPearl) {
+               PingFlushConditionOption.tryFlush(PingFlushConditionOption.PEARL);
+            }
+
+            if (heldStack.getItem() instanceof ItemFireball) {
+               PingFlushConditionOption.tryFlush(PingFlushConditionOption.FIREBALL);
+            }
+         }
+
          if (packet2.getPlacedBlockOffsetX() != 0.0F
             && packet2.getPlacedBlockOffsetY() != 0.0F
             && packet2.getPlacedBlockOffsetZ() != 0.0F
             && packet2.getPlacedBlockDirection() != 255) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.PLACE_BLOCK).reset();
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.PLACE_BLOCK);
          }
       }
    }
 
    private void handleIncomingFlushTriggers(Packet packet) {
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.VELOCITY) && packet instanceof S12PacketEntityVelocity) {
+      if (packet instanceof S0BPacketAnimation && mc.theWorld != null && mc.thePlayer != null) {
+         S0BPacketAnimation animation = (S0BPacketAnimation)packet;
+         Entity entity = mc.theWorld.getEntityByID(animation.getEntityID());
+         if (animation.getAnimationType() == 0 && entity instanceof EntityPlayer && entity != mc.thePlayer) {
+            this.lastOtherPlayerAttackTimeMs = System.currentTimeMillis();
+         }
+      }
+
+      if (packet instanceof S12PacketEntityVelocity) {
          S12PacketEntityVelocity packet2 = (S12PacketEntityVelocity)packet;
          EntityPlayerSP thePlayer = mc.thePlayer;
          if (thePlayer != null && packet2.getEntityID() == thePlayer.getEntityId()) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.VELOCITY).reset();
+            boolean fromPlayer = this.lastOtherPlayerAttackTimeMs > 0L && System.currentTimeMillis() - this.lastOtherPlayerAttackTimeMs <= 500L;
+            if (fromPlayer) {
+               PingFlushConditionOption.tryFlush(PingFlushConditionOption.PLAYER_VELOCITY);
+               if (this.ignoreFlushConditionOnMoveForward != null
+                  && this.ignoreFlushConditionOnMoveForward.getValue()
+                  && PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PLAYER_VELOCITY)) {
+                  this.playerVelocityForwardCheckActive = true;
+                  this.playerVelocityForwardCheckStartMs = System.currentTimeMillis();
+               }
+            } else {
+               PingFlushConditionOption.tryFlush(PingFlushConditionOption.ANY_VELOCITY);
+            }
          }
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.EXPLOSION) && packet instanceof S27PacketExplosion) {
+      if (packet instanceof S27PacketExplosion) {
          S27PacketExplosion packet3 = (S27PacketExplosion)packet;
          if (packet3.getMotionX() != 0.0F || packet3.getMotionY() != 0.0F || packet3.getMotionZ() != 0.0F) {
-            PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.EXPLOSION).reset();
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.EXPLOSION);
          }
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.TELEPORT) && packet instanceof S08PacketPlayerPosLook) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.TELEPORT).reset();
+      if (packet instanceof S08PacketPlayerPosLook) {
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.TELEPORT);
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.WORLD_CHANGE) && packet instanceof S07PacketRespawn) {
-         PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.WORLD_CHANGE).reset();
+      if (packet instanceof S07PacketRespawn) {
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.WORLD_CHANGE);
+      }
+   }
+
+   private boolean shouldFlushOnAttack(C02PacketUseEntity packet) {
+      if (this.forceFlushOnAttack == null || !this.forceFlushOnAttack.getValue()) {
+         return true;
+      }
+
+      if (mc.theWorld == null) {
+         return false;
+      }
+
+      Entity targetEntity = packet.getEntityFromWorld(mc.theWorld);
+      if (!(targetEntity instanceof EntityLivingBase) || targetEntity == mc.thePlayer) {
+         return false;
+      }
+
+      EntityLivingBase target = (EntityLivingBase)targetEntity;
+      if (!target.isEntityAlive()) {
+         return false;
+      }
+
+      // hurtTime == 0 is the normal new-hit window. The hurtResistantTime check also matches the
+      // vanilla condition that decides whether a hurt sound plays.
+      return target.hurtTime == 0 || (float)target.hurtResistantTime <= (float)target.maxHurtResistantTime / 2.0F;
+   }
+
+   private void handlePlayerVelocityForwardCheck() {
+      if (!this.playerVelocityForwardCheckActive) {
+         return;
+      }
+
+      EntityPlayerSP player = mc.thePlayer;
+      if (player == null
+         || this.ignoreFlushConditionOnMoveForward == null
+         || !this.ignoreFlushConditionOnMoveForward.getValue()
+         || !PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PLAYER_VELOCITY)) {
+         this.playerVelocityForwardCheckActive = false;
+         return;
+      }
+
+      if (System.currentTimeMillis() - this.playerVelocityForwardCheckStartMs > PLAYER_VELOCITY_FORWARD_CHECK_WINDOW_MS) {
+         this.playerVelocityForwardCheckActive = false;
+         return;
+      }
+
+      if (player.moveForward <= 0.0F) {
+         return;
+      }
+
+      double yawRadians = Math.toRadians((double)player.rotationYaw);
+      double forwardSpeed = (player.motionX * -Math.sin(yawRadians) + player.motionZ * Math.cos(yawRadians)) * 20.0;
+      if (forwardSpeed > this.moveForwardSpeed.getValue()) {
+         PingFlushConditionOption.tryFlushIgnoringCooldown(PingFlushConditionOption.PLAYER_VELOCITY);
+         this.playerVelocityForwardCheckActive = false;
       }
    }
 

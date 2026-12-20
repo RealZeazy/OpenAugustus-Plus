@@ -26,6 +26,7 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.options.PingFlushConditionOption;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -39,6 +40,8 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
 public class TimerRangeV2 extends Module implements GameLoopListener, PacketDelayListener, LoadWorldListener {
+   private final TimerRange owner;
+   private final SettingGroup parentGroup;
    private final BooleanValue dynamicLagTicks;
    private final DoubleValue lagTickDiff;
    private final DoubleValue lagTicks;
@@ -71,30 +74,32 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    private AxisAlignedBB predictedTargetBox;
    private boolean extremeDelayActive;
 
-   public TimerRangeV2() {
+   public TimerRangeV2(TimerRange owner, SettingGroup parentGroup) {
        super("TimerRangeV2", "ZeitDistanzV2", new Color(23, 233, 123), Categorys.LATENCY);
-      this.dynamicLagTicks = new BooleanValue(this, "DynamicLagTicks", true);
-      DoubleValue stringValue = new DoubleValue(this, "LagTickDiff", 3.0, 0.0, 10.0, 0);
+      this.owner = owner;
+      this.parentGroup = parentGroup;
+      this.dynamicLagTicks = new BooleanValue(this, "DynamicLagTicks", true, parentGroup);
+      DoubleValue stringValue = new DoubleValue(this, "LagTickDiff", 3.0, 0.0, 10.0, 0, parentGroup);
       BooleanValue dynamicLagTicks2 = this.dynamicLagTicks;
       this.dynamicLagTicks.getClass();
       this.lagTickDiff = stringValue.visibleWhen(() -> dynamicLagTicks2.getValue());
-      DoubleValue stringValue2 = new DoubleValue(this, "LagTicks", 1.0, 0.0, 10.0, 0);
+      DoubleValue stringValue2 = new DoubleValue(this, "LagTicks", 1.0, 0.0, 10.0, 0, parentGroup);
       SettingVisibilityCondition condition2 = () -> {
          return !this.dynamicLagTicks.getValue();
       };
       this.lagTicks = stringValue2.visibleWhen(condition2);
-      this.timerTicks = new DoubleValue(this, "TimerTicks", 5.0, 0.0, 10.0, 0);
-      this.maxTargetHurttime = new DoubleValue(this, "MaxTargetHurttime", 3.0, 0.0, 10.0, 0);
-      this.delay = new DoubleValue(this, "Delay", 500.0, 0.0, 4000.0, 0);
-      this.correct = new BooleanValue(this, "Correct", false);
-      this.dynamic = new BooleanValue(this, "Dynamic", true);
-      this.accurate = new BooleanValue(this, "Accurate", false);
-      this.debug = new BooleanValue(this, "Debug", false);
-      this.onlyOnGround = new BooleanValue(this, "OnlyOnGround", false);
-      this.notInLiquid = new BooleanValue(this, "NotInLiquid", false);
-      this.fixMode = new StringValue(this, "FixMode", "None", new String[]{"None", "Fix1", "Fix2"});
-      this.extreme = new BooleanValue(this, "Extreme", false);
-      this.targets = new SettingGroup(this, "Targets");
+      this.timerTicks = new DoubleValue(this, "TimerTicks", 5.0, 0.0, 10.0, 0, parentGroup);
+      this.maxTargetHurttime = new DoubleValue(this, "MaxTargetHurttime", 3.0, 0.0, 10.0, 0, parentGroup);
+      this.delay = new DoubleValue(this, "Delay", 500.0, 0.0, 4000.0, 0, parentGroup);
+      this.correct = new BooleanValue(this, "Correct", false, parentGroup);
+      this.dynamic = new BooleanValue(this, "Dynamic", true, parentGroup);
+      this.accurate = new BooleanValue(this, "Accurate", false, parentGroup);
+      this.debug = new BooleanValue(this, "Debug", false, parentGroup);
+      this.onlyOnGround = new BooleanValue(this, "OnlyOnGround", false, parentGroup);
+      this.notInLiquid = new BooleanValue(this, "NotInLiquid", false, parentGroup);
+      this.fixMode = new StringValue(this, "FixMode", "None", new String[]{"None", "Fix1", "Fix2"}, parentGroup);
+      this.extreme = new BooleanValue(this, "Extreme", false, parentGroup);
+      this.targets = new SettingGroup(this, "Targets", parentGroup);
       this.onlyWhileKillAura = new BooleanValue(this, "OnlyWhileKillAura", true, this.targets);
       TargetSelectionSettings targetSelectionSettings = (new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter(), this.targets)).withSorting();
       SettingVisibilityCondition condition3 = () -> {
@@ -119,6 +124,11 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
       this.elapsedStageTicks = 0;
       this.predictedTargetBox = null;
       this.extremeDelayActive = false;
+   }
+
+   @Override
+   public boolean isShownInArrayList() {
+      return false;
    }
 
    @Override
@@ -210,6 +220,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
                if (this.canTimerTarget) {
                   this.stage = n > 0 ? 1 : 2;
                   this.elapsedStageTicks = 0;
+                  PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
                   if (this.debug.getValue()) {
                      short s = 13673;
                      this.sendChatMessage2("PreStop");

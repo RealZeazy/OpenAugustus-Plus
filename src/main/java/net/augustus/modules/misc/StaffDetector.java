@@ -72,7 +72,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.opengl.GL11;
 
 public class StaffDetector extends Module implements LoadWorldListener, RenderListener, PacketListener, TickListener {
-   private static final String STAFF_LISTS_DIR = ClientPaths.CLIENT_DIR + File.separator + "staffLists";
+   private static final String STAFF_LISTS_DIR = ClientPaths.CLIENT_DIR + File.separator + "stafflists";
    private final MultiOptionSetting modes;
    private final SettingGroup normalModeSettings;
    private final BooleanValue excludeRawUuids;
@@ -697,6 +697,10 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
          }).map(file3 -> file3.getName().substring(0, Math.max(0, file3.getName().length() - 4))).collect(Collectors.toList());
          boolean flag = list.contains(this.lists.getSelectedValue());
          String[] strings = (String[])list.toArray(new String[0]);
+         if (strings.length == 0) {
+            return;
+         }
+
          if (!flag) {
             String str = strings[0];
             this.lists.setSelectedValue(str);

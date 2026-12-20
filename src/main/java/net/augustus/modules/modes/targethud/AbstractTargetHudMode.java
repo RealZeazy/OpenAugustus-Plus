@@ -15,6 +15,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.player.EnumPlayerModelParts;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 
@@ -69,6 +70,12 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
             GlStateManager.scale(1.0 / (double)sr.getScaleFactor(), 1.0 / (double)sr.getScaleFactor(), 1.0);
             GlStateManager.translate((float)targetHudScreenPos.x, (float)targetHudScreenPos.y, 0.0F);
             double scale2 = this.getScale();
+            TargetHud targetHud = (TargetHud)this.parentModule;
+            if (targetHud.trackEntity.getValue() && mc.thePlayer != null) {
+               scale2 *= this.getDistanceScaleMultiplier(clientPlayer, targetHud.maxSize.getValue());
+            }
+
+            scale2 *= targetHud.getPulseScale();
             GlStateManager.scale(scale2, scale2, 1.0);
             double easedProgress = this.toggleAnimation.getEasedProgress();
             if (this.toggleAnimation.getLinearProgress() < 1.0) {
@@ -85,6 +92,17 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
 
    public double getScale() {
       return this.scale != null ? this.scale.getValue() : 1.0;
+   }
+
+   /**
+    * Distance scaling is a multiplier on top of the normal HUD scale. MaxSize is the maximum
+    * multiplier allowed (e.g. 2.0 means the HUD can never grow past 2x its normal size).
+    */
+   public double getDistanceScaleMultiplier(AbstractClientPlayer clientPlayer, double maxSize) {
+      double distance = Math.max(1.0, (double)mc.thePlayer.getDistanceToEntity(clientPlayer));
+      double maxMultiplier = Math.max(0.1, maxSize);
+      double minMultiplier = Math.min(0.4, maxMultiplier);
+      return MathHelper.clamp_double(4.0 / distance, minMultiplier, maxMultiplier);
    }
 
    public void onTargetChanged(AbstractClientPlayer clientPlayer) {
@@ -151,6 +169,50 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
 
    public float getPlayerHealth(AbstractClientPlayer clientPlayer) {
       return PlayerUtil.getPlayerHealthByMode(((TargetHud)this.parentModule).healthMode, clientPlayer);
+   }
+
+   public static final int DISTANCE_ALIGN_LEFT = 0;
+   public static final int DISTANCE_ALIGN_CENTER = 1;
+   public static final int DISTANCE_ALIGN_RIGHT = 2;
+
+   public void renderDistanceText(AbstractClientPlayer clientPlayer, double x, double y, int alignment) {
+      TargetHud targetHud = (TargetHud)this.parentModule;
+      if (!targetHud.distance.getValue() || clientPlayer == null || mc.thePlayer == null) {
+         return;
+      }
+
+      float textScale = (float)targetHud.distanceScale.getValue();
+      if (textScale <= 0.01F) {
+         return;
+      }
+
+      String text = targetHud.getDistanceText(clientPlayer);
+      if (text.isEmpty()) {
+         return;
+      }
+
+      int color = targetHud.distanceColor.getColorInt((byte)0);
+      GlStateManager.enableTexture2D();
+      GlStateManager.enableBlend();
+      GlStateManager.tryBlendFuncSeparate(770, 771, 1, 1);
+      GlStateManager.pushMatrix();
+      GlStateManager.scale(textScale, textScale, 1.0F);
+      float drawX = (float)(x / (double)textScale);
+      float drawY = (float)(y / (double)textScale);
+      if (alignment == DISTANCE_ALIGN_CENTER) {
+         drawX -= (float)mc.fontRendererObj.getStringWidth(text) / 2.0F;
+      } else if (alignment == DISTANCE_ALIGN_RIGHT) {
+         drawX -= (float)mc.fontRendererObj.getStringWidth(text);
+      }
+
+      if (targetHud.distanceShadow.getValue()) {
+         mc.fontRendererObj.drawStringWithShadow(text, drawX, drawY, color);
+      } else {
+         mc.fontRendererObj.drawString(text, (int)drawX, (int)drawY, color);
+      }
+
+      GlStateManager.popMatrix();
+      GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
    }
 
 

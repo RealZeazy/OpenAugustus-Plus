@@ -36,6 +36,12 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
    public final DoubleValue animationOpenDuration;
    public final DoubleValue animationCloseDuration;
    public final DoubleValue animationDistance;
+   public final BooleanValue valueAnimation;
+   public final DoubleValue valueAnimationDuration;
+   public final BooleanValue onlyBarFill;
+   public final BooleanValue tabAnimation;
+   public final DoubleValue tabAnimationDuration;
+   public final DoubleValue tabAnimationDistance;
    public final DoubleValue alpha;
    public final DoubleValue dynamicKeyTime;
    public final StringValue descriptions;
@@ -71,6 +77,16 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       this.animationOpenDuration = (DoubleValue)new DoubleValue(this, "OpenDuration", 380.0, 50.0, 1500.0, 0).withVisibility(() -> this.animation.getValue());
       this.animationCloseDuration = (DoubleValue)new DoubleValue(this, "CloseDuration", 160.0, 50.0, 1500.0, 0).withVisibility(() -> this.animation.getValue());
       this.animationDistance = (DoubleValue)new DoubleValue(this, "AnimationDistance", 20.0, 0.0, 100.0, 0).withVisibility(() -> this.animation.getValue());
+      this.valueAnimation = (BooleanValue)new BooleanValue(this, "ValueAnimation", true).withVisibility(() -> this.animation.getValue());
+      this.valueAnimationDuration = (DoubleValue)new DoubleValue(this, "ValueAnimationDuration", 300.0, 50.0, 1500.0, 0)
+         .withVisibility(() -> this.animation.getValue() && this.valueAnimation.getValue());
+      this.onlyBarFill = (BooleanValue)new BooleanValue(this, "OnlyBarFill", false)
+         .withVisibility(() -> this.animation.getValue() && this.valueAnimation.getValue());
+      this.tabAnimation = (BooleanValue)new BooleanValue(this, "TabAnimation", true).withVisibility(() -> this.animation.getValue());
+      this.tabAnimationDuration = (DoubleValue)new DoubleValue(this, "TabAnimationDuration", 220.0, 50.0, 1000.0, 0)
+         .withVisibility(() -> this.animation.getValue() && this.tabAnimation.getValue());
+      this.tabAnimationDistance = (DoubleValue)new DoubleValue(this, "TabAnimationDistance", 24.0, 0.0, 200.0, 0)
+         .withVisibility(() -> this.animation.getValue() && this.tabAnimation.getValue());
       this.alpha = new DoubleValue(this, "Alpha", 200.0, 0.0, 255.0, 0);
       this.dynamicKeyTime = new DoubleValue(this, "DynamicKeyTime", 500.0, 0.0, 2000.0, 0);
       StringValue booleansSetting2 = new StringValue(this, "Descriptions", "Default", new String[]{"Default"});

@@ -21,6 +21,7 @@ import net.augustus.utils.simulation.SimulatedPlayer;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.options.PingFlushConditionOption;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.ScaledResolution;
@@ -78,14 +79,17 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
    }
 
    static boolean teleporting;
+   private boolean timerRangeChargeNotified;
 
    @Override
    public void onEnable() {
+      this.timerRangeChargeNotified = false;
    }
 
    @Override
    public void onDisable() {
       teleporting = false;
+      this.timerRangeChargeNotified = false;
       mc.gameElapsedTicks = 0L;
       mc.realElapsedTicks = 0L;
    }
@@ -160,6 +164,7 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
 
       teleporting = true;
       event.setExtraTicks(ticks);
+      PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
       if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timerRangeDebug.getValue()) {
          ClientManagers.moduleManager.debug.outputDebugMessage("Timered: " + ticks);
       }
@@ -225,6 +230,12 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
          teleporting = false;
       }
 
+      boolean timerRangeChargeActive = flag3 && this.timerRangeBool.getValue();
+      if (timerRangeChargeActive && !this.timerRangeChargeNotified) {
+         PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
+      }
+
+      this.timerRangeChargeNotified = timerRangeChargeActive;
       if (mc.thePlayer != null && ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timeManipulation.getValue()) {
          String str = "TickBuffer: " + n;
          ClientManagers.moduleManager.debug.outputDebugMessage(str);
@@ -236,6 +247,7 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       teleporting = false;
+      this.timerRangeChargeNotified = false;
       if (this.resetAtWorldChange.getValue()) {
          mc.gameElapsedTicks = 0L;
          mc.realElapsedTicks = 0L;

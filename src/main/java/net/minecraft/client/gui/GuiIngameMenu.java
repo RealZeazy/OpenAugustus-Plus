@@ -17,11 +17,13 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.network.OldServerPinger;
 import net.minecraft.client.resources.I18n;
+import org.lwjgl.input.Mouse;
 
 public class GuiIngameMenu extends GuiScreen implements ServerListHost {
    private ServerData reconnectServerData;
    private static final OldServerPinger oldServerPinger = new OldServerPinger();
    private String hoveringText;
+   private boolean cursorPositionedOnDisconnect;
 
    @Override
    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
@@ -77,6 +79,36 @@ public class GuiIngameMenu extends GuiScreen implements ServerListHost {
          this.buttonList.add(new GuiButton(1001, this.width / 2 + 2, this.height / 4 + 72 + b, 98, 20, I18n.format("selectServer.direct", new Object[0])));
          WDLHooks.injectWDLButtons(this, this.buttonList);
       }
+
+      this.positionCursorOnDisconnect();
+   }
+
+   private void positionCursorOnDisconnect() {
+      if (this.cursorPositionedOnDisconnect || this.mc == null || this.width <= 0 || this.height <= 0) {
+         return;
+      }
+
+      GuiButton disconnect = this.findDisconnectButton();
+      if (disconnect == null) {
+         return;
+      }
+
+      this.cursorPositionedOnDisconnect = true;
+      int guiX = disconnect.xPosition + disconnect.getButtonWidth() / 2;
+      int guiY = disconnect.yPosition + disconnect.height / 2;
+      int px = guiX * this.mc.displayWidth / this.width;
+      int py = (this.height - 1 - guiY) * this.mc.displayHeight / this.height;
+      Mouse.setCursorPosition(px, py);
+   }
+
+   private GuiButton findDisconnectButton() {
+      for (Object obj : this.buttonList) {
+         if (obj instanceof GuiButton && ((GuiButton)obj).id == 1) {
+            return (GuiButton)obj;
+         }
+      }
+
+      return null;
    }
 
    public OldServerPinger getOldServerPinger() {

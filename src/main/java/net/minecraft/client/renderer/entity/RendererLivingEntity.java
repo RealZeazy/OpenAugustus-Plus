@@ -408,6 +408,8 @@ public abstract class RendererLivingEntity extends Render {
          ClientManagers.moduleManager.chams.beginEntityChams(entity);
       }
 
+      boolean blackWhiteEntityMask = ClientManagers.moduleManager.ambiance.beginBlackWhiteEntityMask(entity);
+
       if (ANIMATE_MODEL_LIVING) {
          entity.limbSwingAmount = 1.0F;
       }
@@ -602,6 +604,10 @@ public abstract class RendererLivingEntity extends Render {
 
       if (ClientManagers.moduleManager.chams.isToggled()) {
          ClientManagers.moduleManager.chams.endEntityChams();
+      }
+
+      if (blackWhiteEntityMask) {
+         ClientManagers.moduleManager.ambiance.endBlackWhiteEntityMask();
       }
    }
 

@@ -92,6 +92,7 @@ public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
       BlurShadowManager.enableOneShotPass(true, ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderGlassCard(colorInt, halfWidth, halfHeight, clientPlayer, networkPlayerInfo, isUpsideDownPlayer, shaderRenderPass));
       this.renderPlayerName(clientPlayer);
+      this.renderDistanceText(clientPlayer, 46.5, 30.0, AbstractTargetHudMode.DISTANCE_ALIGN_CENTER);
    }
 
    private void renderBorder(int n, int n2) {

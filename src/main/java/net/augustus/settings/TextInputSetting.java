@@ -32,6 +32,24 @@ public class TextInputSetting extends Setting {
    }
 
    @Override
+   public boolean isFocused() {
+      return this.textField != null && this.textField.isFocused();
+   }
+
+   @Override
+   public void setFocused(boolean flag) {
+      this.focused = flag;
+      if (this.textField != null) {
+         this.textField.setFocused(flag);
+      }
+   }
+
+   @Override
+   public void onGuiClosed() {
+      this.textField.setFocused(false);
+   }
+
+   @Override
    public boolean mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       this.textField.mouseClicked(mouseX, mouseY, mouseButton);
       long l = System.currentTimeMillis();
@@ -77,12 +95,7 @@ public class TextInputSetting extends Setting {
          );
          int n10 = n4 + this.labelWidth;
          this.textField.drawTextField(n10, n5, n2, n3, customFontUtil, hoveredColor);
-         String text = this.textField.getText();
-         boolean changed = !text.equals(this.getValue());
-         this.n.setValue(text);
-         if (changed) {
-            this.notifyValueChanged();
-         }
+         this.syncTextFieldValue();
       }
    }
 
@@ -138,6 +151,32 @@ public class TextInputSetting extends Setting {
 
    public void setTextFieldValue(String str) {
       this.textField.setText(str);
+   }
+
+   public void focusTextField() {
+      this.textField.setFocused(true);
+   }
+
+   public void focusInlineTextField() {
+      this.textField.setText(this.getValue());
+      this.textField.setFocused(true);
+   }
+
+   public void unfocusTextField() {
+      this.textField.setFocused(false);
+   }
+
+   public void renderInline(int x, int y, int mouseX, int mouseY, CustomFontUtil font, int color) {
+      this.textField.drawTextField(x, y, mouseX, mouseY, font, color);
+      this.syncTextFieldValue();
+   }
+
+   public void syncTextFieldValue() {
+      String text = this.textField.getText();
+      if (!text.equals(this.getValue())) {
+         this.n.setValue(text);
+         this.notifyValueChanged();
+      }
    }
 
 }

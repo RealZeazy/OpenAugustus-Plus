@@ -35,6 +35,7 @@ import net.augustus.utils.rotation.Rotation;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
+import net.augustus.settings.options.PingFlushConditionOption;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
@@ -247,6 +248,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
                   this.charge1Ticks = 0;
                   this.lagRangeState = LagRangeState.CHARGE1;
                   this.velocityReceived = false;
+                  PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
                }
             }
          }
@@ -278,6 +280,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
          if (this.lagRangeState == LagRangeState.TIMER2) {
             event.setElapsedTicks(this.charge2Ticks);
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
             this.charge2Ticks = 0;
             this.lagRangeState = LagRangeState.NOTHING;
             this.charge1Ticks = 0;
@@ -286,6 +289,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
          if (this.lagRangeState == LagRangeState.TIMER1) {
             event.setElapsedTicks(this.charge1Ticks);
+            PingFlushConditionOption.tryFlush(PingFlushConditionOption.TIMER_RANGE);
             if (this.inHitRangeAfterCharge && this.stop.getValue()) {
                this.lagRangeState = LagRangeState.CHARGE2;
                if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.lagRangeDebug.getValue()) {

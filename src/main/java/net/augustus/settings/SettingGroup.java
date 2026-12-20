@@ -181,6 +181,19 @@ public class SettingGroup extends Setting {
    }
 
    @Override
+   public void onGuiClosed() {
+      super.onGuiClosed();
+      if (this.isExpanded()) {
+         for (int i = 0; i < this.visibleChildCount && i < this.visibleChildren.size(); i++) {
+            Setting setting = (Setting)this.visibleChildren.get(i);
+            if (setting.isVisible() && setting.isCachedVisible()) {
+               setting.onGuiClosed();
+            }
+         }
+      }
+   }
+
+   @Override
    public void mouseReleased(int mouseX, int mouseY, int state) {
       super.mouseReleased(mouseX, mouseY, state);
       if (this.isExpanded()) {

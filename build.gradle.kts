@@ -279,5 +279,9 @@ tasks.register<JavaExec>("runClient") {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
     jvmArgs("-Xmx2G")
     if (System.getProperty("os.name").startsWith("Mac")) jvmArgs("-XstartOnFirstThread")
+    if (System.getProperty("os.name").startsWith("Linux") && file("/proc/driver/nvidia/version").exists()) {
+        environment("__NV_PRIME_RENDER_OFFLOAD", "1")
+        environment("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+    }
     doFirst { workingDir.mkdirs() }
 }

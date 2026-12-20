@@ -88,6 +88,8 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S2FPacketSetSlot;
+import net.minecraft.network.play.server.S30PacketWindowItems;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
@@ -306,6 +308,11 @@ public class Scaffold
    public final RandomizedRangeSettings stackCountToStartSwitchProcess;
    public final RandomizedRangeSettings backSwitchTickDelay;
    public final BooleanValue dynamicBackSwitchTickDelay;
+   public final BooleanValue autoSwapLowStack;
+   public final DoubleValue lowStackThreshold;
+   public final BooleanValue desyncFix;
+   private final int[] serverHotbarCounts;
+   private final boolean[] serverHotbarCountsKnown;
    public final SettingGroup visuals;
    private final BooleanValue thirdPersonMode;
    public final BooleanValue hideSneakAnimation;
@@ -885,6 +892,13 @@ public class Scaffold
       this.stackCountToStartSwitchProcess = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "StackCountToStartSwitchProcess", 0.0, 0.0, 0.0, 5.0, 0, this.miscellaneous).withVisibility(() -> this.isStackCountToStartSwitchVisible());
       this.backSwitchTickDelay = (RandomizedRangeSettings)(new RandomizedRangeSettings(this, "BackSwitchTickDelay", 5.0, 10.0, 0.0, 40.0, 0, this.miscellaneous)).withoutNotInARow().withVisibility(() -> this.isBackSwitchTickDelayVisible());
       this.dynamicBackSwitchTickDelay = (BooleanValue)new BooleanValue(this, "DynamicBackSwitchTickDelay", true, this.miscellaneous).withVisibility(() -> this.isDynamicBackSwitchTickDelayVisible());
+      this.autoSwapLowStack = (BooleanValue)new BooleanValue(this, "AutoSwapLowStack", false, this.miscellaneous).withDisplayName("AutoSwapLowStack");
+      this.lowStackThreshold = (DoubleValue)new DoubleValue(this, "LowStackThreshold", 3.0, 1.0, 64.0, 0, this.miscellaneous)
+         .withDisplayName("LowStackThreshold")
+         .withVisibility(() -> this.autoSwapLowStack.getValue());
+      this.desyncFix = (BooleanValue)new BooleanValue(this, "DesyncFix", false, this.miscellaneous).withDisplayName("DesyncFix");
+      this.serverHotbarCounts = new int[9];
+      this.serverHotbarCountsKnown = new boolean[9];
       this.visuals = (SettingGroup)(new SettingGroup(this, "Visuals", true)).markVisualOnly();
       this.thirdPersonMode = (BooleanValue)(new BooleanValue(this, "ThirdPersonMode", false, this.visuals)).markVisualOnly();
       BooleanValue booleanValue87 = new BooleanValue(this, "HideSneakAnimation", false, this.visuals);
@@ -1041,6 +1055,11 @@ public class Scaffold
 
    @Override
    public void onEnable() {
+      for (int i = 0; i < 9; i++) {
+         this.serverHotbarCounts[i] = 0;
+         this.serverHotbarCountsKnown[i] = false;
+      }
+
       this.targetBlockPos = null;
       this.tellyPredictedBlockDistance = 0;
       this.lastPlacedBlockPos = null;
@@ -1279,6 +1298,7 @@ public class Scaffold
       }
 
       if (this.canRunScaffoldInCurrentScreen()) {
+         this.handleAutoSwapLowStack();
          this.blockPlacementData = this.findBlockPlacementData();
          BlockPos targetBlockPos2 = this.targetBlockPos;
          if (this.blockPlacementData != null) {
@@ -1457,8 +1477,15 @@ public class Scaffold
                         n = this.switchToExploitSlot();
                      }
 
+                     int placementSlot = mc.thePlayer.inventory.currentItem;
+                     if (!this.canPlaceWithServerCount()) {
+                        this.restoreExploitSlot(n);
+                        return false;
+                     }
+
                      if (mc.playerController
                         .onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), hit.getBlockPos(), hit.sideHit, hit.hitVec)) {
+                        this.onBlockPlacedFromCurrentSlot(placementSlot);
                         this.hasPlacedFirstBlock = true;
                         this.placedBlocksSinceSneak++;
                         this.godBridgePlacedBlocks++;
@@ -1587,9 +1614,94 @@ public class Scaffold
    }
 
    @Override
+   public void onPacket(EventPacket event) {
+      Packet packet = event.getPacket();
+      if (packet instanceof S2FPacketSetSlot) {
+         S2FPacketSetSlot setSlot = (S2FPacketSetSlot)packet;
+         int slot = setSlot.getSlot();
+         if (setSlot.getWindowId() == 0 && slot >= 36 && slot <= 44) {
+            ItemStack stack = setSlot.getItem();
+            this.serverHotbarCounts[slot - 36] = stack != null ? stack.stackSize : 0;
+            this.serverHotbarCountsKnown[slot - 36] = true;
+         }
+      } else if (packet instanceof S30PacketWindowItems) {
+         S30PacketWindowItems windowItems = (S30PacketWindowItems)packet;
+         if (windowItems.getWindowId() == 0 && windowItems.getItemStacks() != null && windowItems.getItemStacks().length >= 45) {
+            for (int i = 0; i < 9; i++) {
+               ItemStack stack = windowItems.getItemStacks()[36 + i];
+               this.serverHotbarCounts[i] = stack != null ? stack.stackSize : 0;
+               this.serverHotbarCountsKnown[i] = true;
+            }
+         }
+      }
+   }
+
+   @Override
    public void onPacket2(EventPacket event) {
       if (this.intave.getValue() && this.intaveSafe.getValue() && this.waitingForStartEdge) {
          this.intave14TimeBlockPlaceCheck.onClientPacket(event.getPacket());
+      }
+   }
+
+   private void handleAutoSwapLowStack() {
+      if (!this.autoSwapLowStack.getValue() || mc.thePlayer == null || mc.thePlayer.inventory == null) {
+         return;
+      }
+
+      ItemStack held = mc.thePlayer.getCurrentEquippedItem();
+      if (held == null || !(held.getItem() instanceof ItemBlock) || !BlockUtil.isValidScaffoldBlock(held)) {
+         return;
+      }
+
+      if ((double)held.stackSize >= this.lowStackThreshold.getValue()) {
+         return;
+      }
+
+      int current = mc.thePlayer.inventory.currentItem;
+      int bestSlot = -1;
+      int bestSize = held.stackSize;
+
+      for (int i = 0; i < 9; i++) {
+         if (i != current) {
+            ItemStack stack = mc.thePlayer.inventory.mainInventory[i];
+            if (stack != null && stack.getItem() instanceof ItemBlock && BlockUtil.isValidScaffoldBlock(stack)) {
+               if (this.desyncFix.getValue() && this.serverHotbarCountsKnown[i] && this.serverHotbarCounts[i] <= 0) {
+                  continue;
+               }
+
+               if (stack.stackSize > bestSize) {
+                  bestSize = stack.stackSize;
+                  bestSlot = i;
+               }
+            }
+         }
+      }
+
+      if (bestSlot != -1) {
+         mc.thePlayer.inventory.currentItem = bestSlot;
+      }
+   }
+
+   private boolean canPlaceWithServerCount() {
+      if (!this.desyncFix.getValue() || mc.thePlayer == null) {
+         return true;
+      }
+
+      int slot = mc.thePlayer.inventory.currentItem;
+      if (slot < 0 || slot >= 9 || !this.serverHotbarCountsKnown[slot]) {
+         return true;
+      }
+
+      return this.serverHotbarCounts[slot] > 0;
+   }
+
+   private void onBlockPlacedFromCurrentSlot(int slot) {
+      if (!this.desyncFix.getValue() || slot < 0 || slot >= 9 || !this.serverHotbarCountsKnown[slot]) {
+         return;
+      }
+
+      if (this.serverHotbarCounts[slot] > 0) {
+         this.serverHotbarCounts[slot]--;
       }
    }
 
@@ -4187,9 +4299,16 @@ public class Scaffold
             n = this.switchToExploitSlot();
          }
 
+         int placementSlot = mc.thePlayer.inventory.currentItem;
+         if (!this.canPlaceWithServerCount()) {
+            this.restoreExploitSlot(n);
+            return false;
+         }
+
          ItemStack currentItem = mc.thePlayer.inventory.getCurrentItem();
          int n3 = currentItem != null ? currentItem.stackSize : 0;
          if (mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, currentItem, mc.objectMouseOver.getBlockPos(), mc.objectMouseOver.sideHit, mc.objectMouseOver.hitVec)) {
+            this.onBlockPlacedFromCurrentSlot(placementSlot);
             this.hasPlacedFirstBlock = true;
             this.placedBlocksSinceSneak++;
             this.godBridgePlacedBlocks++;
@@ -4244,9 +4363,16 @@ public class Scaffold
             n = this.switchToExploitSlot();
          }
 
+         int placementSlot = mc.thePlayer.inventory.currentItem;
+         if (!this.canPlaceWithServerCount()) {
+            this.restoreExploitSlot(n);
+            return false;
+         }
+
          ItemStack currentItem = mc.thePlayer.inventory.getCurrentItem();
          int n3 = currentItem != null ? currentItem.stackSize : 0;
          if (mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, currentItem, mc.objectMouseOver.getBlockPos(), mc.objectMouseOver.sideHit, mc.objectMouseOver.hitVec)) {
+            this.onBlockPlacedFromCurrentSlot(placementSlot);
             if (this.sameYBlockJumpActive) {
                this.sameYBlockTopPlaced = true;
             }

@@ -90,6 +90,7 @@ public class ModernTargetHudMode extends AbstractTargetHudMode {
          this.renderHealthBar(clientPlayer, shaderRenderPass);
       });
       this.renderPlayerName(clientPlayer);
+      this.renderDistanceText(clientPlayer, 36.5, 24.0, AbstractTargetHudMode.DISTANCE_ALIGN_CENTER);
    }
 
    private void renderAvatar(AbstractClientPlayer clientPlayer, boolean flag) {
