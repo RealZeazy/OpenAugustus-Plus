@@ -50,11 +50,14 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
 import net.minecraft.network.play.server.S27PacketExplosion;
 import net.minecraft.network.play.server.S29PacketSoundEffect;
+import net.minecraft.network.play.server.S0BPacketAnimation;
 
 public class Velocity extends Module implements MoveInputListener, PacketListener, TickListener, PacketDelayListener, RenderListener {
    public final MultiModeSetting mode;
@@ -68,6 +71,7 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
    private final DoubleValue lagInterval;
    private final ToggleTextSetting lagIntervalSwap;
    private final MultiOptionSetting lagTimings;
+   private final BooleanValue lagOnlyPlayers;
    private final TextLabelSetting explosionLabel;
    private final DoubleValue lagDurationExplosion;
    private final DoubleValue lagChanceExplosion;
@@ -85,6 +89,7 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
    private final ShowSettings show;
    public int attackSlowdownCount;
    public boolean movingBackward;
+   private long lastOtherPlayerAttackTimeMs = -1L;
 
    public Velocity() {
        super("Velocity", "Rückstoß", new Color(83, 102, 109, 255), Categorys.COMBAT);
@@ -123,6 +128,7 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       this.lagIntervalSwap.setDisplayName("Swap");
       this.lagInterval.withInlineToggle(this.lagIntervalSwap);
       this.lagTimings = new MultiOptionSetting(this, "LagTimings", VelocityLagTimingOption.values(), this.lag);
+      this.lagOnlyPlayers = (BooleanValue)new BooleanValue(this, "LagOnlyPlayers", false, this.lag).withDisplayName("OnlyPlayers");
       this.explosionLabel = new TextLabelSetting(this, this.lag, "ExplosionLabel", 0xFF9A9A9A);
       this.explosionLabel.setDisplayName("Explosion");
       this.lagDurationExplosion = (DoubleValue)new DoubleValue(this, "LagDurationExplosion", 0.0, 0.0, 400.0, 0, this.lag).named("LagDuration");
@@ -164,6 +170,7 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
    public void onDisable() {
       this.velocityLagPending = false;
       this.explosionLagPending = false;
+      this.lastOtherPlayerAttackTimeMs = -1L;
    }
 
    private boolean matchesVelocityTiming() {
@@ -236,9 +243,12 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       }
 
       boolean active = this.isVelocityLaggingForShow();
-      this.show.updateArrayList(this, active, null, null, null);
-      if (renderHud && sr != null) {
-         this.show.renderHud(sr, active, null, null, null);
+      if (renderHud) {
+         if (sr != null) {
+            this.show.renderHud(sr, active, null, null, null);
+         }
+      } else {
+         this.show.updateArrayList(active, null, null, null);
       }
    }
 
@@ -253,7 +263,7 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       boolean velocityTiming = this.matchesVelocityTiming();
       boolean explosionTiming = this.matchesExplosionTiming();
       if (packet instanceof S12PacketEntityVelocity && ((S12PacketEntityVelocity)packet).getEntityID() == thePlayer.getEntityId()) {
-         if (this.lagDuration.getValue() > 0.0 && thePlayer.ticksExisted > 20 && velocityTiming) {
+         if (this.lagDuration.getValue() > 0.0 && thePlayer.ticksExisted > 20 && velocityTiming && this.isVelocityFromPlayer()) {
             this.handleLagTrigger(true);
          }
       } else if (packet instanceof S27PacketExplosion) {
@@ -267,6 +277,12 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       if (delayVelocity || delayExplosion) {
          event.setDelayed(true);
       }
+   }
+
+   private boolean isVelocityFromPlayer() {
+      return !this.lagOnlyPlayers.getValue()
+         || this.lastOtherPlayerAttackTimeMs > 0L
+            && System.currentTimeMillis() - this.lastOtherPlayerAttackTimeMs <= 500L;
    }
 
    private void handleLagTrigger(boolean velocity) {
@@ -340,6 +356,16 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
    public void onPacket(EventPacket event) {
       if (this.canProcessVelocity(mc.thePlayer)) {
          Packet packet = event.getPacket();
+         if (packet instanceof S0BPacketAnimation && mc.theWorld != null && mc.thePlayer != null) {
+            S0BPacketAnimation animation = (S0BPacketAnimation)packet;
+            if (animation.getAnimationType() == 0) {
+               Entity entity = mc.theWorld.getEntityByID(animation.getEntityID());
+               if (entity instanceof EntityPlayer && entity != mc.thePlayer) {
+                  this.lastOtherPlayerAttackTimeMs = System.currentTimeMillis();
+               }
+            }
+         }
+
          if (mc.thePlayer != null && mc.thePlayer.ticksExisted > 20) {
             this.handlePacketCanceling(event);
          }

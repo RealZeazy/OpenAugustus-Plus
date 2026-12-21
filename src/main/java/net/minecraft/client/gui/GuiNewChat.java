@@ -4,9 +4,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.augustus.utils.render.ShaderRenderPass;
 import com.google.common.collect.Lists;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import net.augustus.settings.BlurShadowSettings;
 import net.augustus.ClientManagers;
 import net.augustus.modules.render.Chat;
@@ -261,6 +259,9 @@ public class GuiNewChat extends Gui {
             boolean showHeads = this.isPlayerHeadsEnabled();
             boolean showTimestamps = this.isTimestampsEnabled();
             boolean animate = this.isAnimationsEnabled();
+            boolean hideChat = ClientManagers.moduleManager.antiStrike.shouldHideChat();
+            String hideChatPrefix = hideChat ? "§6[§9" + Augustus.getInstance().getName() + "§6] " : null;
+            int timestampWidth = showTimestamps ? this.mc.fontRendererObj.getStringWidth(TIMESTAMP_SAMPLE) : 0;
             GlStateManager.pushMatrix();
             GlStateManager.translate(2.0F, 20.0F, 0.0F);
             GlStateManager.scale(chatScale, chatScale, 1.0F);
@@ -280,7 +281,7 @@ public class GuiNewChat extends Gui {
             }
 
             if (showHeads) {
-               this.drawChatHeads(n, flag3, f, lineCount, animate);
+               this.drawChatHeads(n, flag3, f, lineCount, animate, hideChat, hideChatPrefix);
             }
 
             int n7 = -1;
@@ -292,11 +293,9 @@ public class GuiNewChat extends Gui {
                   ChatLine chatLine = (ChatLine)this.drawnChatLines.get(i + this.scrollPos);
                   if (chatLine != null) {
                      n7++;
-                     if (ClientManagers.moduleManager.antiStrike.shouldHideChat()) {
-                        if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getName() + "§6] ")) {
-                           n7--;
-                           continue;
-                        }
+                     if (hideChat && !chatLine.getChatComponent().getUnformattedText().startsWith(hideChatPrefix)) {
+                        n7--;
+                        continue;
                      }
 
                      int n8 = n - chatLine.getUpdatedCounter();
@@ -314,7 +313,7 @@ public class GuiNewChat extends Gui {
                                  formattedText = "§7[" + chatLine.getTimestamp() + "] §r" + formattedText;
                               }
                            } else if (showTimestamps) {
-                              textX += this.mc.fontRendererObj.getStringWidth(TIMESTAMP_SAMPLE);
+                              textX += timestampWidth;
                            }
 
                            rows.draw(formattedText, textX, n10 - 8, 16777215 + (n9 << 24), flag, false);
@@ -353,7 +352,9 @@ public class GuiNewChat extends Gui {
       }
    }
 
-   private void drawChatHeads(int updateCounter, boolean chatOpen, float opacity, int lineCount, boolean animate) {
+   private void drawChatHeads(
+      int updateCounter, boolean chatOpen, float opacity, int lineCount, boolean animate, boolean hideChat, String hideChatPrefix
+   ) {
       int row = -1;
       boolean blendWasEnabled = GlStateManager.isBlendEnabled();
       GlStateManager.enableBlend();
@@ -368,11 +369,9 @@ public class GuiNewChat extends Gui {
          }
 
          row++;
-         if (ClientManagers.moduleManager.antiStrike.shouldHideChat()) {
-            if (!chatLine.getChatComponent().getUnformattedText().startsWith("§6[§9" + Augustus.getInstance().getName() + "§6] ")) {
-               row--;
-               continue;
-            }
+         if (hideChat && !chatLine.getChatComponent().getUnformattedText().startsWith(hideChatPrefix)) {
+            row--;
+            continue;
          }
 
          int age = updateCounter - chatLine.getUpdatedCounter();
@@ -381,7 +380,7 @@ public class GuiNewChat extends Gui {
          }
 
          String sender = chatLine.getSenderName();
-         if (sender == null || !chatLine.isShowPrefix() || !this.isPlayerHeadsEnabled()) {
+         if (sender == null || !chatLine.isShowPrefix()) {
             continue;
          }
 
@@ -502,52 +501,50 @@ public class GuiNewChat extends Gui {
    }
 
    private String resolveSenderName(String text) {
-      if (text != null && !text.isEmpty()) {
-         String clean = StringUtils.stripControlCodes(text);
-         if (clean.isEmpty()) {
-            return null;
-         }
-
-         String prefix = clean.substring(0, Math.min(clean.length(), 64));
-         Set<String> names = new LinkedHashSet();
-         if (this.mc.thePlayer != null && this.mc.thePlayer.getName() != null) {
-            names.add(this.mc.thePlayer.getName());
-         }
-
-         if (this.mc.theWorld != null) {
-            for (Object obj : this.mc.theWorld.playerEntities) {
-               if (obj instanceof EntityPlayer) {
-                  String name = ((EntityPlayer)obj).getName();
-                  if (name != null) {
-                     names.add(name);
-                  }
-               }
-            }
-         }
-
-         if (this.mc.getNetHandler() != null) {
-            for (Object obj : this.mc.getNetHandler().getPlayerInfoMap()) {
-               if (obj instanceof NetworkPlayerInfo) {
-                  NetworkPlayerInfo info = (NetworkPlayerInfo)obj;
-                  if (info.getGameProfile() != null && info.getGameProfile().getName() != null) {
-                     names.add(info.getGameProfile().getName());
-                  }
-               }
-            }
-         }
-
-         String best = null;
-         for (String name : names) {
-            String cleanName = StringUtils.stripControlCodes(name);
-            if (!cleanName.isEmpty() && this.findNameInPrefix(prefix, cleanName) >= 0 && (best == null || cleanName.length() > best.length())) {
-               best = cleanName;
-            }
-         }
-
-         return best;
-      } else {
+      if (text == null || text.isEmpty()) {
          return null;
       }
+
+      String clean = StringUtils.stripControlCodes(text);
+      if (clean.isEmpty()) {
+         return null;
+      }
+
+      String prefix = clean.substring(0, Math.min(clean.length(), 64));
+      String best = this.mc.thePlayer != null ? this.pickLongerNameMatch(prefix, null, this.mc.thePlayer.getName()) : null;
+      if (this.mc.theWorld != null) {
+         for (Object obj : this.mc.theWorld.playerEntities) {
+            if (obj instanceof EntityPlayer) {
+               best = this.pickLongerNameMatch(prefix, best, ((EntityPlayer)obj).getName());
+            }
+         }
+      }
+
+      if (this.mc.getNetHandler() != null) {
+         for (Object obj : this.mc.getNetHandler().getPlayerInfoMap()) {
+            if (obj instanceof NetworkPlayerInfo) {
+               NetworkPlayerInfo info = (NetworkPlayerInfo)obj;
+               if (info.getGameProfile() != null) {
+                  best = this.pickLongerNameMatch(prefix, best, info.getGameProfile().getName());
+               }
+            }
+         }
+      }
+
+      return best;
+   }
+
+   private String pickLongerNameMatch(String prefix, String currentBest, String candidate) {
+      if (candidate == null) {
+         return currentBest;
+      }
+
+      String cleanName = StringUtils.stripControlCodes(candidate);
+      if (cleanName.isEmpty() || currentBest != null && cleanName.length() <= currentBest.length()) {
+         return currentBest;
+      }
+
+      return this.findNameInPrefix(prefix, cleanName) >= 0 ? cleanName : currentBest;
    }
 
    private int findNameInPrefix(String prefix, String name) {

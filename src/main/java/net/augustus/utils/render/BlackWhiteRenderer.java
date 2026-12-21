@@ -17,6 +17,7 @@ public final class BlackWhiteRenderer {
    public static final int STENCIL_HAND = 8;
    private static final IntBuffer VIEWPORT_BUFFER = BufferUtils.createIntBuffer(16);
    private static final IntBuffer SCISSOR_BUFFER = BufferUtils.createIntBuffer(16);
+   private static final int[] SINGLE_STENCIL_REF = new int[1];
    private static ResourceShaderProgram shader;
    private static boolean shaderUnavailable;
    private static int uniformTexture = -1;
@@ -66,6 +67,7 @@ public final class BlackWhiteRenderer {
          return;
       }
 
+      SINGLE_STENCIL_REF[0] = stencilRef;
       applyRegionInternal(
          saturation,
          contrast,
@@ -77,7 +79,7 @@ public final class BlackWhiteRenderer {
          mc.displayHeight,
          true,
          GL11.GL_EQUAL,
-         new int[]{stencilRef},
+         SINGLE_STENCIL_REF,
          1,
          stencilMask
       );

@@ -551,9 +551,12 @@ public class Ping extends Module implements PacketDelayListener, LoadWorldListen
          rangeText = String.format(Locale.ROOT, "%.2f blocks", Math.sqrt(dx * dx + dy * dy + dz * dz));
       }
 
-      this.show.updateArrayList(this, active, msText, null, rangeText);
-      if (renderHud && sr != null) {
-         this.show.renderHud(sr, active, msText, null, rangeText);
+      if (renderHud) {
+         if (sr != null) {
+            this.show.renderHud(sr, active, msText, null, rangeText);
+         }
+      } else {
+         this.show.updateArrayList(active, msText, null, rangeText);
       }
    }
 

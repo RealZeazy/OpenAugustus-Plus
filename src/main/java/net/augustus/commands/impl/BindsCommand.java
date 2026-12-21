@@ -1,6 +1,5 @@
 package net.augustus.commands.impl;
 
-import java.util.ArrayList;
 import java.util.List;
 import net.augustus.ClientManagers;
 import net.augustus.commands.Command;
@@ -51,16 +50,8 @@ public class BindsCommand extends Command {
             command.sendChat("§c" + module.getName2() + "§7 bound to §2" + getKeyName(keyCode));
             count++;
          }
-      }
 
-      for (Module module : (Iterable<Module>)ClientManagers.moduleManager.getModules()) {
-         for (KeybindSetting keybind : collectKeybindSettings(module)) {
-            int keyCode = keybind.getKeyCode();
-            if (keyCode > 0) {
-               command.sendChat("§c" + module.getName2() + " §7> §c" + keybind.getDisplayName() + "§7 bound to §2" + getKeyName(keyCode));
-               count++;
-            }
-         }
+         count += listKeybindSettings(command, module.getName2(), module.getSettings());
       }
 
       if (count == 0) {
@@ -68,6 +59,25 @@ public class BindsCommand extends Command {
       } else {
          command.sendChat("§7" + count + " bind" + (count == 1 ? "" : "s") + " set");
       }
+   }
+
+   private static int listKeybindSettings(Command command, String moduleName, List settings) {
+      int count = 0;
+
+      for (Object obj : settings) {
+         if (obj instanceof SettingGroup) {
+            count += listKeybindSettings(command, moduleName, ((SettingGroup)obj).getChildren());
+         } else if (obj instanceof KeybindSetting) {
+            KeybindSetting keybind = (KeybindSetting)obj;
+            int keyCode = keybind.getKeyCode();
+            if (keyCode > 0) {
+               command.sendChat("§c" + moduleName + " §7> §c" + keybind.getDisplayName() + "§7 bound to §2" + getKeyName(keyCode));
+               count++;
+            }
+         }
+      }
+
+      return count;
    }
 
    public static void clearAllBinds(Command command) {
@@ -80,7 +90,20 @@ public class BindsCommand extends Command {
             cleared++;
          }
 
-         for (KeybindSetting keybind : collectKeybindSettings(module)) {
+         cleared += clearKeybindSettings(module.getSettings());
+      }
+
+      command.sendChat("§cAll binds cleared §7(" + cleared + " removed)");
+   }
+
+   private static int clearKeybindSettings(List settings) {
+      int cleared = 0;
+
+      for (Object obj : settings) {
+         if (obj instanceof SettingGroup) {
+            cleared += clearKeybindSettings(((SettingGroup)obj).getChildren());
+         } else if (obj instanceof KeybindSetting) {
+            KeybindSetting keybind = (KeybindSetting)obj;
             if (keybind.getKeyCode() != 0) {
                keybind.setKeyCode(0);
                cleared++;
@@ -88,7 +111,7 @@ public class BindsCommand extends Command {
          }
       }
 
-      command.sendChat("§cAll binds cleared §7(" + cleared + " removed)");
+      return cleared;
    }
 
    public static String getKeyName(int keyCode) {
@@ -104,22 +127,6 @@ public class BindsCommand extends Command {
       } else {
          String keyName = Keyboard.getKeyName(keyCode);
          return keyName != null ? keyName : "Key" + keyCode;
-      }
-   }
-
-   private static List<KeybindSetting> collectKeybindSettings(Module module) {
-      List<KeybindSetting> result = new ArrayList<>();
-      collectKeybindSettings(module.getSettings(), result);
-      return result;
-   }
-
-   private static void collectKeybindSettings(List settings, List<KeybindSetting> result) {
-      for (Object obj : settings) {
-         if (obj instanceof SettingGroup) {
-            collectKeybindSettings(((SettingGroup)obj).getChildren(), result);
-         } else if (obj instanceof KeybindSetting) {
-            result.add((KeybindSetting)obj);
-         }
       }
    }
 }

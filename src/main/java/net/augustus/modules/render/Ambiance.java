@@ -604,7 +604,7 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
          particle.x += particle.vx * dt;
          particle.y += particle.vy * dt;
          particle.z += particle.vz * dt;
-         if ((gravityValue != 0.0 || bounceValue > 0.0) && physicsCollides(particle.x, particle.y, particle.z)) {
+         if ((gravityValue != 0.0 || bounceValue > 0.0) && isInsideSolidBlock(particle.x, particle.y, particle.z)) {
             if (bounceValue > 0.0 && particle.vy < 0.0) {
                particle.y += 0.05;
                particle.vy = -particle.vy * bounceValue;
@@ -619,7 +619,7 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
       }
    }
 
-   private static boolean physicsCollides(double x, double y, double z) {
+   private static boolean isInsideSolidBlock(double x, double y, double z) {
       if (mc.theWorld == null) {
          return false;
       }
@@ -632,32 +632,23 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
       return mc.theWorld.getBlockState2((int)Math.floor(x), blockY, (int)Math.floor(z)).getBlock().getMaterial().isSolid();
    }
 
-   private static boolean isInsideSolidBlock(double x, double y, double z) {
-      if (mc.theWorld == null) {
-         return false;
-      }
-
-      int blockX = (int)Math.floor(x);
-      int blockY = (int)Math.floor(y);
-      int blockZ = (int)Math.floor(z);
-      if (blockY < 0 || blockY > 255) {
-         return false;
-      }
-
-      return mc.theWorld.getBlockState2(blockX, blockY, blockZ).getBlock().getMaterial().isSolid();
-   }
-
    private static boolean isHiddenBehindWall(double eyeX, double eyeY, double eyeZ, double x, double y, double z) {
       if (mc.theWorld == null) {
          return false;
       }
 
-      Vec3 eye = new Vec3(eyeX, eyeY, eyeZ);
-      Vec3 target = new Vec3(x, y, z);
-      MovingObjectPosition hit = mc.theWorld.rayTraceBlocks(
-         eye.xCoord, eye.yCoord, eye.zCoord, target.xCoord, target.yCoord, target.zCoord, false, true, false
-      );
-      return hit != null && hit.hitVec != null && hit.hitVec.squareDistanceTo(eye) < eye.squareDistanceTo(target) - 0.01;
+      MovingObjectPosition hit = mc.theWorld.rayTraceBlocks(eyeX, eyeY, eyeZ, x, y, z, false, true, false);
+      if (hit == null || hit.hitVec == null) {
+         return false;
+      }
+
+      double hitDx = hit.hitVec.xCoord - eyeX;
+      double hitDy = hit.hitVec.yCoord - eyeY;
+      double hitDz = hit.hitVec.zCoord - eyeZ;
+      double targetDx = x - eyeX;
+      double targetDy = y - eyeY;
+      double targetDz = z - eyeZ;
+      return hitDx * hitDx + hitDy * hitDy + hitDz * hitDz < targetDx * targetDx + targetDy * targetDy + targetDz * targetDz - 0.01;
    }
 
    private WorldParticle acquireParticle() {
@@ -679,27 +670,31 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
       double x = 0.0;
       double y = 0.0;
       double z = 0.0;
-      double headY = mc.thePlayer.posY + (double)mc.thePlayer.height;
+      double playerX = mc.thePlayer.posX;
+      double playerY = mc.thePlayer.posY;
+      double playerZ = mc.thePlayer.posZ;
+      double headY = playerY + (double)mc.thePlayer.height;
+      boolean everywhere = "Everywhere".equals(this.particleSpawn.getSelectedValue());
       boolean preventInside = this.particlePreventInsideBlock.getValue();
+      double minY = Math.min(this.particleYMin.getValue(), this.particleYMax.getValue());
+      double maxY = Math.max(this.particleYMin.getValue(), this.particleYMax.getValue());
       int attempts = preventInside ? 8 : 1;
 
       for (int attempt = 0; attempt < attempts; attempt++) {
-         if ("Everywhere".equals(this.particleSpawn.getSelectedValue())) {
+         if (everywhere) {
             double distance = radius * Math.cbrt(random.nextDouble());
             double cosTheta = random.nextDouble() * 2.0 - 1.0;
             double sinTheta = Math.sqrt(Math.max(0.0, 1.0 - cosTheta * cosTheta));
             double phi = random.nextDouble() * Math.PI * 2.0;
-            x = mc.thePlayer.posX + distance * sinTheta * Math.cos(phi);
+            x = playerX + distance * sinTheta * Math.cos(phi);
             y = headY + distance * cosTheta;
-            z = mc.thePlayer.posZ + distance * sinTheta * Math.sin(phi);
+            z = playerZ + distance * sinTheta * Math.sin(phi);
          } else {
             double angle = random.nextDouble() * Math.PI * 2.0;
             double distance = Math.sqrt(random.nextDouble()) * radius;
-            double minY = Math.min(this.particleYMin.getValue(), this.particleYMax.getValue());
-            double maxY = Math.max(this.particleYMin.getValue(), this.particleYMax.getValue());
-            x = mc.thePlayer.posX + Math.cos(angle) * distance;
+            x = playerX + Math.cos(angle) * distance;
             y = headY + minY + random.nextDouble() * (maxY - minY);
-            z = mc.thePlayer.posZ + Math.sin(angle) * distance;
+            z = playerZ + Math.sin(angle) * distance;
          }
 
          if (!preventInside || !isInsideSolidBlock(x, y, z)) {
@@ -716,38 +711,45 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
       double vx;
       double vy;
       double vz;
-      String dir = this.particleDirection.getSelectedValue();
-      if (dir.equals("Down")) {
-         vx = 0.0;
-         vy = -particleSpeed;
-         vz = 0.0;
-      } else if (dir.equals("Random")) {
-         vx = (random.nextDouble() * 2.0 - 1.0) * particleSpeed;
-         vy = (random.nextDouble() * 2.0 - 1.0) * particleSpeed;
-         vz = (random.nextDouble() * 2.0 - 1.0) * particleSpeed;
-      } else if (dir.equals("AroundPlayer")) {
-         double dx = x - mc.thePlayer.posX;
-         double dz = z - mc.thePlayer.posZ;
-         double length = Math.max(0.001, Math.sqrt(dx * dx + dz * dz));
-         vx = -dz / length * particleSpeed;
-         vy = 0.2 * particleSpeed;
-         vz = dx / length * particleSpeed;
-      } else if (dir.equals("Wind")) {
-         vx = particleSpeed * 0.85;
-         vy = 0.15 * particleSpeed;
-         vz = particleSpeed * 0.35;
-      } else if (dir.equals("Outwards")) {
-         double dx = x - mc.thePlayer.posX;
-         double dy = y - mc.thePlayer.posY;
-         double dz = z - mc.thePlayer.posZ;
-         double length = Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
-         vx = dx / length * particleSpeed;
-         vy = dy / length * particleSpeed + 0.2 * particleSpeed;
-         vz = dz / length * particleSpeed;
-      } else {
-         vx = 0.0;
-         vy = particleSpeed;
-         vz = 0.0;
+      switch (this.particleDirection.getSelectedValue()) {
+         case "Down":
+            vx = 0.0;
+            vy = -particleSpeed;
+            vz = 0.0;
+            break;
+         case "Random":
+            vx = (random.nextDouble() * 2.0 - 1.0) * particleSpeed;
+            vy = (random.nextDouble() * 2.0 - 1.0) * particleSpeed;
+            vz = (random.nextDouble() * 2.0 - 1.0) * particleSpeed;
+            break;
+         case "AroundPlayer": {
+            double dx = x - playerX;
+            double dz = z - playerZ;
+            double length = Math.max(0.001, Math.sqrt(dx * dx + dz * dz));
+            vx = -dz / length * particleSpeed;
+            vy = 0.2 * particleSpeed;
+            vz = dx / length * particleSpeed;
+            break;
+         }
+         case "Wind":
+            vx = particleSpeed * 0.85;
+            vy = 0.15 * particleSpeed;
+            vz = particleSpeed * 0.35;
+            break;
+         case "Outwards": {
+            double dx = x - playerX;
+            double dy = y - playerY;
+            double dz = z - playerZ;
+            double length = Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            vx = dx / length * particleSpeed;
+            vy = dy / length * particleSpeed + 0.2 * particleSpeed;
+            vz = dz / length * particleSpeed;
+            break;
+         }
+         default:
+            vx = 0.0;
+            vy = particleSpeed;
+            vz = 0.0;
       }
 
       vx += (random.nextDouble() * 2.0 - 1.0) * spreadValue * 0.3;
@@ -824,61 +826,68 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
 
       float spinMultiplier = (float)Math.max(0.0, Math.min(3.0, this.particleSpin.getValue()));
       long nowMs = System.currentTimeMillis();
+      boolean textured = texture > 0;
+      int previousTexture = -1;
       RenderUtil.begin3DRender();
-      if (texture > 0) {
-         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+      if (textured) {
+         previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
          GlStateManager.enableTexture2D();
          if (ShaderPipeline.shaderPackLoaded) {
             ShaderPipeline.enableTexture2D();
          }
 
          GlStateManager.bindTexture(texture);
-         Tessellator tessellator = Tessellator.getInstance();
-         WorldRenderer worldRenderer = tessellator.getWorldRenderer();
-         worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+      }
 
-         for (WorldParticle particle : this.particles) {
-            double px = particle.x - this.cameraX;
-            double py = particle.y - this.cameraY;
-            double pz = particle.z - this.cameraZ;
-            double distSq = px * px + py * py + pz * pz;
-            if (distSq > maxDistanceSq) {
+      Tessellator tessellator = Tessellator.getInstance();
+      WorldRenderer worldRenderer = tessellator.getWorldRenderer();
+      worldRenderer.begin(7, textured ? DefaultVertexFormats.POSITION_TEX_COLOR : DefaultVertexFormats.POSITION_COLOR);
+
+      for (WorldParticle particle : this.particles) {
+         double px = particle.x - this.cameraX;
+         double py = particle.y - this.cameraY;
+         double pz = particle.z - this.cameraZ;
+         double distSq = px * px + py * py + pz * pz;
+         if (distSq > maxDistanceSq) {
+            continue;
+         }
+
+         double radius = particle.size * 1.5;
+         double along = px * this.cameraForwardX + py * this.cameraForwardY + pz * this.cameraForwardZ;
+         if (along < -radius) {
+            continue;
+         }
+
+         if (preventInside) {
+            if (nowMs >= particle.nextBlockCheckMs) {
+               particle.insideBlock = isInsideSolidBlock(particle.x, particle.y, particle.z);
+               particle.nextBlockCheckMs = nowMs + PARTICLE_VISIBILITY_INTERVAL_MS;
+            }
+
+            if (particle.insideBlock) {
                continue;
             }
+         }
 
-            double radius = particle.size * 1.5;
-            double along = px * this.cameraForwardX + py * this.cameraForwardY + pz * this.cameraForwardZ;
-            if (along < -radius) {
+         if (hideBehindWall) {
+            if (nowMs >= particle.nextVisibilityCheckMs) {
+               particle.hiddenBehindWall = isHiddenBehindWall(eyeX, eyeY, eyeZ, particle.x, particle.y, particle.z);
+               particle.nextVisibilityCheckMs = nowMs + PARTICLE_VISIBILITY_INTERVAL_MS;
+            }
+
+            if (particle.hiddenBehindWall) {
                continue;
             }
+         }
 
-            if (preventInside) {
-               if (nowMs >= particle.nextBlockCheckMs) {
-                  particle.insideBlock = isInsideSolidBlock(particle.x, particle.y, particle.z);
-                  particle.nextBlockCheckMs = nowMs + PARTICLE_VISIBILITY_INTERVAL_MS;
-               }
-
-               if (particle.insideBlock) {
-                  continue;
-               }
-            }
-
-            if (hideBehindWall) {
-               if (nowMs >= particle.nextVisibilityCheckMs) {
-                  particle.hiddenBehindWall = isHiddenBehindWall(eyeX, eyeY, eyeZ, particle.x, particle.y, particle.z);
-                  particle.nextVisibilityCheckMs = nowMs + PARTICLE_VISIBILITY_INTERVAL_MS;
-               }
-
-               if (particle.hiddenBehindWall) {
-                  continue;
-               }
-            }
-
-            float progress = (float)(particle.age / particle.life);
-            float fade = (float)Math.min(1.0, Math.min(particle.age * 5.0, (particle.life - particle.age) * 5.0));
-            float alpha = Math.max(0.0F, Math.min(1.0F, fade * (1.0F - progress * 0.5F)));
-            float tone = (0.65F + 0.35F * (float)Math.sin(particle.age * 6.0 + particle.seed)) * baseBrightness;
-            tone = Math.max(0.0F, Math.min(1.0F, tone));
+         float progress = (float)(particle.age / particle.life);
+         float fade = (float)Math.min(1.0, Math.min(particle.age * 5.0, (particle.life - particle.age) * 5.0));
+         float alpha = Math.max(0.0F, Math.min(1.0F, fade * (1.0F - progress * 0.5F)));
+         float tone = (0.65F + 0.35F * (float)Math.sin(particle.age * 6.0 + particle.seed)) * baseBrightness;
+         tone = Math.max(0.0F, Math.min(1.0F, tone));
+         int c = Math.max(0, Math.min(255, (int)(tone * 255.0F)));
+         int a = Math.max(0, Math.min(255, (int)(alpha * 255.0F)));
+         if (textured) {
             float pulse = 0.92F + 0.08F * (float)Math.sin(particle.age * 3.0 + particle.seed);
             float halfSize = (float)particle.size * 1.5F * pulse;
             float rotation = particle.rotation + particle.spin * spinMultiplier * (float)particle.age;
@@ -890,54 +899,30 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
             float ux = (this.cameraUpX * cos - this.cameraRightX * sin) * halfSize;
             float uy = (this.cameraUpY * cos - this.cameraRightY * sin) * halfSize;
             float uz = (this.cameraUpZ * cos - this.cameraRightZ * sin) * halfSize;
-            int c = Math.max(0, Math.min(255, (int)(tone * 255.0F)));
-            int a = Math.max(0, Math.min(255, (int)(alpha * 255.0F)));
             worldRenderer.pos(px - rx - ux, py - ry - uy, pz - rz - uz).tex(0.0, 1.0).color(c, c, c, a).endVertex();
             worldRenderer.pos(px + rx - ux, py + ry - uy, pz + rz - uz).tex(1.0, 1.0).color(c, c, c, a).endVertex();
             worldRenderer.pos(px + rx + ux, py + ry + uy, pz + rz + uz).tex(1.0, 0.0).color(c, c, c, a).endVertex();
             worldRenderer.pos(px - rx + ux, py - ry + uy, pz - rz + uz).tex(0.0, 0.0).color(c, c, c, a).endVertex();
-         }
-
-         tessellator.draw();
-         GlStateManager.bindTexture(previousTexture);
-         GlStateManager.resetColor();
-      } else {
-         Tessellator tessellator = Tessellator.getInstance();
-         WorldRenderer worldRenderer = tessellator.getWorldRenderer();
-         worldRenderer.begin(7, DefaultVertexFormats.POSITION_COLOR);
-
-         for (WorldParticle particle : this.particles) {
-            double px = particle.x - this.cameraX;
-            double py = particle.y - this.cameraY;
-            double pz = particle.z - this.cameraZ;
-            double distSq = px * px + py * py + pz * pz;
-            if (distSq > maxDistanceSq) {
-               continue;
-            }
-
-            float progress = (float)(particle.age / particle.life);
-            float fade = (float)Math.min(1.0, Math.min(particle.age * 5.0, (particle.life - particle.age) * 5.0));
-            float alpha = Math.max(0.0F, Math.min(1.0F, fade * (1.0F - progress * 0.5F)));
-            float tone = (0.65F + 0.35F * (float)Math.sin(particle.age * 6.0 + particle.seed)) * baseBrightness;
-            tone = Math.max(0.0F, Math.min(1.0F, tone));
+         } else {
             float halfSize = (float)particle.size * 1.5F;
             float rx = this.cameraRightX * halfSize;
             float rz = this.cameraRightZ * halfSize;
             float ux = this.cameraUpX * halfSize;
             float uy = this.cameraUpY * halfSize;
             float uz = this.cameraUpZ * halfSize;
-            int c = Math.max(0, Math.min(255, (int)(tone * 255.0F)));
-            int a = Math.max(0, Math.min(255, (int)(alpha * 255.0F)));
             worldRenderer.pos(px - rx - ux, py - uy, pz - rz - uz).color(c, c, c, a).endVertex();
             worldRenderer.pos(px + rx - ux, py - uy, pz + rz - uz).color(c, c, c, a).endVertex();
             worldRenderer.pos(px + rx + ux, py + uy, pz + rz + uz).color(c, c, c, a).endVertex();
             worldRenderer.pos(px - rx + ux, py + uy, pz - rz + uz).color(c, c, c, a).endVertex();
          }
-
-         tessellator.draw();
-         GlStateManager.resetColor();
       }
 
+      tessellator.draw();
+      if (textured) {
+         GlStateManager.bindTexture(previousTexture);
+      }
+
+      GlStateManager.resetColor();
       RenderUtil.end3DRender();
    }
 

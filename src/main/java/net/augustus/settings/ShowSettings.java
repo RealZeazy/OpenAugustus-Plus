@@ -186,14 +186,14 @@ public class ShowSettings {
       return this.hud.getValue() && this.hasMode && "MS".equals(this.hudMode.getSelectedValue());
    }
 
-   public void updateArrayList(Module module, boolean active, String msLeft, String msHolding, String range) {
+   public void updateArrayList(boolean active, String msLeft, String msHolding, String range) {
       if (!this.arrayList.getValue()) {
-         module.setSuffix("");
+         this.module.setSuffix("");
          return;
       }
 
       String value = this.resolveValue(false, active, msLeft, msHolding, range);
-      module.setSuffix(value == null ? "" : value);
+      this.module.setSuffix(value == null ? "" : value);
    }
 
    private String resolveValue(boolean forHud, boolean active, String msLeft, String msHolding, String range) {

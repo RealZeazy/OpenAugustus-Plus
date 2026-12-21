@@ -841,9 +841,12 @@ public class BackTrack extends Module implements LoadWorldListener, PacketDelayL
          range = String.format(Locale.ROOT, "%.2f blocks", Math.sqrt(dx * dx + dy * dy + dz * dz));
       }
 
-      this.show.updateArrayList(this, displayActive, msText, msText, range);
-      if (renderHud && sr != null) {
-         this.show.renderHud(sr, displayActive, msText, msText, range);
+      if (renderHud) {
+         if (sr != null) {
+            this.show.renderHud(sr, displayActive, msText, msText, range);
+         }
+      } else {
+         this.show.updateArrayList(displayActive, msText, msText, range);
       }
    }
 

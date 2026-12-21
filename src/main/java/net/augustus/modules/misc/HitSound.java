@@ -169,10 +169,10 @@ public class HitSound extends Module implements AttackEntityListener, EntityHurt
       if (target instanceof EntityLivingBase && target != mc.thePlayer) {
          long now = System.currentTimeMillis();
          this.prune(this.recentlyAttacked, now, ATTACK_WINDOW_MS);
-         this.recentlyAttacked.put((EntityLivingBase)target, Long.valueOf(now));
+         this.recentlyAttacked.put((EntityLivingBase)target, now);
          if (target instanceof EntityPlayer && ((EntityPlayer)target).isBlocking()) {
             this.prune(this.recentlyAttackedBlocking, now, ATTACK_WINDOW_MS);
-            this.recentlyAttackedBlocking.put((EntityLivingBase)target, Long.valueOf(now));
+            this.recentlyAttackedBlocking.put((EntityLivingBase)target, now);
          } else {
             this.recentlyAttackedBlocking.remove(target);
          }
@@ -195,15 +195,13 @@ public class HitSound extends Module implements AttackEntityListener, EntityHurt
       }
 
       this.prune(this.recentlyAttacked, now, ATTACK_WINDOW_MS);
-      Long attackedAt = this.recentlyAttacked.get(entity);
-      if (attackedAt != null && now - attackedAt <= ATTACK_WINDOW_MS) {
+      if (this.recentlyAttacked.containsKey(entity)) {
          this.prune(this.recentlyHurtEnemies, now, HURT_WINDOW_MS);
-         this.recentlyHurtEnemies.put(entity, Long.valueOf(now));
+         this.recentlyHurtEnemies.put(entity, now);
          this.prune(this.recentlyAttackedBlocking, now, ATTACK_WINDOW_MS);
-         Long blockingAt = this.recentlyAttackedBlocking.get(entity);
-         if (blockingAt != null && now - blockingAt <= ATTACK_WINDOW_MS) {
+         if (this.recentlyAttackedBlocking.containsKey(entity)) {
             this.prune(this.recentlyHurtBlockingEnemies, now, HURT_WINDOW_MS);
-            this.recentlyHurtBlockingEnemies.put(entity, Long.valueOf(now));
+            this.recentlyHurtBlockingEnemies.put(entity, now);
          }
       }
    }
@@ -274,22 +272,7 @@ public class HitSound extends Module implements AttackEntityListener, EntityHurt
    @Override
    public void onTick() {
       long now = System.currentTimeMillis();
-      if (!this.recentlyAttacked.isEmpty()) {
-         this.prune(this.recentlyAttacked, now, ATTACK_WINDOW_MS);
-      }
-
-      if (!this.recentlyAttackedBlocking.isEmpty()) {
-         this.prune(this.recentlyAttackedBlocking, now, ATTACK_WINDOW_MS);
-      }
-
-      if (!this.recentlyHurtEnemies.isEmpty()) {
-         this.prune(this.recentlyHurtEnemies, now, HURT_WINDOW_MS);
-      }
-
-      if (!this.recentlyHurtBlockingEnemies.isEmpty()) {
-         this.prune(this.recentlyHurtBlockingEnemies, now, HURT_WINDOW_MS);
-      }
-
+      this.pruneExpired(now);
       if (this.pendingBlockSelfAtMs == 0L) {
          return;
       }
@@ -467,6 +450,13 @@ public class HitSound extends Module implements AttackEntityListener, EntityHurt
       }
 
       return nearest;
+   }
+
+   private void pruneExpired(long now) {
+      this.prune(this.recentlyAttacked, now, ATTACK_WINDOW_MS);
+      this.prune(this.recentlyAttackedBlocking, now, ATTACK_WINDOW_MS);
+      this.prune(this.recentlyHurtEnemies, now, HURT_WINDOW_MS);
+      this.prune(this.recentlyHurtBlockingEnemies, now, HURT_WINDOW_MS);
    }
 
    private void prune(Map<EntityLivingBase, Long> entries, long now, long maxAgeMs) {

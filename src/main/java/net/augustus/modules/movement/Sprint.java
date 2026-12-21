@@ -242,9 +242,15 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
 
          double lookAhead = MathHelper.clamp_double(horizontalSpeed * 2.2, 0.35, 1.0);
          AxisAlignedBB playerBox = mc.thePlayer.getEntityBoundingBox();
-         AxisAlignedBB shiftedBox = playerBox.offset(dirX * lookAhead, 0.0, dirZ * lookAhead);
+         double lookX = dirX * lookAhead;
+         double lookZ = dirZ * lookAhead;
          AxisAlignedBB stepProbe = new AxisAlignedBB(
-            shiftedBox.minX, playerBox.minY + 0.05, shiftedBox.minZ, shiftedBox.maxX, playerBox.minY + 0.6, shiftedBox.maxZ
+            playerBox.minX + lookX,
+            playerBox.minY + 0.05,
+            playerBox.minZ + lookZ,
+            playerBox.maxX + lookX,
+            playerBox.minY + 0.6,
+            playerBox.maxZ + lookZ
          );
          List collisionBoxes = mc.theWorld.getCollisionBoxes(stepProbe);
          double highestTop = playerBox.minY;
@@ -260,7 +266,10 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
          if (stepHeight < 0.25 || stepHeight > 0.6) {
             return false;
          } else {
-            return mc.theWorld.getCollisionBoxes(playerBox.offset(0.0, 0.55, 0.0)).isEmpty();
+            AxisAlignedBB ceilingProbe = new AxisAlignedBB(
+               playerBox.minX, playerBox.minY + 0.55, playerBox.minZ, playerBox.maxX, playerBox.maxY + 0.55, playerBox.maxZ
+            );
+            return mc.theWorld.getCollisionBoxes(ceilingProbe).isEmpty();
          }
       }
    }

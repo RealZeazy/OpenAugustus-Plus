@@ -7,27 +7,16 @@ import net.augustus.utils.MoveUtil;
 import java.util.function.BiFunction;
 import net.augustus.modules.legit.AutoEagle;
 import net.augustus.settings.BooleanValue;
-import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.MathHelper;
 
 public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListener {
    private final RandomizedRangeSettings minSneakTicks;
    private final RandomizedRangeSettings startDistToBlockEagle;
    private final BooleanValue diagonalFix;
-   private final BooleanValue acceleration;
-   private final DoubleValue minBlocksBeforeStart;
-   private final DoubleValue minBlocksBeforeStartDiagonal;
    private int ticksSinceEdge;
    private boolean wasSneaking;
-   private int blocksWalked;
-   private int lastBlockX;
-   private int lastBlockZ;
-   private boolean hasLastBlock;
-   private int sneakTicksRemaining;
-   private boolean accelerationStarted;
 
    public EagleAutoEagleMode(AutoEagle autoEagle, SettingGroup doubleValue) {
        super(autoEagle, doubleValue, "Eagle");
@@ -44,20 +33,8 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
       this.startDistToBlockEagle = (RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> this.isSelected());
       this.diagonalFix = new BooleanValue(this.parentModule, "DiagonalFix", true, this.modeSetting);
       this.diagonalFix.withVisibility(() -> this.isSelected());
-      this.acceleration = new BooleanValue(this.parentModule, "Acceleration", false, this.modeSetting);
-      this.acceleration.withVisibility(() -> this.isSelected());
-      this.minBlocksBeforeStart = (DoubleValue)new DoubleValue(this.parentModule, "MinBlocksBeforeStart", 2.0, 1.0, 10.0, 0, this.modeSetting)
-         .withStep(1.0)
-         .visibleWhen(() -> this.isSelected() && this.acceleration.getValue());
-      this.minBlocksBeforeStartDiagonal = (DoubleValue)new DoubleValue(this.parentModule, "MinBlocksBeforeStartDiagonal", 2.0, 1.0, 10.0, 0, this.modeSetting)
-         .withStep(1.0)
-         .visibleWhen(() -> this.isSelected() && this.acceleration.getValue());
       this.ticksSinceEdge = 0;
       this.wasSneaking = false;
-      this.blocksWalked = 0;
-      this.hasLastBlock = false;
-      this.sneakTicksRemaining = 0;
-      this.accelerationStarted = false;
    }
 
    @Override
@@ -71,26 +48,19 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
       this.minSneakTicks.nextValue();
       this.ticksSinceEdge = 0;
       this.wasSneaking = false;
-      this.resetAccelerationProgress();
    }
 
    @Override
    public void onDisable() {
-      this.resetAccelerationProgress();
-   }
-
-   private void resetAccelerationProgress() {
-      this.blocksWalked = 0;
-      this.hasLastBlock = false;
-      this.sneakTicksRemaining = 0;
-      this.accelerationStarted = false;
+      this.ticksSinceEdge = 0;
+      this.wasSneaking = false;
    }
 
    @Override
    public void onMoveInput3(EventMoveInput event) {
       if (!((AutoEagle)this.parentModule).isPitchAboveMinimum()) {
          ((AutoEagle)this.parentModule).eagling = false;
-         this.resetAccelerationProgress();
+         this.ticksSinceEdge = 0;
       } else {
          if (!((AutoEagle)this.parentModule).onlyWhileSneak.getValue()) {
             event.setSneak(true);
@@ -112,36 +82,12 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
 
    private void handleEdgeSneak(EventMoveInput event) {
       if (!MoveUtil.isMoving()) {
-         this.resetAccelerationProgress();
+         this.ticksSinceEdge = 0;
          return;
       }
 
       boolean onBlockInterior = this.isOnBlockInterior();
-      if (this.acceleration.getValue()) {
-         this.updateAccelerationBlockProgress();
-         if (!this.accelerationStarted && this.blocksWalked >= this.getBlocksBeforeStart()) {
-            this.accelerationStarted = true;
-         }
-
-         if (this.sneakTicksRemaining > 0) {
-            this.sneakTicksRemaining--;
-            event.setSneak(true);
-            this.ticksSinceEdge = 0;
-         } else if (!onBlockInterior) {
-            // Never skip the edge sneak; skipping it lets the player walk off the block.
-            if (this.accelerationStarted) {
-               int sneakTicks = Math.max(1, (int)Math.round(this.minSneakTicks.nextValue()));
-               this.startDistToBlockEagle.nextValue();
-               this.sneakTicksRemaining = sneakTicks - 1;
-            }
-
-            event.setSneak(true);
-            this.ticksSinceEdge = 0;
-         } else if (mc.gameSettings.keyBindUseItem.isKeyDown()) {
-            event.setSneak(false);
-            this.ticksSinceEdge = 0;
-         }
-      } else if (event.isSneak() && !onBlockInterior) {
+      if (event.isSneak() && !onBlockInterior) {
          event.setSneak(true);
          this.ticksSinceEdge = 0;
       } else if (this.ticksSinceEdge >= this.minSneakTicks.getLastIntValue() && mc.gameSettings.keyBindUseItem.isKeyDown()) {
@@ -153,10 +99,12 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
 
    private boolean isOnBlockInterior() {
       EntityPlayerSP player = mc.thePlayer;
-      boolean shrinkX = Math.abs(player.motionX) > 0.02;
-      boolean shrinkZ = Math.abs(player.motionZ) > 0.02;
-      if (this.diagonalFix.getValue() && this.isDiagonalMovement()) {
-         if (Math.abs(player.motionX) >= Math.abs(player.motionZ)) {
+      double motionX = Math.abs(player.motionX);
+      double motionZ = Math.abs(player.motionZ);
+      boolean shrinkX = motionX > 0.02;
+      boolean shrinkZ = motionZ > 0.02;
+      if (this.diagonalFix.getValue() && shrinkX && shrinkZ) {
+         if (motionX >= motionZ) {
             shrinkZ = false;
          } else {
             shrinkX = false;
@@ -164,60 +112,15 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
       }
 
       double startDist = this.startDistToBlockEagle.getLastValue();
-      for (AxisAlignedBB box : (Iterable<AxisAlignedBB>)(mc.theWorld.getCollidingBoundingBoxesCapped(player, player.getEntityBoundingBox().offset(0.0, -1.0, 0.0)))) {
-         if (player.getEntityBoundingBox()
-            .expand(-0.3, 0.0, -0.3)
-            .offset(0.0, -1.0, 0.0)
-            .intersectsWith(box.expand(shrinkX ? -startDist : 0.0, 0.0, shrinkZ ? -startDist : 0.0))) {
+      AxisAlignedBB playerBox = player.getEntityBoundingBox();
+      AxisAlignedBB checkBox = playerBox.expand(-0.3, 0.0, -0.3).offset(0.0, -1.0, 0.0);
+      for (AxisAlignedBB box : (Iterable<AxisAlignedBB>)(mc.theWorld.getCollidingBoundingBoxesCapped(player, playerBox.offset(0.0, -1.0, 0.0)))) {
+         if (checkBox.intersectsWith(box.expand(shrinkX ? -startDist : 0.0, 0.0, shrinkZ ? -startDist : 0.0))) {
             return true;
          }
       }
 
       return false;
-   }
-
-   private void updateAccelerationBlockProgress() {
-      EntityPlayerSP player = mc.thePlayer;
-      int blockX = MathHelper.floor_double(player.posX);
-      int blockZ = MathHelper.floor_double(player.posZ);
-      if (!this.hasLastBlock) {
-         this.lastBlockX = blockX;
-         this.lastBlockZ = blockZ;
-         this.hasLastBlock = true;
-         return;
-      }
-
-      if (blockX == this.lastBlockX && blockZ == this.lastBlockZ) {
-         return;
-      }
-
-      boolean changedX = blockX != this.lastBlockX;
-      boolean changedZ = blockZ != this.lastBlockZ;
-      boolean countStep = true;
-      if (this.diagonalFix.getValue() && this.isDiagonalMovement()) {
-         if (Math.abs(player.motionX) >= Math.abs(player.motionZ)) {
-            countStep = changedX;
-         } else {
-            countStep = changedZ;
-         }
-      }
-
-      if (countStep) {
-         this.blocksWalked++;
-      }
-
-      this.lastBlockX = blockX;
-      this.lastBlockZ = blockZ;
-   }
-
-   private boolean isDiagonalMovement() {
-      EntityPlayerSP player = mc.thePlayer;
-      return Math.abs(player.motionX) > 0.02 && Math.abs(player.motionZ) > 0.02;
-   }
-
-   private int getBlocksBeforeStart() {
-      double configured = this.isDiagonalMovement() ? this.minBlocksBeforeStartDiagonal.getValue() : this.minBlocksBeforeStart.getValue();
-      return Math.max(1, (int)Math.round(configured));
    }
 
    public static BiFunction factory() {

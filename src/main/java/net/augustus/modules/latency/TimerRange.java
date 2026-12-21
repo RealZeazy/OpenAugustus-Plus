@@ -82,9 +82,9 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       this.lastWorld = null;
       this.modes = (MultiOptionSetting)new MultiOptionSetting(this, "Modes", TimerMode.values())
          .withChangeListener(this::onSubModeSettingChanged);
-      this.v1Group = new SettingGroup(this, "V1", false).visibleWhen(() -> this.isModeSelected("V1"));
-      this.v2Group = new SettingGroup(this, "V2", false).visibleWhen(() -> this.isModeSelected("V2"));
-      this.v3Group = new SettingGroup(this, "V3", false).visibleWhen(() -> this.isModeSelected("V3"));
+      this.v1Group = new SettingGroup(this, "V1", false).visibleWhen(() -> TimerMode.V1.isSelected());
+      this.v2Group = new SettingGroup(this, "V2", false).visibleWhen(() -> TimerMode.V2.isSelected());
+      this.v3Group = new SettingGroup(this, "V3", false).visibleWhen(() -> TimerMode.V3.isSelected());
       this.delay = new DoubleValue(this, "Delay", 0.0, 0.0, 20000.0, 0, this.v1Group);
       this.timerTicksForward = new DoubleValue(this, "TimerTicksForward", 5.0, 1.0, 10.0, 0, this.v1Group);
       this.tolerance = new DoubleValue(this, "Tolerance", 0.0, -1.0, 1.0, 2, this.v1Group);
@@ -120,18 +120,8 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       return this.v3Group;
    }
 
-   private boolean isModeSelected(String modeName) {
-      for (SelectableOption option : this.modes.getOptions()) {
-         if (option.getName().equals(modeName)) {
-            return option.isSelected();
-         }
-      }
-
-      return false;
-   }
-
    private boolean hasAnyModeSelected() {
-      return this.isModeSelected("V1") || this.isModeSelected("V2") || this.isModeSelected("V3");
+      return TimerMode.V1.isSelected() || TimerMode.V2.isSelected() || TimerMode.V3.isSelected();
    }
 
    private void onSubModeSettingChanged() {
@@ -139,7 +129,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
          return;
       }
 
-      if (!this.isModeSelected("V1")) {
+      if (!TimerMode.V1.isSelected()) {
          this.delayingIncoming = false;
          this.timerBalanceMs = -1L;
       }
@@ -157,28 +147,14 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    private void syncHiddenSubModes() {
-      if (ClientManagers.moduleManager == null) {
-         return;
-      }
-
-      TimerRangeV2 v2 = ClientManagers.moduleManager.timerRangeV2;
-      TimerRangeV3 v3 = ClientManagers.moduleManager.timerRangeV3;
-      this.syncingSubModes = true;
-
-      try {
-         if (v2 != null && v2.isToggled() != this.isModeSelected("V2")) {
-            v2.toggle(false);
-         }
-
-         if (v3 != null && v3.isToggled() != this.isModeSelected("V3")) {
-            v3.toggle(false);
-         }
-      } finally {
-         this.syncingSubModes = false;
-      }
+      this.syncSubModes(false);
    }
 
    private void disableHiddenSubModes() {
+      this.syncSubModes(true);
+   }
+
+   private void syncSubModes(boolean disableAll) {
       if (ClientManagers.moduleManager == null) {
          return;
       }
@@ -188,11 +164,11 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       this.syncingSubModes = true;
 
       try {
-         if (v2 != null && v2.isToggled()) {
+         if (v2 != null && v2.isToggled() != (!disableAll && TimerMode.V2.isSelected())) {
             v2.toggle(false);
          }
 
-         if (v3 != null && v3.isToggled()) {
+         if (v3 != null && v3.isToggled() != (!disableAll && TimerMode.V3.isSelected())) {
             v3.toggle(false);
          }
       } finally {
@@ -202,7 +178,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
 
    @Override
    public void onAfterDeserialize() {
-      if (!this.isModeSelected("V1")) {
+      if (!TimerMode.V1.isSelected()) {
          this.delayingIncoming = false;
          this.timerBalanceMs = -1L;
       }
@@ -241,7 +217,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onMotion(EventMotion event) {
-      if (!this.isModeSelected("V1")) {
+      if (!TimerMode.V1.isSelected()) {
          this.timerBalanceMs = -1L;
          this.lastMotionTimeMs = System.currentTimeMillis();
          return;
@@ -265,7 +241,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onPacketDelay2(EventPacketDelay event) {
-      if (!this.isModeSelected("V1")) {
+      if (!TimerMode.V1.isSelected()) {
          this.delayingIncoming = false;
          return;
       }
@@ -277,7 +253,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onMoveInput3(EventMoveInput event) {
-      if (!this.isModeSelected("V1")) {
+      if (!TimerMode.V1.isSelected()) {
          return;
       }
 
@@ -289,7 +265,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onTimerUpdate(EventTimerUpdate event) {
-      if (!this.isModeSelected("V1")) {
+      if (!TimerMode.V1.isSelected()) {
          this.delayingIncoming = false;
          return;
       }
@@ -452,7 +428,7 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
    }
 
    public void onPacket2(EventPacket event) {
-      if (!this.isModeSelected("V1")) {
+      if (!TimerMode.V1.isSelected()) {
          return;
       }
 
@@ -481,12 +457,10 @@ public class TimerRange extends Module implements PacketDelayListener, MoveInput
       V3("V3", false);
 
       private final String name;
-      private final boolean defaultSelected;
       private boolean selected;
 
       TimerMode(String name, boolean defaultSelected) {
          this.name = name;
-         this.defaultSelected = defaultSelected;
          this.selected = defaultSelected;
       }
 

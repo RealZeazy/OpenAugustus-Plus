@@ -73,7 +73,10 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
          ConfigFormatV2.migratePingFlushConditions(json);
          ConfigFormatV2.migrateVelocityLag(json);
          ConfigFormatV2.migrateScaffoldPitchMode(json);
+         ConfigFormatV2.migrateAirStuckPolarMode(json);
          ConfigFormatV2.migrateMoveHelperHitSelect(json);
+         ConfigFormatV2.migrateMoveHelperHitSelectRange(json);
+         ConfigFormatV2.migrateRadiusSettings(json);
       }
 
       super.deserialize(elem);

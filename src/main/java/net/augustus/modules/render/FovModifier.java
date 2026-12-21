@@ -21,6 +21,7 @@ public class FovModifier extends Module {
    public float previousFov;
    public boolean wasSprinting;
    public boolean wasSpeedActive;
+   public boolean initialized;
 
    public FovModifier() {
        super("FovModifier", "SichtfeldModifizierer", new Color(252, 186, 3), Categorys.RENDER);
@@ -38,6 +39,10 @@ public class FovModifier extends Module {
    @Override
    public void onEnable() {
       this.previousFov = (float)0.0;
+      this.targetFov = (float)0.0;
+      this.wasSprinting = false;
+      this.wasSpeedActive = false;
+      this.initialized = false;
    }
 
    @Override

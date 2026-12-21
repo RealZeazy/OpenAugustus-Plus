@@ -117,7 +117,7 @@ public class DoubleValue extends Setting {
          int colorInt3 = ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
          ClickGui clickGui = ClientManagers.moduleManager != null ? ClientManagers.moduleManager.clickGui : null;
          boolean onlyBarFill = clickGui != null && clickGui.onlyBarFill != null && clickGui.onlyBarFill.getValue();
-         boolean animating = this.updateValueAnimation();
+         boolean animating = this.updateValueAnimation(clickGui);
          double visualValue = animating ? this.animatedValue : this.getValue();
          double d11 = this.slider.drawSlider(n3, n4 - 2, (short)sliderWidth, (byte)20, n, n2, visualValue, this.minValue, this.maxValue, this.decimalPlaces, customFontUtil, colorInt3, RenderUtil.getHoveredColor(colorInt2, 0.1294, n, n2, n3, n4 - 2, sliderWidth, 20));
          if (!animating) {
@@ -233,12 +233,14 @@ public class DoubleValue extends Setting {
    }
 
    private double normalizeUserValue(double value) {
-      double clamped = MathHelper.clamp_double(value, Math.min(this.minValue, this.maxValue), Math.max(this.minValue, this.maxValue));
+      double min = Math.min(this.minValue, this.maxValue);
+      double max = Math.max(this.minValue, this.maxValue);
+      double clamped = MathHelper.clamp_double(value, min, max);
       if (this.step > 0.0) {
          clamped = this.minValue + Math.round((clamped - this.minValue) / this.step) * this.step;
       }
 
-      return this.roundToDecimals(MathHelper.clamp_double(clamped, Math.min(this.minValue, this.maxValue), Math.max(this.minValue, this.maxValue)), this.decimalPlaces);
+      return this.roundToDecimals(MathHelper.clamp_double(clamped, min, max), this.decimalPlaces);
    }
 
    private double normalizeTypedValue(double value) {
@@ -263,8 +265,7 @@ public class DoubleValue extends Setting {
       return (double)intValue == value ? String.valueOf(intValue) : String.valueOf(value);
    }
 
-   private boolean updateValueAnimation() {
-      ClickGui clickGui = ClientManagers.moduleManager != null ? ClientManagers.moduleManager.clickGui : null;
+   private boolean updateValueAnimation(ClickGui clickGui) {
       int generation = ClickGuiScreen.openAnimationGeneration;
       if (clickGui == null || !clickGui.animation.getValue() || !clickGui.valueAnimation.getValue() || this.textField.isFocused() || this.slider.isDragging()) {
          this.stopValueAnimation();

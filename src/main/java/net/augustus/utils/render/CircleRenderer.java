@@ -31,10 +31,6 @@ public final class CircleRenderer {
       return trig;
    }
 
-   public static void drawCircle(double x, double y, double z, double radius, int segments, float lineWidth, int color, boolean fill) {
-      drawCircle(x, y, z, radius, segments, lineWidth, color, fill, color);
-   }
-
    public static void drawCircle(double x, double y, double z, double radius, int segments, float lineWidth, int lineColor, boolean fill, int fillColor) {
       if (radius <= 0.0) {
          return;

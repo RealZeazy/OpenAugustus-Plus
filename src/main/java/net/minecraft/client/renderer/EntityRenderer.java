@@ -1813,27 +1813,38 @@ public class EntityRenderer implements IResourceManagerReloadListener {
          if (flag) {
             f2 = this.mc.gameSettings.fovSetting;
             FovModifier fovModifier = ClientManagers.moduleManager.fovModifier;
-            if (fovModifier.isToggled()) {
+            if (fovModifier.isToggled() && this.mc.thePlayer != null) {
+               float baseFov = (float)fovModifier.defaultFov.getValue();
+               boolean speedActive = this.mc.thePlayer.isPotionActive(Potion.moveSpeed) && MoveUtil.isMoving();
+               boolean sprinting = this.mc.thePlayer.isSprinting();
+               float desiredFov = baseFov;
+               if (sprinting || speedActive) {
+                  desiredFov = speedActive ? (float)fovModifier.speedFov.getValue() : (float)fovModifier.sprintFov.getValue();
+               }
+
+               int animationTime = Math.max(1, (int)fovModifier.animationTime.getValue());
+               if (!fovModifier.initialized) {
+                  fovModifier.initialized = true;
+                  fovModifier.previousFov = desiredFov;
+                  fovModifier.targetFov = desiredFov;
+                  fovModifier.wasSprinting = sprinting;
+                  fovModifier.wasSpeedActive = speedActive;
+                  fovModifier.fovAnimation.start(animationTime, AnimationUtil.parseEasingType(fovModifier.animationModes.getSelectedValue()), 1, true);
+               } else if (sprinting != fovModifier.wasSprinting || speedActive != fovModifier.wasSpeedActive) {
+                  double currentProgress = fovModifier.fovAnimation.getEasedProgress();
+                  fovModifier.previousFov = (float)((double)fovModifier.previousFov
+                     + ((double)fovModifier.targetFov - (double)fovModifier.previousFov) * currentProgress);
+                  fovModifier.targetFov = desiredFov;
+                  fovModifier.wasSprinting = sprinting;
+                  fovModifier.wasSpeedActive = speedActive;
+                  fovModifier.fovAnimation.start(animationTime, AnimationUtil.parseEasingType(fovModifier.animationModes.getSelectedValue()), 1, true);
+               }
+
+               double progress = fovModifier.fovAnimation.getEasedProgress();
+               f2 = (float)((double)fovModifier.previousFov + ((double)fovModifier.targetFov - (double)fovModifier.previousFov) * progress);
+               f2 = MathHelper.clamp_float(f2, 1.0F, 179.0F);
+            } else if (fovModifier.isToggled()) {
                f2 = (float)fovModifier.defaultFov.getValue();
-               boolean flag2 = this.mc.thePlayer.isPotionActive(Potion.moveSpeed) && MoveUtil.isMoving();
-               boolean isSprinting = this.mc.thePlayer.isSprinting();
-               float f3 = f2;
-               if (isSprinting || flag2) {
-                  f3 = flag2 ? (float)fovModifier.speedFov.getValue() : (float)fovModifier.sprintFov.getValue();
-               }
-
-               if (isSprinting != fovModifier.wasSprinting || flag2 != fovModifier.wasSpeedActive) {
-                  fovModifier.fovAnimation.start(Math.max(1, (int)fovModifier.animationTime.getValue()), AnimationUtil.parseEasingType(fovModifier.animationModes.getSelectedValue()), f3 > fovModifier.previousFov ? 1 : 0, false);
-               }
-
-               f2 = (float)((double)f3 + (double)(fovModifier.previousFov - f3) * fovModifier.fovAnimation.getEasedProgress());
-               if (isSprinting != fovModifier.wasSprinting || flag2 != fovModifier.wasSpeedActive) {
-                  fovModifier.previousFov = fovModifier.targetFov;
-                  fovModifier.targetFov = f3;
-               }
-
-               fovModifier.wasSprinting = isSprinting;
-               fovModifier.wasSpeedActive = flag2;
             }
 
             if (VideoSettings.current().ofDynamicFov && (!ClientManagers.moduleManager.fovModifier.isToggled() || !ClientManagers.moduleManager.fovModifier.ignoreDynamicFov.getValue())) {
