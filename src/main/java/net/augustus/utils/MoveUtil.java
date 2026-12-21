@@ -17,9 +17,13 @@ public class MoveUtil implements MC {
    }
 
    public static float getMovementYaw() {
-      return ClientManagers.moduleManager.scaffold.isToggled() && ClientManagers.moduleManager.scaffold.moveFix.getSelectedValue().equals("None")
-         ? Augustus.getInstance().getYawPitchHelper().realYaw
-         : (ClientManagers.moduleManager.targetStrafe.target != null && ClientManagers.moduleManager.targetStrafe.isToggled() ? ClientManagers.moduleManager.targetStrafe.strafeYaw : Augustus.getInstance().getYawPitchHelper().realYaw);
+      if (ClientManagers.moduleManager.scaffold.isToggled() && ClientManagers.moduleManager.scaffold.moveFix.getSelectedValue().equals("None")) {
+         return Augustus.getInstance().getYawPitchHelper().realYaw;
+      } else if (ClientManagers.moduleManager.targetStrafe.target != null && ClientManagers.moduleManager.targetStrafe.isToggled()) {
+         return ClientManagers.moduleManager.targetStrafe.strafeYaw;
+      } else {
+         return Augustus.getInstance().getYawPitchHelper().realYaw;
+      }
    }
 
    public static boolean isMoving() {

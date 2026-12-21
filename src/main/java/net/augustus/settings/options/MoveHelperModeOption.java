@@ -4,7 +4,9 @@ package net.augustus.settings.options;
 import net.augustus.settings.SelectableOption;
 public enum MoveHelperModeOption implements SelectableOption {
    COMBO_BREAKER("ComboBreaker"),
-   HIT_SELECTION("HitSelection");
+   HIT_SELECTION("HitSelection"),
+   HIT_SELECT("HitSelect"),
+   RANGE_CONTROL("RangeControl");
 
 private final String name;
    private boolean selected;

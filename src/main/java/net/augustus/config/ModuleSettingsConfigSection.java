@@ -72,6 +72,8 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
          JsonObject json = elem.getAsJsonObject();
          ConfigFormatV2.migratePingFlushConditions(json);
          ConfigFormatV2.migrateVelocityLag(json);
+         ConfigFormatV2.migrateScaffoldPitchMode(json);
+         ConfigFormatV2.migrateMoveHelperHitSelect(json);
       }
 
       super.deserialize(elem);

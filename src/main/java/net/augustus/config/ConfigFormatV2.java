@@ -107,6 +107,8 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
             migratePingFlushConditions(asJsonObject2);
             migrateVelocityLag(asJsonObject2);
             migrateTimerRangeModes(asJsonObject2);
+            migrateScaffoldPitchMode(asJsonObject2);
+            migrateMoveHelperHitSelect(asJsonObject2);
             ModuleSettingsConfigSection.abstractFeature.deserialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, asJsonObject2, true, var -> shouldLoadProperty((ConfigProperty)var));
          }
       }
@@ -140,6 +142,63 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
                velocity.add("LagTimingsExplosion", lagTimings.deepCopy());
             }
          }
+      }
+   }
+
+   public static void migrateScaffoldPitchMode(JsonObject configuration) {
+      JsonElement scaffoldElement = configuration.get("Scaffold");
+      if (scaffoldElement == null || !scaffoldElement.isJsonObject()) {
+         return;
+      }
+
+      JsonObject scaffold = scaffoldElement.getAsJsonObject();
+      JsonElement pitchMode = scaffold.get("PitchMode");
+      if (pitchMode == null) {
+         return;
+      }
+
+      if (pitchMode.isJsonPrimitive()) {
+         if ("Default".equals(pitchMode.getAsString())) {
+            scaffold.addProperty("PitchMode", "Off");
+         }
+      } else if (pitchMode.isJsonObject()) {
+         JsonObject pitchModeObject = pitchMode.getAsJsonObject();
+         JsonElement value = pitchModeObject.get("S");
+         if (value != null && value.isJsonPrimitive() && "Default".equals(value.getAsString())) {
+            pitchModeObject.addProperty("S", "Off");
+         }
+      }
+   }
+
+   public static void migrateMoveHelperHitSelect(JsonObject configuration) {
+      JsonElement moveHelperElement = configuration.get("MoveHelper");
+      if (moveHelperElement == null || !moveHelperElement.isJsonObject()) {
+         return;
+      }
+
+      JsonObject moveHelper = moveHelperElement.getAsJsonObject();
+      JsonElement legacyElement = moveHelper.get("HitSelect");
+      if (legacyElement == null) {
+         return;
+      }
+
+      boolean enabled = readBooleanSetting(legacyElement, false);
+      moveHelper.remove("HitSelect");
+      JsonElement modesElement = moveHelper.get("Modes");
+      JsonObject modes;
+      if (modesElement != null && modesElement.isJsonObject()) {
+         modes = modesElement.getAsJsonObject();
+      } else {
+         if (!enabled) {
+            return;
+         }
+
+         modes = new JsonObject();
+         moveHelper.add("Modes", modes);
+      }
+
+      if (!modes.has("HitSelect")) {
+         modes.addProperty("HitSelect", enabled);
       }
    }
 

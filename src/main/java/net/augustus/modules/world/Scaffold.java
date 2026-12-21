@@ -384,6 +384,9 @@ public class Scaffold
    private boolean safeWalkEdgeDetected;
    private boolean godBridgeJumpHeld;
    private float godBridgeAxisYaw, godBridgeDrift;
+   private boolean noPitchLocked;
+   private float noPitchLockedPitch;
+   private int noPitchLockedBlockY;
    private int blocksPlacedSinceJump;
    private boolean yawRandomizationTriggered;
    private boolean pitchRandomizationTriggered;
@@ -658,7 +661,7 @@ public class Scaffold
       this.pitchSelection = new StringValue(
          this, "PitchSelection", "Nearest", new String[]{"Nearest", "Furthest", "Highest", "Lowest", "Mid", "Random"}, this.rotations
       );
-      this.pitchMode = new StringValue(this, "PitchMode", "Default", new String[]{"Default", "NoPitch", "LessPitch"}, this.rotations);
+      this.pitchMode = new StringValue(this, "PitchMode", "Off", new String[]{"Off", "NoPitch", "LessPitch"}, this.rotations);
       this.lessPitchFactor = new DoubleValue(this, "LessPitchFactor", 0.5, 0.0, 1.0, 2, this.rotations)
          .visibleWhen(() -> this.pitchMode.getSelectedValue().equals("LessPitch"));
       this.maxPitchCorrection = new DoubleValue(this, "MaxPitchCorrection", 180.0, 0.0, 180.0, 2, this.rotations).visibleWhen(() -> this.isMaxPitchCorrectionVisible());
@@ -1010,6 +1013,9 @@ public class Scaffold
       this.wasCardinalDirection = false;
       this.safeWalkEdgeDetected = false;
       this.godBridgeJumpHeld = false;
+      this.noPitchLocked = false;
+      this.noPitchLockedPitch = 0.0F;
+      this.noPitchLockedBlockY = Integer.MIN_VALUE;
       this.blocksPlacedSinceJump = 0;
       this.yawRandomizationTriggered = false;
       this.pitchRandomizationTriggered = false;
@@ -1118,6 +1124,9 @@ public class Scaffold
       this.initialStrafeDirectionPending = true;
       this.directionChangePending = false;
       this.savedThirdPersonView = mc.gameSettings.thirdPersonView;
+      this.noPitchLocked = false;
+      this.noPitchLockedPitch = 0.0F;
+      this.noPitchLockedBlockY = Integer.MIN_VALUE;
       this.keepInitialPitch = false;
       this.lastStrictYawSector = -1;
       this.sameYBlockTopPlaced = false;
@@ -1134,6 +1143,9 @@ public class Scaffold
    @Override
    public void onDisable() {
       mc.getTimer().timerSpeed = 1.0F;
+      this.noPitchLocked = false;
+      this.noPitchLockedPitch = 0.0F;
+      this.noPitchLockedBlockY = Integer.MIN_VALUE;
       this.selectedBlockSlot = -1;
       this.slotMinStackThresholds.clear();
       this.rotationKinematicState = null;
@@ -3497,32 +3509,36 @@ public class Scaffold
    }
 
    private void applyScaffoldRotation(float f, float f2, MovingObjectPosition hit, boolean flag, boolean flag2) {
-      if (!this.godBridge.getValue()) {
-         float previousScaffoldPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
-         String pitchModeValue = this.pitchMode.getSelectedValue();
-         if (pitchModeValue.equals("NoPitch")) {
-            f2 = previousScaffoldPitch;
-         } else if (pitchModeValue.equals("LessPitch")) {
-            f2 = previousScaffoldPitch + (f2 - previousScaffoldPitch) * (float)this.lessPitchFactor.getValue();
-         }
-      }
-
-      this.rotationUtil.updateLastRotationSpeeds(new Rotation(f, f2), ClientManagers.rotationController.getPreviousRotation());
+      float aimedPitch = f2;
+      f2 = this.applyPitchMode(f, f2, hit);
+      Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
+      this.rotationUtil.updateLastRotationSpeeds(new Rotation(f, f2), previousRotation);
       this.overrideRayTrace = hit;
-      if (this.randomizeYaw.getValue() && this.randomizeYawChanceWhilePitchRotation.getValue() > 0.0 && f2 != ClientManagers.rotationController.getPreviousRotation().pitch && !flag && f == ClientManagers.rotationController.getPreviousRotation().yaw) {
+      if (this.randomizeYaw.getValue()
+         && this.randomizeYawChanceWhilePitchRotation.getValue() > 0.0
+         && aimedPitch != previousRotation.pitch
+         && !flag
+         && f == previousRotation.yaw) {
          this.yawRandomizationTriggered = true;
-         f = RotationUtil.applyYawGcd(this.computeYawRandomOffset(true) + f, ClientManagers.rotationController.getPreviousRotation().yaw);
+         f = RotationUtil.applyYawGcd(this.computeYawRandomOffset(true) + f, previousRotation.yaw);
          if (this.overrideRayTrace != null) {
-            this.overrideRayTrace = RayCastUtil.rayCast(1.0F, f, f2);
+            this.overrideRayTrace = RayCastUtil.rayCast(1.0F, f, aimedPitch);
          }
       }
 
-      if ((f != ClientManagers.rotationController.getPreviousRotation().yaw || this.getPitchRandomizeChance() > 0.0) && this.randomizePitch.getValue() && f2 == ClientManagers.rotationController.getPreviousRotation().pitch) {
+      String pitchModeValue = this.pitchMode.getSelectedValue();
+      if ((f != previousRotation.yaw || this.getPitchRandomizeChance() > 0.0)
+         && this.randomizePitch.getValue()
+         && f2 == previousRotation.pitch
+         && !pitchModeValue.equals("NoPitch")
+         && !pitchModeValue.equals("LessPitch")) {
          this.pitchRandomizationTriggered = true;
-         f2 = RotationUtil.applyPitchGcd(this.computePitchRandomOffset(f != ClientManagers.rotationController.getPreviousRotation().yaw) + f2, ClientManagers.rotationController.getPreviousRotation().pitch);
-         if (f == ClientManagers.rotationController.getPreviousRotation().yaw == this.randomizeYaw.getValue() && this.randomizeYawChanceWhilePitchRotation.getValue() > 0.0 && f2 != ClientManagers.rotationController.getPreviousRotation().pitch) {
+         f2 = RotationUtil.applyPitchGcd(this.computePitchRandomOffset(f != previousRotation.yaw) + f2, previousRotation.pitch);
+         if (f == previousRotation.yaw == this.randomizeYaw.getValue()
+            && this.randomizeYawChanceWhilePitchRotation.getValue() > 0.0
+            && f2 != previousRotation.pitch) {
             this.yawRandomizationTriggered = true;
-            f = RotationUtil.applyYawGcd(this.computeYawRandomOffset(true) + f, ClientManagers.rotationController.getPreviousRotation().yaw);
+            f = RotationUtil.applyYawGcd(this.computeYawRandomOffset(true) + f, previousRotation.yaw);
          }
 
          if (this.overrideRayTrace != null) {
@@ -3530,16 +3546,61 @@ public class Scaffold
          }
       }
 
-      float previousPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
-      boolean settlingOnGodBridgePitch = !this.godBridgeResetting && Math.abs(f2 - this.getGodBridgePitch()) < Math.abs(previousPitch - this.getGodBridgePitch());
+      if (hit == null
+         && this.targetBlockPos != null
+         && !pitchModeValue.equals("Off")
+         && f2 != aimedPitch
+         && this.overrideRayTrace == null) {
+         MovingObjectPosition aimedHit = RayCastUtil.rayCast(1.0F, f, aimedPitch);
+         if (aimedHit != null && aimedHit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
+            this.overrideRayTrace = aimedHit;
+         }
+      }
+
+      boolean settlingOnGodBridgePitch = !this.godBridgeResetting
+         && Math.abs(aimedPitch - this.getGodBridgePitch()) < Math.abs(previousRotation.pitch - this.getGodBridgePitch());
       float godBridgeOffset = MathHelper.wrapAngleTo180_float(f - this.godBridgeAxisYaw);
-      if (this.godBridge.getValue() && (f != ClientManagers.rotationController.getPreviousRotation().yaw || f2 != previousPitch && !settlingOnGodBridgePitch)) {
+      if (this.godBridge.getValue() && (f != previousRotation.yaw || aimedPitch != previousRotation.pitch && !settlingOnGodBridgePitch)) {
          this.resetGodBridgeState();
       } else if (this.godBridge.getValue() && !this.godBridgeResetting && (this.godBridgeDrift += godBridgeOffset) * Math.signum(godBridgeOffset) > 3.0F) {
          f -= Math.signum(godBridgeOffset) * (float)Math.pow(mc.gameSettings.mouseSensitivity * 0.6F + 0.2F, 3.0) * 1.2F;
       }
 
       ClientManagers.rotationController.requestRotation2(new float[]{f, f2}, (byte)-1, this, this.getRotationPriority());
+   }
+
+   private float applyPitchMode(float yaw, float pitch, MovingObjectPosition hit) {
+      String pitchModeValue = this.pitchMode.getSelectedValue();
+      if (!pitchModeValue.equals("NoPitch")) {
+         this.noPitchLocked = false;
+      }
+
+      if (this.targetBlockPos == null || !mc.gameSettings.keyBindUseItem.isKeyDown()) {
+         this.noPitchLocked = false;
+      } else if (this.noPitchLocked && this.noPitchLockedBlockY != this.targetBlockPos.getY()) {
+         this.noPitchLocked = false;
+      }
+
+      if (pitchModeValue.equals("NoPitch")) {
+         if (this.noPitchLocked) {
+            return this.noPitchLockedPitch;
+         }
+
+         float previousPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
+         boolean aimed = hit != null || Math.abs(pitch - previousPitch) <= 0.75F;
+         if (this.targetBlockPos != null && aimed) {
+            this.noPitchLocked = true;
+            this.noPitchLockedPitch = pitch;
+            this.noPitchLockedBlockY = this.targetBlockPos.getY();
+         }
+
+         return pitch;
+      } else if (pitchModeValue.equals("LessPitch")) {
+         float previousPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
+         return previousPitch + (pitch - previousPitch) * (float)this.lessPitchFactor.getValue();
+      }
+
+      return pitch;
    }
 
    private int getRotationPriority() {

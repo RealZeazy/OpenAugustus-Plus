@@ -1568,6 +1568,7 @@ public class KillAura
       if (this.hasRotationControl()
          && !BlockUtil.isScaffoldActiveAndValid()
          && (!ClientManagers.moduleManager.targetStrafe.isToggled() || ClientManagers.moduleManager.targetStrafe.target == null)
+         && !(ClientManagers.moduleManager.moveHelper.isToggled() && ClientManagers.moduleManager.moveHelper.isRangeControlActive())
          && !this.moveFix.getValue()) {
          event.setYaw(Augustus.getInstance().getYawPitchHelper().realYaw);
       }
@@ -1578,6 +1579,7 @@ public class KillAura
       if (this.hasRotationControl()
          && !BlockUtil.isScaffoldActiveAndValid()
          && (!ClientManagers.moduleManager.targetStrafe.isToggled() || ClientManagers.moduleManager.targetStrafe.target == null)
+         && !(ClientManagers.moduleManager.moveHelper.isToggled() && ClientManagers.moduleManager.moveHelper.isRangeControlActive())
          && !this.jumpFix.getValue()) {
          event.setYaw(Augustus.getInstance().getYawPitchHelper().realYaw);
       }
@@ -1588,6 +1590,7 @@ public class KillAura
       if (this.hasRotationControl()
          && !BlockUtil.isScaffoldActiveAndValid()
          && (!ClientManagers.moduleManager.targetStrafe.isToggled() || ClientManagers.moduleManager.targetStrafe.target == null)
+         && !(ClientManagers.moduleManager.moveHelper.isToggled() && ClientManagers.moduleManager.moveHelper.isRangeControlActive())
          && this.moveFix.getValue()
          && !this.silentMoveFix.getSelectedValue().equals("None")) {
          if (this.silentMoveFix.getSelectedValue().equals("Advanced")) {
@@ -2042,7 +2045,10 @@ public class KillAura
                      break;
                   case "Bug":
                      if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY) {
-                        if (this.target.hurtTime <= 1 && !this.itemUseCleared && this.ticksSinceBugBlockSwitch > 1) {
+                        if (this.target.hurtTime <= 1
+                           && !this.itemUseCleared
+                           && this.ticksSinceBugBlockSwitch > 1
+                           && !ClientManagers.moduleManager.moveHelper.shouldBlockHitSelect(this.target)) {
                            mc.clickMouse();
                            if (this.interactAutoBlock.getValue()) {
                               mc.rightClickMouse();
@@ -2152,6 +2158,10 @@ public class KillAura
    }
 
    private int computeClickCount(boolean flag) {
+      if (ClientManagers.moduleManager.moveHelper.shouldBlockHitSelect(this.target)) {
+         return 0;
+      }
+
       int n = 0;
       if (flag) {
          n = this.sampleClickPattern();
@@ -2424,7 +2434,7 @@ public class KillAura
    }
 
    private void performAttacks(int n, EventClick event) {
-      if (TimerRangeV3.isWorking()) {
+      if (TimerRangeV3.isWorking() || ClientManagers.moduleManager.moveHelper.shouldBlockHitSelect(this.target)) {
          return;
       }
 
@@ -2502,6 +2512,10 @@ public class KillAura
    }
 
    public void dispatchAttackClick(EventClick event, boolean flag) {
+      if (ClientManagers.moduleManager.moveHelper.shouldBlockHitSelect(this.target)) {
+         return;
+      }
+
       if (!flag) {
          this.lastAttackTimer.reset();
       }

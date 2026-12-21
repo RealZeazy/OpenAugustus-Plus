@@ -21,6 +21,9 @@ public class Chat extends Module implements RenderListener {
    public final BooleanValue customBackGroundColor;
    public final ColorSetting backgroundColor;
    public final BlurShadowSettings blurShadowSettings;
+   public final BooleanValue timestamps;
+   public final BooleanValue playerHeads;
+   public final BooleanValue animations;
 
    public Chat() {
        super("Chat", "Plaudern", new Color(169, 3, 252), Categorys.RENDER);
@@ -39,6 +42,10 @@ public class Chat extends Module implements RenderListener {
       };
       this.backgroundColor = (ColorSetting)colorSetting.withVisibility(condition5);
       this.blurShadowSettings = (BlurShadowSettings)new BlurShadowSettings(this).withCustomShadowColor(Color.black).withVisibility(() -> this.isBlurShadowVisible());
+      SettingVisibilityCondition chatVisible = () -> !this.remove.getValue();
+      this.timestamps = (BooleanValue)new BooleanValue(this, "Timestamps", true).withVisibility(chatVisible);
+      this.playerHeads = (BooleanValue)new BooleanValue(this, "PlayerHeads", true).withVisibility(chatVisible);
+      this.animations = (BooleanValue)new BooleanValue(this, "Animations", true).withVisibility(chatVisible);
    }
 
    @Override

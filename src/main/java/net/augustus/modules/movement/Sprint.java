@@ -1,6 +1,7 @@
 package net.augustus.modules.movement;
 
 import java.awt.Color;
+import java.util.List;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.utils.input.KeyboardInputUtil;
@@ -11,6 +12,7 @@ import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.ClientManagers;
 import net.augustus.settings.Setting;
 import net.augustus.utils.MoveUtil;
+import net.augustus.utils.world.BlockUtil;
 import net.augustus.utils.rotation.MoveFixMode;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.events.listeners.MoveEntityListener;
@@ -23,6 +25,8 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.SettingGroup;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MathHelper;
 
 public class Sprint extends Module implements SprintListener, MoveInputListener, TickListener, MoveEntityListener {
    public final StringValue mode;
@@ -30,6 +34,7 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
    public final BooleanValue hungerSprint;
    public final BooleanValue hungerSprintOnlyOnGround;
    public final BooleanValue jumpSprint;
+   public final BooleanValue stairsJump;
    public final BooleanValue editMotion;
    public final SettingGroup motionMultiplierAtSprinting;
    public final RandomizedRangeSettings multiplierAirForward;
@@ -59,6 +64,7 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
       BooleanValue booleanValue2 = hungerSprint2;
       this.hungerSprintOnlyOnGround = (BooleanValue)((BooleanValue)booleanValue.withVisibility(() -> booleanValue2.getValue())).markVisualOnly();
       this.jumpSprint = (BooleanValue)(new BooleanValue(this, "JumpSprint", false)).markVisualOnly();
+      this.stairsJump = (BooleanValue)(new BooleanValue(this, "StairsJump", false)).markVisualOnly();
       this.editMotion = (BooleanValue)(new BooleanValue(this, "EditMotion", false)).markVisualOnly();
       SettingGroup doubleValue = new SettingGroup(this, "Motion multiplier at sprinting", true);
       hungerSprint2 = this.editMotion;
@@ -147,6 +153,10 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
          event.setMoveForward(0.0F);
       }
 
+      if (this.stairsJump.getValue() && this.shouldStairsJump(event)) {
+         event.setJump(true);
+      }
+
       if (this.canUseLegitAllDirection() && ClientManagers.rotationController.isOwnedBy(this)) {
          if (event.getMoveForward() > 0.0F && event.getMoveStrafe() == 0.0F) {
             return;
@@ -198,6 +208,59 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
          } else if (KeyboardInputUtil.isPureStrafe(this.lastForwardInput, this.lastStrafeInput)) {
             RandomizedRangeSettings randomizedRangeSettings7 = this.multiplierGroundSideways;
             this.applySprintMotionMultiplier(event, this.multiplierAirSideways, randomizedRangeSettings7);
+         }
+      }
+   }
+
+   private boolean shouldStairsJump(EventMoveInput event) {
+      if (mc.thePlayer == null || mc.theWorld == null) {
+         return false;
+      } else if (mc.currentScreen != null || BlockUtil.isScaffoldActiveAndValid()) {
+         return false;
+      } else if (!mc.thePlayer.onGround || event.getMoveForward() <= 0.0F || event.isSneak() || mc.thePlayer.isSneaking()) {
+         return false;
+      } else if (!mc.thePlayer.isSprinting()
+         || mc.thePlayer.isInWater()
+         || mc.thePlayer.isInLava()
+         || mc.thePlayer.isOnLadder()
+         || mc.thePlayer.ridingEntity != null
+         || mc.thePlayer.capabilities.isFlying) {
+         return false;
+      } else {
+         double dirX = mc.thePlayer.motionX;
+         double dirZ = mc.thePlayer.motionZ;
+         double horizontalSpeed = Math.sqrt(dirX * dirX + dirZ * dirZ);
+         if (horizontalSpeed < 0.05) {
+            double direction = MoveUtil.getDirection(event.getMoveForward(), event.getMoveStrafe(), mc.thePlayer.rotationYaw);
+            dirX = -Math.sin(direction);
+            dirZ = Math.cos(direction);
+            horizontalSpeed = 0.28;
+         } else {
+            dirX /= horizontalSpeed;
+            dirZ /= horizontalSpeed;
+         }
+
+         double lookAhead = MathHelper.clamp_double(horizontalSpeed * 2.2, 0.35, 1.0);
+         AxisAlignedBB playerBox = mc.thePlayer.getEntityBoundingBox();
+         AxisAlignedBB shiftedBox = playerBox.offset(dirX * lookAhead, 0.0, dirZ * lookAhead);
+         AxisAlignedBB stepProbe = new AxisAlignedBB(
+            shiftedBox.minX, playerBox.minY + 0.05, shiftedBox.minZ, shiftedBox.maxX, playerBox.minY + 0.6, shiftedBox.maxZ
+         );
+         List collisionBoxes = mc.theWorld.getCollisionBoxes(stepProbe);
+         double highestTop = playerBox.minY;
+
+         for (Object obj : collisionBoxes) {
+            AxisAlignedBB collisionBox = (AxisAlignedBB)obj;
+            if (collisionBox.maxY > highestTop) {
+               highestTop = collisionBox.maxY;
+            }
+         }
+
+         double stepHeight = highestTop - playerBox.minY;
+         if (stepHeight < 0.25 || stepHeight > 0.6) {
+            return false;
+         } else {
+            return mc.theWorld.getCollisionBoxes(playerBox.offset(0.0, 0.55, 0.0)).isEmpty();
          }
       }
    }

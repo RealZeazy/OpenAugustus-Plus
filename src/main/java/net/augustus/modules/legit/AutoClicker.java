@@ -349,6 +349,11 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    }
 
    private int computeClickCount() {
+      EntityLivingBase hitSelectTarget = this.currentTarget != null ? this.currentTarget : ClientManagers.moduleManager.killAura.target;
+      if (ClientManagers.moduleManager.moveHelper.shouldBlockHitSelect(hitSelectTarget)) {
+         return 0;
+      }
+
       if (this.currentTarget != null && this.currentTarget.hurtTime == 10) {
          this.critConfirmed = false;
       }

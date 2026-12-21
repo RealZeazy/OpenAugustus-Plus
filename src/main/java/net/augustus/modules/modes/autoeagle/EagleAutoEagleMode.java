@@ -14,7 +14,6 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 
 public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListener {
-   private static final int EAGLE_INTERVAL_BLOCKS = 2;
    private final RandomizedRangeSettings minSneakTicks;
    private final RandomizedRangeSettings startDistToBlockEagle;
    private final BooleanValue diagonalFix;
@@ -23,7 +22,6 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
    private final DoubleValue minBlocksBeforeStartDiagonal;
    private int ticksSinceEdge;
    private boolean wasSneaking;
-   private int blocksSinceSneak;
    private int blocksWalked;
    private int lastBlockX;
    private int lastBlockZ;
@@ -56,7 +54,6 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
          .visibleWhen(() -> this.isSelected() && this.acceleration.getValue());
       this.ticksSinceEdge = 0;
       this.wasSneaking = false;
-      this.blocksSinceSneak = 0;
       this.blocksWalked = 0;
       this.hasLastBlock = false;
       this.sneakTicksRemaining = 0;
@@ -83,7 +80,6 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
    }
 
    private void resetAccelerationProgress() {
-      this.blocksSinceSneak = 0;
       this.blocksWalked = 0;
       this.hasLastBlock = false;
       this.sneakTicksRemaining = 0;
@@ -123,26 +119,27 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
       boolean onBlockInterior = this.isOnBlockInterior();
       if (this.acceleration.getValue()) {
          this.updateAccelerationBlockProgress();
+         if (!this.accelerationStarted && this.blocksWalked >= this.getBlocksBeforeStart()) {
+            this.accelerationStarted = true;
+         }
+
          if (this.sneakTicksRemaining > 0) {
             this.sneakTicksRemaining--;
             event.setSneak(true);
             this.ticksSinceEdge = 0;
-         } else {
-            int requiredBlocks = this.accelerationStarted ? EAGLE_INTERVAL_BLOCKS : 1;
-            if (!onBlockInterior && this.blocksSinceSneak >= requiredBlocks) {
-               this.blocksSinceSneak = 0;
+         } else if (!onBlockInterior) {
+            // Never skip the edge sneak; skipping it lets the player walk off the block.
+            if (this.accelerationStarted) {
                int sneakTicks = Math.max(1, (int)Math.round(this.minSneakTicks.nextValue()));
                this.startDistToBlockEagle.nextValue();
                this.sneakTicksRemaining = sneakTicks - 1;
-               event.setSneak(true);
-               this.ticksSinceEdge = 0;
-               if (!this.accelerationStarted && this.blocksWalked >= this.getBlocksBeforeStart()) {
-                  this.accelerationStarted = true;
-               }
-            } else if (mc.gameSettings.keyBindUseItem.isKeyDown()) {
-               event.setSneak(false);
-               this.ticksSinceEdge = 0;
             }
+
+            event.setSneak(true);
+            this.ticksSinceEdge = 0;
+         } else if (mc.gameSettings.keyBindUseItem.isKeyDown()) {
+            event.setSneak(false);
+            this.ticksSinceEdge = 0;
          }
       } else if (event.isSneak() && !onBlockInterior) {
          event.setSneak(true);
@@ -206,7 +203,6 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
       }
 
       if (countStep) {
-         this.blocksSinceSneak++;
          this.blocksWalked++;
       }
 

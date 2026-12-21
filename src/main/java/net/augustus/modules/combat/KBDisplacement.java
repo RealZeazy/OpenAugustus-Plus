@@ -180,7 +180,11 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
       }
 
       if (this.pendingForceAttack) {
-         if (mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof EntityLivingBase && n == 0 && this.forceAttack.getValue()) {
+         if (mc.objectMouseOver != null
+            && mc.objectMouseOver.entityHit instanceof EntityLivingBase
+            && n == 0
+            && this.forceAttack.getValue()
+            && !ClientManagers.moduleManager.moveHelper.shouldBlockHitSelect((EntityLivingBase)mc.objectMouseOver.entityHit)) {
             event.addLeftClicks((byte)1);
          }
 
@@ -284,7 +288,9 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
    }
 
    private EntityLivingBase findTargetEntity() {
-      if (this.onlyAtKillAuraTarget.getValue()) {
+      if (ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null) {
+         return ClientManagers.moduleManager.killAura.target;
+      } else if (this.onlyAtKillAuraTarget.getValue()) {
          return CombatTargetUtil.getActiveTarget();
       } else {
          if (!this.timeHelper.reached2(250L)) {
