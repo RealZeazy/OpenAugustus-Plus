@@ -1,18 +1,6 @@
 package net.augustus.modules.render;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.LinearGradientPaint;
-import java.awt.RadialGradientPaint;
-import java.awt.RenderingHints;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Line2D;
-import java.awt.geom.Path2D;
-import java.awt.geom.Point2D;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -28,7 +16,6 @@ import net.augustus.events.listeners.WorldColorListener;
 import net.augustus.events.listeners.WorldTimeListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.augustus.render.BufferedImageTextureUtil;
 import net.augustus.render.RenderUtil;
 import net.augustus.render.StencilUtil;
 import net.augustus.settings.BooleanValue;
@@ -53,6 +40,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.play.server.S03PacketTimeUpdate;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import org.lwjgl.opengl.GL11;
 
@@ -109,12 +97,17 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
    public final DoubleValue particleDrag;
    public final DoubleValue particleWind;
    public final DoubleValue particleBounce;
-   private static final int PARTICLE_TEXTURE_SIZE = 128;
    private static final long PARTICLE_VISIBILITY_INTERVAL_MS = 100L;
    private static final String[] PARTICLE_TYPES = new String[]{"Orbs", "Stars", "Snowflakes", "Hearts", "Dollars", "Sparkles"};
+   private static final ResourceLocation[] PARTICLE_TEXTURES = new ResourceLocation[]{
+      new ResourceLocation("augustus", "particles/orbs.png"),
+      new ResourceLocation("augustus", "particles/stars.png"),
+      new ResourceLocation("augustus", "particles/snowflakes.png"),
+      new ResourceLocation("augustus", "particles/hearts.png"),
+      new ResourceLocation("augustus", "particles/dollars.png"),
+      new ResourceLocation("augustus", "particles/sparkles.png")
+   };
    public long elapsedTimeOffset;
-   private final int[] particleTextures = new int[PARTICLE_TYPES.length];
-   private final byte[] particleTextureStates = new byte[PARTICLE_TYPES.length];
    private float savedRainStrength;
    private float savedThunderStrength;
    private final List<WorldParticle> particles = new ArrayList<>();
@@ -807,8 +800,7 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
       this.cameraForwardY = -sinPitch;
       this.cameraForwardZ = cosYaw * cosPitch;
       int typeIndex = this.getParticleTypeIndex(this.particleType.getSelectedValue());
-      this.ensureParticleTexture(typeIndex);
-      int texture = this.particleTextures[typeIndex];
+      ResourceLocation texture = PARTICLE_TEXTURES[typeIndex];
       float baseBrightness = (float)Math.max(0.0F, Math.min(1.5F, this.particleBrightness.getValue()));
       double renderDistance = this.particleRenderDistance.getValue();
       double maxDistanceSq = renderDistance * renderDistance;
@@ -826,22 +818,17 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
 
       float spinMultiplier = (float)Math.max(0.0, Math.min(3.0, this.particleSpin.getValue()));
       long nowMs = System.currentTimeMillis();
-      boolean textured = texture > 0;
-      int previousTexture = -1;
+      int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
       RenderUtil.begin3DRender();
-      if (textured) {
-         previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-         GlStateManager.enableTexture2D();
-         if (ShaderPipeline.shaderPackLoaded) {
-            ShaderPipeline.enableTexture2D();
-         }
-
-         GlStateManager.bindTexture(texture);
+      GlStateManager.enableTexture2D();
+      if (ShaderPipeline.shaderPackLoaded) {
+         ShaderPipeline.enableTexture2D();
       }
 
+      mc.getTextureManager().bindTexture(texture);
       Tessellator tessellator = Tessellator.getInstance();
       WorldRenderer worldRenderer = tessellator.getWorldRenderer();
-      worldRenderer.begin(7, textured ? DefaultVertexFormats.POSITION_TEX_COLOR : DefaultVertexFormats.POSITION_COLOR);
+      worldRenderer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
 
       for (WorldParticle particle : this.particles) {
          double px = particle.x - this.cameraX;
@@ -887,65 +874,28 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
          tone = Math.max(0.0F, Math.min(1.0F, tone));
          int c = Math.max(0, Math.min(255, (int)(tone * 255.0F)));
          int a = Math.max(0, Math.min(255, (int)(alpha * 255.0F)));
-         if (textured) {
-            float pulse = 0.92F + 0.08F * (float)Math.sin(particle.age * 3.0 + particle.seed);
-            float halfSize = (float)particle.size * 1.5F * pulse;
-            float rotation = particle.rotation + particle.spin * spinMultiplier * (float)particle.age;
-            float cos = (float)Math.cos(rotation);
-            float sin = (float)Math.sin(rotation);
-            float rx = (this.cameraRightX * cos + this.cameraUpX * sin) * halfSize;
-            float ry = (this.cameraRightY * cos + this.cameraUpY * sin) * halfSize;
-            float rz = (this.cameraRightZ * cos + this.cameraUpZ * sin) * halfSize;
-            float ux = (this.cameraUpX * cos - this.cameraRightX * sin) * halfSize;
-            float uy = (this.cameraUpY * cos - this.cameraRightY * sin) * halfSize;
-            float uz = (this.cameraUpZ * cos - this.cameraRightZ * sin) * halfSize;
-            worldRenderer.pos(px - rx - ux, py - ry - uy, pz - rz - uz).tex(0.0, 1.0).color(c, c, c, a).endVertex();
-            worldRenderer.pos(px + rx - ux, py + ry - uy, pz + rz - uz).tex(1.0, 1.0).color(c, c, c, a).endVertex();
-            worldRenderer.pos(px + rx + ux, py + ry + uy, pz + rz + uz).tex(1.0, 0.0).color(c, c, c, a).endVertex();
-            worldRenderer.pos(px - rx + ux, py - ry + uy, pz - rz + uz).tex(0.0, 0.0).color(c, c, c, a).endVertex();
-         } else {
-            float halfSize = (float)particle.size * 1.5F;
-            float rx = this.cameraRightX * halfSize;
-            float rz = this.cameraRightZ * halfSize;
-            float ux = this.cameraUpX * halfSize;
-            float uy = this.cameraUpY * halfSize;
-            float uz = this.cameraUpZ * halfSize;
-            worldRenderer.pos(px - rx - ux, py - uy, pz - rz - uz).color(c, c, c, a).endVertex();
-            worldRenderer.pos(px + rx - ux, py - uy, pz + rz - uz).color(c, c, c, a).endVertex();
-            worldRenderer.pos(px + rx + ux, py + uy, pz + rz + uz).color(c, c, c, a).endVertex();
-            worldRenderer.pos(px - rx + ux, py + uy, pz - rz + uz).color(c, c, c, a).endVertex();
-         }
+         float pulse = 0.92F + 0.08F * (float)Math.sin(particle.age * 3.0 + particle.seed);
+         float halfSize = (float)particle.size * 1.5F * pulse;
+         float rotation = particle.rotation + particle.spin * spinMultiplier * (float)particle.age;
+         float cos = (float)Math.cos(rotation);
+         float sin = (float)Math.sin(rotation);
+         float rx = (this.cameraRightX * cos + this.cameraUpX * sin) * halfSize;
+         float ry = (this.cameraRightY * cos + this.cameraUpY * sin) * halfSize;
+         float rz = (this.cameraRightZ * cos + this.cameraUpZ * sin) * halfSize;
+         float ux = (this.cameraUpX * cos - this.cameraRightX * sin) * halfSize;
+         float uy = (this.cameraUpY * cos - this.cameraRightY * sin) * halfSize;
+         float uz = (this.cameraUpZ * cos - this.cameraRightZ * sin) * halfSize;
+         worldRenderer.pos(px - rx - ux, py - ry - uy, pz - rz - uz).tex(0.0, 1.0).color(c, c, c, a).endVertex();
+         worldRenderer.pos(px + rx - ux, py + ry - uy, pz + rz - uz).tex(1.0, 1.0).color(c, c, c, a).endVertex();
+         worldRenderer.pos(px + rx + ux, py + ry + uy, pz + rz + uz).tex(1.0, 0.0).color(c, c, c, a).endVertex();
+         worldRenderer.pos(px - rx + ux, py - ry + uy, pz - rz + uz).tex(0.0, 0.0).color(c, c, c, a).endVertex();
       }
 
       tessellator.draw();
-      if (textured) {
-         GlStateManager.bindTexture(previousTexture);
-      }
+      GlStateManager.bindTexture(previousTexture);
 
       GlStateManager.resetColor();
       RenderUtil.end3DRender();
-   }
-
-   private void ensureParticleTexture(int index) {
-      if (index < 0 || index >= this.particleTextures.length || this.particleTextureStates[index] != 0) {
-         return;
-      }
-
-      try {
-         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-         BufferedImage image = createParticleSprite(PARTICLE_TYPES[index]);
-         if (image != null) {
-            this.particleTextures[index] = BufferedImageTextureUtil.uploadTexture(image);
-            this.particleTextureStates[index] = 1;
-         } else {
-            this.particleTextureStates[index] = 2;
-         }
-
-         GlStateManager.bindTexture(previousTexture);
-      } catch (Throwable ignored) {
-         this.particleTextures[index] = 0;
-         this.particleTextureStates[index] = 2;
-      }
    }
 
    private int getParticleTypeIndex(String type) {
@@ -956,246 +906,6 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
       }
 
       return 0;
-   }
-
-   private static BufferedImage createParticleSprite(String type) {
-      BufferedImage image = new BufferedImage(PARTICLE_TEXTURE_SIZE, PARTICLE_TEXTURE_SIZE, BufferedImage.TYPE_INT_ARGB);
-      Graphics2D g = image.createGraphics();
-      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-      g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-      g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-      float cx = PARTICLE_TEXTURE_SIZE / 2.0F;
-      float cy = PARTICLE_TEXTURE_SIZE / 2.0F;
-      if (type.equals("Stars")) {
-         drawStarSprite(g, cx, cy);
-      } else if (type.equals("Snowflakes")) {
-         drawSnowflakeSprite(g, cx, cy);
-      } else if (type.equals("Hearts")) {
-         drawHeartSprite(g, cx, cy);
-      } else if (type.equals("Dollars")) {
-         drawDollarSprite(g, cx, cy);
-      } else if (type.equals("Sparkles")) {
-         drawSparkleSprite(g, cx, cy);
-      } else {
-         drawOrbSprite(g, cx, cy);
-      }
-
-      g.dispose();
-      return image;
-   }
-
-   private static void drawGlow(Graphics2D g, float cx, float cy, float radius, int alpha) {
-      RadialGradientPaint paint = new RadialGradientPaint(
-         new Point2D.Float(cx, cy),
-         radius,
-         new float[]{0.0F, 0.35F, 0.7F, 1.0F},
-         new Color[]{
-            new Color(255, 255, 255, alpha),
-            new Color(255, 255, 255, (int)(alpha * 0.5F)),
-            new Color(255, 255, 255, (int)(alpha * 0.15F)),
-            new Color(255, 255, 255, 0)
-         }
-      );
-      g.setPaint(paint);
-      g.fill(new Ellipse2D.Float(cx - radius, cy - radius, radius * 2.0F, radius * 2.0F));
-   }
-
-   private static void drawOrbSprite(Graphics2D g, float cx, float cy) {
-      drawGlow(g, cx, cy, 62.0F, 115);
-      RadialGradientPaint halo = new RadialGradientPaint(
-         new Point2D.Float(cx, cy),
-         36.0F,
-         new float[]{0.0F, 0.65F, 1.0F},
-         new Color[]{new Color(255, 255, 255, 95), new Color(255, 255, 255, 55), new Color(255, 255, 255, 0)}
-      );
-      g.setPaint(halo);
-      g.fill(new Ellipse2D.Float(cx - 36.0F, cy - 36.0F, 72.0F, 72.0F));
-      RadialGradientPaint body = new RadialGradientPaint(
-         new Point2D.Float(cx, cy),
-         28.0F,
-         new float[]{0.0F, 0.35F, 0.72F, 1.0F},
-         new Color[]{
-            new Color(255, 255, 255, 255),
-            new Color(246, 246, 246, 245),
-            new Color(216, 216, 216, 195),
-            new Color(200, 200, 200, 0)
-         }
-      );
-      g.setPaint(body);
-      g.fill(new Ellipse2D.Float(cx - 27.0F, cy - 27.0F, 54.0F, 54.0F));
-      g.setColor(new Color(255, 255, 255, 145));
-      g.setStroke(new BasicStroke(2.0F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-      g.draw(new Ellipse2D.Float(cx - 26.0F, cy - 26.0F, 52.0F, 52.0F));
-      g.setColor(new Color(255, 255, 255, 195));
-      g.fill(new Ellipse2D.Float(cx - 14.0F, cy - 16.0F, 12.0F, 8.0F));
-   }
-
-   private static void drawStarSprite(Graphics2D g, float cx, float cy) {
-      drawGlow(g, cx, cy, 60.0F, 105);
-      float outer = 46.0F;
-      float inner = 19.0F;
-      Path2D.Float star = new Path2D.Float();
-      for (int i = 0; i < 10; i++) {
-         double angle = -Math.PI / 2.0 + i * Math.PI / 5.0;
-         float radius = i % 2 == 0 ? outer : inner;
-         float x = cx + (float)Math.cos(angle) * radius;
-         float y = cy + (float)Math.sin(angle) * radius;
-         if (i == 0) {
-            star.moveTo(x, y);
-         } else {
-            star.lineTo(x, y);
-         }
-      }
-
-      star.closePath();
-      RadialGradientPaint paint = new RadialGradientPaint(
-         new Point2D.Float(cx, cy),
-         outer,
-         new float[]{0.0F, 0.55F, 1.0F},
-         new Color[]{new Color(255, 255, 255, 255), new Color(245, 245, 245, 235), new Color(205, 205, 205, 155)}
-      );
-      g.setPaint(paint);
-      g.fill(star);
-      g.setColor(new Color(255, 255, 255, 175));
-      g.setStroke(new BasicStroke(2.0F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-      g.draw(star);
-   }
-
-   private static void drawSnowflakeSprite(Graphics2D g, float cx, float cy) {
-      drawGlow(g, cx, cy, 60.0F, 95);
-      for (int pass = 0; pass < 2; pass++) {
-         if (pass == 0) {
-            g.setStroke(new BasicStroke(12.0F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g.setColor(new Color(255, 255, 255, 45));
-         } else {
-            g.setStroke(new BasicStroke(4.5F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g.setColor(new Color(255, 255, 255, 245));
-         }
-
-         for (int i = 0; i < 6; i++) {
-            double angle = i * Math.PI / 3.0;
-            float dx = (float)Math.cos(angle);
-            float dy = (float)Math.sin(angle);
-            g.draw(new Line2D.Float(cx, cy, cx + dx * 46.0F, cy + dy * 46.0F));
-            for (int branch = 0; branch < 2; branch++) {
-               float distance = branch == 0 ? 27.0F : 38.0F;
-               float length = branch == 0 ? 15.0F : 11.0F;
-               float bx = cx + dx * distance;
-               float by = cy + dy * distance;
-               for (int side = -1; side <= 1; side += 2) {
-                  double branchAngle = angle + side * Math.PI / 3.0;
-                  g.draw(
-                     new Line2D.Float(
-                        bx,
-                        by,
-                        bx + (float)Math.cos(branchAngle) * length,
-                        by + (float)Math.sin(branchAngle) * length
-                     )
-                  );
-               }
-            }
-         }
-      }
-
-      g.setColor(new Color(255, 255, 255, 235));
-      g.fill(new Ellipse2D.Float(cx - 5.0F, cy - 5.0F, 10.0F, 10.0F));
-   }
-
-   private static void drawHeartSprite(Graphics2D g, float cx, float cy) {
-      drawGlow(g, cx, cy, 60.0F, 100);
-      float scale = 1.85F;
-      Path2D.Float heart = new Path2D.Float();
-      for (int i = 0; i <= 72; i++) {
-         double t = i * Math.PI * 2.0 / 72.0;
-         double sin = Math.sin(t);
-         double x = 16.0 * sin * sin * sin;
-         double y = 13.0 * Math.cos(t) - 5.0 * Math.cos(2.0 * t) - 2.0 * Math.cos(3.0 * t) - Math.cos(4.0 * t);
-         float px = cx + (float)(x * scale);
-         float py = cy - 2.0F - (float)(y * scale);
-         if (i == 0) {
-            heart.moveTo(px, py);
-         } else {
-            heart.lineTo(px, py);
-         }
-      }
-
-      heart.closePath();
-      RadialGradientPaint paint = new RadialGradientPaint(
-         new Point2D.Float(cx, cy),
-         50.0F,
-         new float[]{0.0F, 0.6F, 1.0F},
-         new Color[]{new Color(255, 255, 255, 255), new Color(240, 240, 240, 235), new Color(205, 205, 205, 165)}
-      );
-      g.setPaint(paint);
-      g.fill(heart);
-      g.setColor(new Color(255, 255, 255, 180));
-      g.setStroke(new BasicStroke(2.2F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-      g.draw(heart);
-      g.setColor(new Color(255, 255, 255, 170));
-      g.fill(new Ellipse2D.Float(cx - 24.0F, cy - 22.0F, 12.0F, 7.0F));
-   }
-
-   private static void drawDollarSprite(Graphics2D g, float cx, float cy) {
-      drawGlow(g, cx, cy, 58.0F, 105);
-      g.setColor(new Color(255, 255, 255, 55));
-      g.fill(new Ellipse2D.Float(cx - 44.0F, cy - 44.0F, 88.0F, 88.0F));
-      g.setColor(new Color(255, 255, 255, 120));
-      g.setStroke(new BasicStroke(2.5F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-      g.draw(new Ellipse2D.Float(cx - 43.0F, cy - 43.0F, 86.0F, 86.0F));
-      g.setFont(new Font("SansSerif", Font.BOLD, 92));
-      FontMetrics metrics = g.getFontMetrics();
-      String text = "$";
-      float x = cx - metrics.stringWidth(text) / 2.0F;
-      float y = cy + (metrics.getAscent() - metrics.getDescent()) / 2.0F - 3.0F;
-      g.setColor(new Color(90, 90, 90, 95));
-      g.drawString(text, x + 2.0F, y + 2.0F);
-      LinearGradientPaint paint = new LinearGradientPaint(
-         cx,
-         cy - 42.0F,
-         cx,
-         cy + 42.0F,
-         new float[]{0.0F, 1.0F},
-         new Color[]{Color.WHITE, new Color(218, 218, 218, 240)}
-      );
-      g.setPaint(paint);
-      g.drawString(text, x, y);
-   }
-
-   private static void drawSparkleSprite(Graphics2D g, float cx, float cy) {
-      drawGlow(g, cx, cy, 62.0F, 125);
-      float outer = 54.0F;
-      float inner = 10.0F;
-      Path2D.Float sparkle = new Path2D.Float();
-      for (int i = 0; i < 8; i++) {
-         double angle = -Math.PI / 2.0 + i * Math.PI / 4.0;
-         float radius = i % 2 == 0 ? outer : inner;
-         float x = cx + (float)Math.cos(angle) * radius;
-         float y = cy + (float)Math.sin(angle) * radius;
-         if (i == 0) {
-            sparkle.moveTo(x, y);
-         } else {
-            sparkle.lineTo(x, y);
-         }
-      }
-
-      sparkle.closePath();
-      RadialGradientPaint paint = new RadialGradientPaint(
-         new Point2D.Float(cx, cy),
-         outer,
-         new float[]{0.0F, 0.45F, 1.0F},
-         new Color[]{new Color(255, 255, 255, 255), new Color(245, 245, 245, 220), new Color(210, 210, 210, 115)}
-      );
-      g.setPaint(paint);
-      g.fill(sparkle);
-      RadialGradientPaint core = new RadialGradientPaint(
-         new Point2D.Float(cx, cy),
-         15.0F,
-         new float[]{0.0F, 1.0F},
-         new Color[]{new Color(255, 255, 255, 255), new Color(255, 255, 255, 0)}
-      );
-      g.setPaint(core);
-      g.fill(new Ellipse2D.Float(cx - 15.0F, cy - 15.0F, 30.0F, 30.0F));
    }
 
    private static final class WorldParticle {

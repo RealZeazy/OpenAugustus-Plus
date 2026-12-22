@@ -478,10 +478,11 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
 
       String suffixCaseMode = ClientManagers.moduleManager.arrayList.suffixCasing.getSelectedValue();
       if (!this.formattedSuffix.equalsIgnoreCase(formattedSuffix2) || !this.lastSuffixCaseMode.equals(suffixCaseMode)) {
+         double previousDisplayWidth = this.fullDisplayWidth;
          this.updateDisplayDimensions();
          boolean wasEmpty = formattedSuffix2 == null || formattedSuffix2.isEmpty();
          boolean isEmpty = this.formattedSuffix == null || this.formattedSuffix.isEmpty();
-         if (wasEmpty != isEmpty && ClientManagers.moduleManager != null) {
+         if ((wasEmpty != isEmpty || this.fullDisplayWidth != previousDisplayWidth) && ClientManagers.moduleManager != null) {
             ClientManagers.moduleManager.sortModules();
          }
       }
