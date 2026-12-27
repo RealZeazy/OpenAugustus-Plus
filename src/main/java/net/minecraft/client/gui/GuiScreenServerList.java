@@ -1,7 +1,5 @@
 package net.minecraft.client.gui;
 
-import java.awt.Toolkit;
-import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -139,7 +137,7 @@ public class GuiScreenServerList extends GuiScreen {
             this.serverData.serverIP = this.ipEdit.getText();
             this.serverListHost.confirmClicked(true, 0);
          } else if (button.id == 2) {
-            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(this.resolveServerHost(this.ipEdit.getText())), null);
+            GuiScreen.setClipboardString(this.resolveServerHost(this.ipEdit.getText()));
          } else if (button.id == 3) {
             DnsCacheFlusher.flushDns();
          }

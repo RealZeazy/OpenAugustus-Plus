@@ -6,17 +6,13 @@ import net.augustus.events.EventMoveEntity;
 import net.augustus.events.EventMoveInput;
 import net.augustus.modules.movement.Speed;
 import net.augustus.utils.MoveUtil;
-import net.augustus.utils.world.BlockUtil;
 
 public class Matrix7SpeedMode extends SpeedMode {
-   private static final double NORMAL_JUMP_MOTION = 0.42;
-   private static final double LOW_HOP_OFFSET = 3.48E-3;
-   private static final float LOW_HOP_JUMP_FACTOR = 0.026F;
-   private static final float DEFAULT_JUMP_FACTOR = 0.02F;
-   private static final float LOW_HOP_SPEED_IN_AIR = 0.02035F;
-   private static final float DEFAULT_SPEED_IN_AIR = 0.02F;
-   private static final double AIR_STRAFE_THRESHOLD = 0.19;
-   private static final float FALL_DISTANCE_THRESHOLD = 0.4F;
+   private static final double JUMP_MOTION = 0.417;
+   private static final double MIN_HORIZONTAL_SPEED_SQ = 0.04;
+
+   /** True only while the mode is performing its own auto hop, so the manual space jump can be told apart. */
+   private boolean autoJumping;
 
    public Matrix7SpeedMode(String str, Speed speed) {
       super(str, speed);
@@ -24,56 +20,35 @@ public class Matrix7SpeedMode extends SpeedMode {
 
    @Override
    public void onEnable() {
-      if (mc.thePlayer != null) {
-         mc.thePlayer.jumpMovementFactor = DEFAULT_JUMP_FACTOR;
-      }
    }
 
    @Override
    public void onDisable() {
-      if (mc.thePlayer != null) {
-         mc.thePlayer.jumpMovementFactor = DEFAULT_JUMP_FACTOR;
-         mc.thePlayer.setSpeedInAir(DEFAULT_SPEED_IN_AIR);
-      }
    }
 
    @Override
    public void onPreUpdate() {
-      if (mc.thePlayer == null) {
-         return;
-      }
-
-      if (mc.thePlayer.isInWater() || mc.thePlayer.isInLava() || mc.thePlayer.isInWeb() || mc.thePlayer.isOnLadder()) {
-         return;
-      }
-
-      boolean lowHop = this.speed.matrixLowHop.getValue();
-      if (lowHop) {
-         mc.thePlayer.jumpMovementFactor = LOW_HOP_JUMP_FACTOR;
-      }
-
       if (!MoveUtil.isMoving()) {
          return;
       }
 
-      boolean scaffoldActive = BlockUtil.isScaffoldActiveAndValid();
-      double horizontalSpeed = MoveUtil.getSpeed();
-
       if (mc.thePlayer.onGround) {
-         double targetSpeed = scaffoldActive
-            ? horizontalSpeed
-            : horizontalSpeed + this.speed.extraGroundBoost.getValue();
-         MoveUtil.strafe(targetSpeed, 1.0F);
-         mc.thePlayer.motionY = this.getHopMotion();
-         mc.thePlayer.isAirBorne = true;
-      } else if (!scaffoldActive && horizontalSpeed < AIR_STRAFE_THRESHOLD) {
-         MoveUtil.strafe();
-      }
+         this.autoJumping = true;
 
-      if (mc.thePlayer.fallDistance <= FALL_DISTANCE_THRESHOLD && mc.thePlayer.moveStrafing == 0.0F) {
-         mc.thePlayer.setSpeedInAir(LOW_HOP_SPEED_IN_AIR);
+         try {
+            mc.thePlayer.jump();
+         } finally {
+            this.autoJumping = false;
+         }
+
+         mc.thePlayer.motionY = JUMP_MOTION;
+         mc.thePlayer.isAirBorne = true;
+         MoveUtil.strafe();
       } else {
-         mc.thePlayer.setSpeedInAir(DEFAULT_SPEED_IN_AIR);
+         double horizontalSpeedSq = mc.thePlayer.motionX * mc.thePlayer.motionX + mc.thePlayer.motionZ * mc.thePlayer.motionZ;
+         if (horizontalSpeedSq < MIN_HORIZONTAL_SPEED_SQ) {
+            MoveUtil.strafe();
+         }
       }
    }
 
@@ -95,21 +70,24 @@ public class Matrix7SpeedMode extends SpeedMode {
 
    @Override
    public void onJumpMove(EventMove event) {
-      // Neutralise the vanilla sprint-jump boost for a manual space jump so it cannot
-      // stack extra horizontal motion on top of the Matrix hop. Jumps issued by other
-      // modules (Step, Scaffold, LongJump, ...) are left untouched.
-      if (mc.thePlayer == null || !mc.thePlayer.jumping) {
+      // The mode's own hop keeps its normal behaviour.
+      if (this.autoJumping) {
          return;
       }
 
+      // Only the space-driven jump is neutralised; jumps issued by other modules
+      // (Step, Scaffold, LongJump, ...) keep working normally.
+      if (!mc.thePlayer.jumping) {
+         return;
+      }
+
+      // Manual space jump while Matrix7 is active: keep the jump height, but drop the vanilla
+      // sprint jump boost (the extra 0.2 motion applied along the jump yaw), so pressing space
+      // no longer stacks extra horizontal movement on top of the speed.
       event.cancel();
       if (mc.thePlayer.onGround) {
-         mc.thePlayer.motionY = this.getHopMotion();
+         mc.thePlayer.motionY = JUMP_MOTION;
          mc.thePlayer.isAirBorne = true;
       }
-   }
-
-   private double getHopMotion() {
-      return this.speed.matrixLowHop.getValue() ? NORMAL_JUMP_MOTION - LOW_HOP_OFFSET : NORMAL_JUMP_MOTION;
    }
 }

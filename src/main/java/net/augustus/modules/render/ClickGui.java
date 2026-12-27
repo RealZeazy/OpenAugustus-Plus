@@ -26,7 +26,6 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 
 public class ClickGui extends Module implements DownloadTerrainListener, TickListener {
    public final StringValue style;
-   public final StringValue mode;
    public final StringValue sorting;
    public final StringValue language;
    public final BooleanValue openInInventory;
@@ -37,6 +36,27 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
    public final DoubleValue animationOpenDuration;
    public final DoubleValue animationCloseDuration;
    public final DoubleValue animationDistance;
+   public final SettingGroup animations;
+   public final BooleanValue guiAnimations;
+   public final BooleanValue sliderAnimations;
+   public final BooleanValue moduleListAnimations;
+   public final BooleanValue tabAnimations;
+   public final BooleanValue settingsAnimations;
+   public final DoubleValue animationSpeed;
+   public final DoubleValue sliderSpeed;
+   public final DoubleValue moduleListDelay;
+   public final DoubleValue moduleListDuration;
+   public final DoubleValue tabSpeed;
+   public final StringValue settingsAnimation;
+   public final DoubleValue settingsDuration;
+   public final DoubleValue settingsDelay;
+   public final BooleanValue groupAnimations;
+   public final BooleanValue groupTriangleRotation;
+   public final StringValue groupAnimation;
+   public final DoubleValue groupOpenDuration;
+   public final DoubleValue groupCloseDuration;
+   public final DoubleValue groupDelay;
+   public final DoubleValue groupSlideDistance;
    public final DoubleValue alpha;
    public final DoubleValue dynamicKeyTime;
    public final StringValue descriptions;
@@ -55,7 +75,6 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
    public ClickGui() {
        super("ClickGui", "KlickbareGrafischeBenutzeroberfläche", Color.BLACK, Categorys.RENDER);
       this.style = new StringValue(this, "Style", "Modern", new String[]{"Modern", "Classic"});
-      this.mode = new StringValue(this, "Mode", "Old", new String[]{"Old", "New"});
       StringValue booleansSetting = new StringValue(this, "Sorting", "Alphabet", new String[]{"Random", "Length", "Alphabet"});
       SettingChangeListener listener = () -> this.sortCategoryModules();
       this.sorting = (StringValue)booleansSetting.withChangeListener(listener);
@@ -73,6 +92,33 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       this.animationOpenDuration = (DoubleValue)new DoubleValue(this, "OpenDuration", 380.0, 50.0, 1500.0, 0).withVisibility(() -> this.animation.getValue());
       this.animationCloseDuration = (DoubleValue)new DoubleValue(this, "CloseDuration", 160.0, 50.0, 1500.0, 0).withVisibility(() -> this.animation.getValue());
       this.animationDistance = (DoubleValue)new DoubleValue(this, "AnimationDistance", 20.0, 0.0, 100.0, 0).withVisibility(() -> this.animation.getValue());
+      this.animations = new SettingGroup(this, "GuiAnimationsGroup");
+      this.guiAnimations = new BooleanValue(this, "GuiAnimations", true, this.animations);
+      SettingGroup generalGroup = (SettingGroup)new SettingGroup(this, "General", true, this.animations).visibleWhen(() -> this.guiAnimations.getValue());
+      SettingGroup sliderGroup = (SettingGroup)new SettingGroup(this, "Sliders", true, this.animations).visibleWhen(() -> this.guiAnimations.getValue());
+      SettingGroup moduleListGroup = (SettingGroup)new SettingGroup(this, "ModuleList", true, this.animations).visibleWhen(() -> this.guiAnimations.getValue());
+      SettingGroup tabGroup = (SettingGroup)new SettingGroup(this, "Tabs", true, this.animations).visibleWhen(() -> this.guiAnimations.getValue());
+      SettingGroup settingsGroup = (SettingGroup)new SettingGroup(this, "Settings", true, this.animations).visibleWhen(() -> this.guiAnimations.getValue());
+      SettingGroup groupGroup = (SettingGroup)new SettingGroup(this, "Groups", true, this.animations).visibleWhen(() -> this.guiAnimations.getValue());
+      this.animationSpeed = (DoubleValue)new DoubleValue(this, "AnimationSpeed", 1.0, 0.25, 4.0, 2, generalGroup).withVisibility(() -> this.guiAnimations.getValue());
+      this.sliderAnimations = (BooleanValue)new BooleanValue(this, "SliderAnimations", true, sliderGroup).withVisibility(() -> this.guiAnimations.getValue());
+      this.sliderSpeed = (DoubleValue)new DoubleValue(this, "SliderSpeed", 1.0, 0.25, 4.0, 2, sliderGroup).withVisibility(() -> this.guiAnimations.getValue() && this.sliderAnimations.getValue());
+      this.moduleListAnimations = (BooleanValue)new BooleanValue(this, "ModuleListAnimations", true, moduleListGroup).withVisibility(() -> this.guiAnimations.getValue());
+      this.moduleListDelay = (DoubleValue)new DoubleValue(this, "ModuleListDelay", 16.0, 0.0, 200.0, 0, moduleListGroup).withVisibility(() -> this.guiAnimations.getValue() && this.moduleListAnimations.getValue());
+      this.moduleListDuration = (DoubleValue)new DoubleValue(this, "ModuleListDuration", 180.0, 50.0, 1000.0, 0, moduleListGroup).withVisibility(() -> this.guiAnimations.getValue() && this.moduleListAnimations.getValue());
+      this.tabAnimations = (BooleanValue)new BooleanValue(this, "TabAnimations", true, tabGroup).withVisibility(() -> this.guiAnimations.getValue());
+      this.tabSpeed = (DoubleValue)new DoubleValue(this, "TabSpeed", 1.0, 0.25, 4.0, 2, tabGroup).withVisibility(() -> this.guiAnimations.getValue() && this.tabAnimations.getValue());
+      this.settingsAnimations = (BooleanValue)new BooleanValue(this, "SettingsAnimations", true, settingsGroup).withVisibility(() -> this.guiAnimations.getValue());
+      this.settingsAnimation = (StringValue)new StringValue(this, "SettingsAnimation", "Up", new String[]{"Up", "Down", "Left", "Right", "Scale", "Pop", "Rotate"}, settingsGroup).withVisibility(() -> this.guiAnimations.getValue() && this.settingsAnimations.getValue());
+      this.settingsDuration = (DoubleValue)new DoubleValue(this, "SettingsDuration", 240.0, 50.0, 1500.0, 0, settingsGroup).withVisibility(() -> this.guiAnimations.getValue() && this.settingsAnimations.getValue());
+      this.settingsDelay = (DoubleValue)new DoubleValue(this, "SettingsDelay", 15.0, 0.0, 200.0, 0, settingsGroup).withVisibility(() -> this.guiAnimations.getValue() && this.settingsAnimations.getValue());
+      this.groupAnimations = (BooleanValue)new BooleanValue(this, "GroupAnimations", true, groupGroup).withVisibility(() -> this.guiAnimations.getValue());
+      this.groupTriangleRotation = (BooleanValue)new BooleanValue(this, "GroupTriangleRotation", true, groupGroup).withVisibility(() -> this.guiAnimations.getValue() && this.groupAnimations.getValue());
+      this.groupAnimation = (StringValue)new StringValue(this, "GroupAnimation", "Reveal", new String[]{"Reveal", "Up", "Down", "Left", "Right"}, groupGroup).withVisibility(() -> this.guiAnimations.getValue() && this.groupAnimations.getValue());
+      this.groupOpenDuration = (DoubleValue)new DoubleValue(this, "GroupOpenDuration", 220.0, 50.0, 1500.0, 0, groupGroup).withVisibility(() -> this.guiAnimations.getValue() && this.groupAnimations.getValue());
+      this.groupCloseDuration = (DoubleValue)new DoubleValue(this, "GroupCloseDuration", 160.0, 50.0, 1500.0, 0, groupGroup).withVisibility(() -> this.guiAnimations.getValue() && this.groupAnimations.getValue());
+      this.groupDelay = (DoubleValue)new DoubleValue(this, "GroupDelay", 10.0, 0.0, 200.0, 0, groupGroup).withVisibility(() -> this.guiAnimations.getValue() && this.groupAnimations.getValue() && !this.groupAnimation.getSelectedValue().equals("Reveal"));
+      this.groupSlideDistance = (DoubleValue)new DoubleValue(this, "GroupSlideDistance", 12.0, 0.0, 40.0, 0, groupGroup).withVisibility(() -> this.guiAnimations.getValue() && this.groupAnimations.getValue() && !this.groupAnimation.getSelectedValue().equals("Reveal"));
       this.alpha = new DoubleValue(this, "Alpha", 200.0, 0.0, 255.0, 0);
       this.dynamicKeyTime = new DoubleValue(this, "DynamicKeyTime", 500.0, 0.0, 2000.0, 0);
       StringValue booleansSetting2 = new StringValue(this, "Descriptions", "Default", new String[]{"Default"});
@@ -129,8 +175,18 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       return this.style.getSelectedValue().equals("Classic");
    }
 
-   public boolean isNewGuiMode() {
-      return this.mode != null && this.mode.getSelectedValue().equals("New");
+   /** True when GUI animations are on and the given feature toggle is also on. */
+   public boolean anim(BooleanValue feature) {
+      return this.guiAnimations.getValue() && (feature == null || feature.getValue());
+   }
+
+   /** Effective speed multiplier: global animation speed times an optional feature speed. */
+   public double animSpeed(DoubleValue extra) {
+      double speed = Math.max(0.25, Math.min(4.0, this.animationSpeed.getValue()));
+      if (extra != null) {
+         speed *= Math.max(0.25, Math.min(4.0, extra.getValue()));
+      }
+      return Math.max(0.25, speed);
    }
 
    @Override

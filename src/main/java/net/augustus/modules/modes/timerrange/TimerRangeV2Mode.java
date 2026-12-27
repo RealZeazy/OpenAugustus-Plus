@@ -1,10 +1,12 @@
-package net.augustus.modules.latency;
+package net.augustus.modules.modes.timerrange;
 
 import java.awt.Color;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
+import net.augustus.modules.modes.AbstractSubMode;
+import net.augustus.utils.ChatUtil;
 import net.augustus.events.EventGameLoop;
 import net.augustus.utils.simulation.EntityMovementPredictor;
 import net.augustus.ClientManagers;
@@ -38,7 +40,7 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
-public class TimerRangeV2 extends Module implements GameLoopListener, PacketDelayListener, LoadWorldListener {
+public class TimerRangeV2Mode extends AbstractSubMode implements GameLoopListener, PacketDelayListener, LoadWorldListener {
    private final BooleanValue dynamicLagTicks;
    private final DoubleValue lagTickDiff;
    private final DoubleValue lagTicks;
@@ -71,37 +73,47 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    private AxisAlignedBB predictedTargetBox;
    private boolean extremeDelayActive;
 
-   public TimerRangeV2() {
-       super("TimerRangeV2", "ZeitDistanzV2", new Color(23, 233, 123), Categorys.LATENCY);
-      this.dynamicLagTicks = new BooleanValue(this, "DynamicLagTicks", true);
-      DoubleValue stringValue = new DoubleValue(this, "LagTickDiff", 3.0, 0.0, 10.0, 0);
+   public TimerRangeV2Mode(Module parentModule, SettingGroup modeSetting) {
+      super(parentModule, modeSetting, "V2");
+      this.dynamicLagTicks = new BooleanValue(parentModule, "V2DynamicLagTicks", true, modeSetting);
+      this.dynamicLagTicks.setDisplayName("DynamicLagTicks");
+      DoubleValue stringValue = new DoubleValue(parentModule, "V2LagTickDiff", 3.0, 0.0, 10.0, 0, modeSetting).named("LagTickDiff");
       BooleanValue dynamicLagTicks2 = this.dynamicLagTicks;
-      this.dynamicLagTicks.getClass();
       this.lagTickDiff = stringValue.visibleWhen(() -> dynamicLagTicks2.getValue());
-      DoubleValue stringValue2 = new DoubleValue(this, "LagTicks", 1.0, 0.0, 10.0, 0);
+      DoubleValue stringValue2 = new DoubleValue(parentModule, "V2LagTicks", 1.0, 0.0, 10.0, 0, modeSetting).named("LagTicks");
       SettingVisibilityCondition condition2 = () -> {
          return !this.dynamicLagTicks.getValue();
       };
       this.lagTicks = stringValue2.visibleWhen(condition2);
-      this.timerTicks = new DoubleValue(this, "TimerTicks", 5.0, 0.0, 10.0, 0);
-      this.maxTargetHurttime = new DoubleValue(this, "MaxTargetHurttime", 3.0, 0.0, 10.0, 0);
-      this.delay = new DoubleValue(this, "Delay", 500.0, 0.0, 4000.0, 0);
-      this.correct = new BooleanValue(this, "Correct", false);
-      this.dynamic = new BooleanValue(this, "Dynamic", true);
-      this.accurate = new BooleanValue(this, "Accurate", false);
-      this.debug = new BooleanValue(this, "Debug", false);
-      this.onlyOnGround = new BooleanValue(this, "OnlyOnGround", false);
-      this.notInLiquid = new BooleanValue(this, "NotInLiquid", false);
-      this.fixMode = new StringValue(this, "FixMode", "None", new String[]{"None", "Fix1", "Fix2"});
-      this.extreme = new BooleanValue(this, "Extreme", false);
-      this.targets = new SettingGroup(this, "Targets");
-      this.onlyWhileKillAura = new BooleanValue(this, "OnlyWhileKillAura", true, this.targets);
-      TargetSelectionSettings targetSelectionSettings = (new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter(), this.targets)).withSorting();
+      this.timerTicks = new DoubleValue(parentModule, "V2TimerTicks", 5.0, 0.0, 10.0, 0, modeSetting).named("TimerTicks");
+      this.maxTargetHurttime = new DoubleValue(parentModule, "V2MaxTargetHurttime", 3.0, 0.0, 10.0, 0, modeSetting).named("MaxTargetHurttime");
+      this.delay = new DoubleValue(parentModule, "V2Delay", 500.0, 0.0, 4000.0, 0, modeSetting).named("Delay");
+      this.correct = new BooleanValue(parentModule, "V2Correct", false, modeSetting);
+      this.correct.setDisplayName("Correct");
+      this.dynamic = new BooleanValue(parentModule, "V2Dynamic", true, modeSetting);
+      this.dynamic.setDisplayName("Dynamic");
+      this.accurate = new BooleanValue(parentModule, "V2Accurate", false, modeSetting);
+      this.accurate.setDisplayName("Accurate");
+      this.debug = new BooleanValue(parentModule, "V2Debug", false, modeSetting);
+      this.debug.setDisplayName("Debug");
+      this.onlyOnGround = new BooleanValue(parentModule, "V2OnlyOnGround", false, modeSetting);
+      this.onlyOnGround.setDisplayName("OnlyOnGround");
+      this.notInLiquid = new BooleanValue(parentModule, "V2NotInLiquid", false, modeSetting);
+      this.notInLiquid.setDisplayName("NotInLiquid");
+      this.fixMode = new StringValue(parentModule, "V2FixMode", "None", new String[]{"None", "Fix1", "Fix2"}, modeSetting);
+      this.fixMode.setDisplayName("FixMode");
+      this.extreme = new BooleanValue(parentModule, "V2Extreme", false, modeSetting);
+      this.extreme.setDisplayName("Extreme");
+      this.targets = new SettingGroup(parentModule, "V2Targets", modeSetting);
+      this.targets.setDisplayName("Targets");
+      this.onlyWhileKillAura = new BooleanValue(parentModule, "V2OnlyWhileKillAura", true, this.targets);
+      this.onlyWhileKillAura.setDisplayName("OnlyWhileKillAura");
+      TargetSelectionSettings targetSelectionSettings = (new TargetSelectionSettings(parentModule, "V2", TargetFilterPresets.createCombatFilter(), this.targets)).withSorting();
       SettingVisibilityCondition condition3 = () -> {
          return !this.onlyWhileKillAura.getValue();
       };
       this.targetSelection = targetSelectionSettings.withVisibility(condition3);
-      DoubleValue stringValue3 = new DoubleValue(this, "PreAimRange", 4.0, 0.0, 15.0, 1, this.targets);
+      DoubleValue stringValue3 = new DoubleValue(parentModule, "V2PreAimRange", 4.0, 0.0, 15.0, 1, this.targets).named("PreAimRange");
       SettingVisibilityCondition condition4 = () -> {
          return !this.onlyWhileKillAura.getValue();
       };
@@ -136,6 +148,10 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    @Override
    public void onDisable() {
       this.targetSelection.setCurrentTarget((Entity)null);
+   }
+
+   private void sendChatMessage2(String str) {
+      ChatUtil.sendPrefixedChat("TimerRange", str);
    }
 
    @Override
@@ -580,7 +596,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    }
 
    public boolean hasPredictedTargetBox() {
-      return this.isToggled() && this.predictedTargetBox != null;
+      return this.parentModule != null && this.parentModule.isToggled() && this.predictedTargetBox != null;
    }
 
    public AxisAlignedBB getPredictedTargetBox() {

@@ -16,18 +16,6 @@ public class CustomFontUtil implements GuiScaleListener, MC {
       this.unicodeFontRenderer.drawString(str, (float)(d + d3 / 2.0 - (double)((float)this.unicodeFontRenderer.getStringWidth(str) / 2.0F)), (float)(d2 + d4 / 2.0 - (double)((float)this.unicodeFontRenderer.getStringHeight(str) / 2.0F)), n);
    }
 
-   public void beginStringBatch() {
-      this.unicodeFontRenderer.beginStringBatch();
-   }
-
-   public void drawStringBatch(String str, double d, double d2, int n) {
-      this.unicodeFontRenderer.drawStringBatch(str, (float)d, (float)d2, n);
-   }
-
-   public void endStringBatch() {
-      this.unicodeFontRenderer.endStringBatch();
-   }
-
    public float getStringWidth(String str) {
       return (float)this.unicodeFontRenderer.getStringWidth(str);
    }

@@ -3,11 +3,6 @@ package net.minecraft.client.gui;
 import com.google.common.base.Splitter;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import java.awt.Toolkit;
-import java.awt.datatransfer.ClipboardOwner;
-import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.StringSelection;
-import java.awt.datatransfer.Transferable;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -54,8 +49,10 @@ import net.minecraft.util.IChatComponent;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.lwjgl.glfw.GLFW;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
 
 public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
    private final GlStateSaver glStateSaver = GlStateSaver.create();
@@ -222,9 +219,10 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
 
    public static String getClipboardString() {
       try {
-         Transferable contents = Toolkit.getDefaultToolkit().getSystemClipboard().getContents(null);
-         if (contents != null && contents.isDataFlavorSupported(DataFlavor.stringFlavor)) {
-            return (String)contents.getTransferData(DataFlavor.stringFlavor);
+         long window = Display.getWindowHandle();
+         if (window != 0L) {
+            String clipboard = GLFW.glfwGetClipboardString(window);
+            return clipboard == null ? "" : clipboard;
          }
       } catch (Exception e) {
       }
@@ -478,8 +476,10 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
    public static void setClipboardString(String str) {
       if (!StringUtils.isEmpty(str)) {
          try {
-            StringSelection stringSelection = new StringSelection(str);
-            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(stringSelection, (ClipboardOwner)null);
+            long window = Display.getWindowHandle();
+            if (window != 0L) {
+               GLFW.glfwSetClipboardString(window, str);
+            }
          } catch (Exception e) {
          }
       }

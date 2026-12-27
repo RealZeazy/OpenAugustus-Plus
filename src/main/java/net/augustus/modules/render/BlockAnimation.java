@@ -29,7 +29,7 @@ public class BlockAnimation extends Module {
       BooleanValue fakeBlock2 = this.fakeBlock;
       this.fakeBlock.getClass();
       this.onlyWhileKillAura = (BooleanValue)booleanValue.withVisibility(() -> fakeBlock2.getValue());
-      this.speed = new DoubleValue(this, "Speed", 1.0, 0.1, 3.0, 3);
+      this.speed = new DoubleValue(this, "Speed", 1.0, 0.1, 3.0, 3).withAttackDurationSwap();
    }
 
    @Override

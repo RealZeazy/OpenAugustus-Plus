@@ -1,10 +1,20 @@
 package net.augustus.modules;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.augustus.settings.property.ConfigProperty;
+import net.augustus.settings.property.ConfigSerializerProvider;
+import net.augustus.settings.property.codec.JsonCodecRegistryHolder;
+import net.augustus.utils.UnaryFunction;
 import net.augustus.modules.misc.ClientSettings;
 import net.augustus.modules.misc.RotationRecorder;
 import net.augustus.modules.misc.RotationRenderer;
@@ -26,6 +36,7 @@ import net.augustus.config.ModuleSettingsConfigSection;
 import net.augustus.utils.animation.EasingType;
 import net.augustus.utils.animation.AnimationUtil;
 import net.augustus.settings.BooleanValue;
+import net.augustus.settings.Setting;
 import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.PacketThreadUtil;
@@ -74,6 +85,12 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
    private final BooleanValue showInArrayList;
    private final BooleanValue toggleSound;
    private final BooleanValue keyHoldMode;
+   private static final int MAX_PROFILES = 10;
+   private static final String[] PROFILE_NAMES = new String[]{"First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"};
+   private static final ThreadLocal<Boolean> SERIALIZE_FIRST_PROFILE = ThreadLocal.withInitial(() -> Boolean.FALSE);
+   private final ArrayList<JsonObject> profileSnapshots = new ArrayList<>();
+   private int activeProfile = 0;
+   private boolean capturingProfile = false;
 
    public Module(String str) {
        super(null, str);
@@ -823,6 +840,369 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
 
    public void setToggledByKey(boolean flag) {
       this.toggledByKey = flag;
+   }
+
+   private Boolean isProfileProperty(ConfigProperty property) {
+      if (property instanceof Setting) {
+         return Boolean.TRUE;
+      }
+      if (property.getFeatureBase() == this) {
+         return Boolean.valueOf("M_K".equals(property.getName()));
+      }
+      return Boolean.valueOf(!(property.getFeatureBase() instanceof Module));
+   }
+
+   private JsonObject serializeProfileSnapshot() {
+      boolean previous = this.capturingProfile;
+      this.capturingProfile = true;
+      try {
+         JsonObject snapshot = super.serialize(
+            JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER,
+            (JsonObject)null,
+            obj -> this.isProfileProperty((ConfigProperty)obj)
+         );
+         return snapshot == null ? new JsonObject() : snapshot;
+      } finally {
+         this.capturingProfile = previous;
+      }
+   }
+
+   private static JsonElement copyJsonElement(JsonElement element) {
+      if (element == null || element.isJsonNull()) {
+         return element;
+      }
+      if (element.isJsonPrimitive()) {
+         JsonPrimitive primitive = element.getAsJsonPrimitive();
+         if (primitive.isBoolean()) {
+            return new JsonPrimitive(primitive.getAsBoolean());
+         }
+         if (primitive.isNumber()) {
+            return new JsonPrimitive(primitive.getAsNumber());
+         }
+         return new JsonPrimitive(primitive.getAsString());
+      }
+      if (element.isJsonArray()) {
+         JsonArray copy = new JsonArray();
+         for (JsonElement child : element.getAsJsonArray()) {
+            copy.add(copyJsonElement(child));
+         }
+         return copy;
+      }
+      JsonObject copy = new JsonObject();
+      for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+         copy.add(entry.getKey(), copyJsonElement(entry.getValue()));
+      }
+      return copy;
+   }
+
+   private static JsonObject copyJsonObject(JsonObject object) {
+      return object == null ? new JsonObject() : copyJsonElement(object).getAsJsonObject();
+   }
+
+   private void syncActiveProfile() {
+      if (this.profileSnapshots.isEmpty()) {
+         return;
+      }
+      if (this.activeProfile < 0 || this.activeProfile >= this.profileSnapshots.size()) {
+         this.activeProfile = 0;
+      }
+      this.profileSnapshots.set(this.activeProfile, this.serializeProfileSnapshot());
+   }
+
+   private JsonObject buildProfilesJson() {
+      JsonObject root = new JsonObject();
+      root.addProperty("Active", Integer.valueOf(this.activeProfile));
+      JsonArray list = new JsonArray();
+      for (JsonObject snapshot : this.profileSnapshots) {
+         list.add(copyJsonObject(snapshot));
+      }
+      root.add("List", list);
+      return root;
+   }
+
+   private void applyProfileSnapshot(JsonObject snapshot, boolean useDefaults) {
+      this.applyProfileSnapshot(snapshot, useDefaults, null);
+   }
+
+   private void applyProfileSnapshot(JsonObject snapshot, boolean useDefaults, UnaryFunction additionalFilter) {
+      if (snapshot == null) {
+         return;
+      }
+      try {
+         super.deserialize(
+            JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER,
+            copyJsonObject(snapshot),
+            useDefaults,
+            obj -> {
+               ConfigProperty property = (ConfigProperty)obj;
+               return Boolean.valueOf(
+                  this.isProfileProperty(property).booleanValue()
+                     && (additionalFilter == null || Boolean.TRUE.equals(additionalFilter.apply(property)))
+               );
+            }
+         );
+      } catch (Throwable e) {
+         System.err.println("[OpenAugustus] Failed to apply profile for module " + this.getName());
+         e.printStackTrace();
+      }
+   }
+
+   private void resetProfiles() {
+      this.profileSnapshots.clear();
+      this.activeProfile = 0;
+   }
+
+   private void loadProfilesFromJson(JsonObject profilesJson, UnaryFunction loadFilter) {
+      try {
+         ArrayList<JsonObject> loaded = new ArrayList<>();
+         JsonElement listElement = profilesJson.get("List");
+         if (listElement != null && listElement.isJsonArray()) {
+            JsonArray list = listElement.getAsJsonArray();
+            for (int i = 0; i < list.size() && i < MAX_PROFILES; i++) {
+               JsonElement entry = list.get(i);
+               if (entry != null && entry.isJsonObject()) {
+                  loaded.add(copyJsonObject(entry.getAsJsonObject()));
+               }
+            }
+         }
+         int active = 0;
+         JsonElement activeElement = profilesJson.get("Active");
+         if (activeElement != null && activeElement.isJsonPrimitive()) {
+            active = activeElement.getAsInt();
+         }
+         this.profileSnapshots.clear();
+         this.profileSnapshots.add(this.serializeProfileSnapshot());
+         for (int i = 1; i < loaded.size(); i++) {
+            this.profileSnapshots.add(loaded.get(i));
+         }
+         if (this.profileSnapshots.size() > 1) {
+            if (active < 0 || active >= this.profileSnapshots.size()) {
+               active = 0;
+            }
+            this.activeProfile = active;
+            if (active != 0) {
+               this.applyProfileSnapshot(this.profileSnapshots.get(active), true, loadFilter);
+            }
+         } else {
+            this.activeProfile = 0;
+         }
+      } catch (Throwable e) {
+         System.err.println("[OpenAugustus] Failed to load profiles for module " + this.getName());
+         e.printStackTrace();
+         this.resetProfiles();
+      }
+   }
+
+   public static JsonObject withFirstProfileSerialization(Supplier<JsonObject> supplier) {
+      Boolean previous = SERIALIZE_FIRST_PROFILE.get();
+      SERIALIZE_FIRST_PROFILE.set(Boolean.TRUE);
+      try {
+         return supplier.get();
+      } finally {
+         SERIALIZE_FIRST_PROFILE.set(previous);
+      }
+   }
+
+   @Override
+   public JsonObject serialize(ConfigSerializerProvider configSerializerProvider, JsonObject json, UnaryFunction unaryFunction) {
+      if (this.capturingProfile || this.profileSnapshots.size() <= 1 || !Boolean.TRUE.equals(SERIALIZE_FIRST_PROFILE.get())) {
+         return super.serialize(configSerializerProvider, json, unaryFunction);
+      }
+      this.syncActiveProfile();
+      JsonObject map = super.serialize(configSerializerProvider, (JsonObject)null, unaryFunction);
+      if (map == null) {
+         map = new JsonObject();
+      }
+      JsonObject firstSnapshot = this.profileSnapshots.get(0);
+      for (Map.Entry<String, JsonElement> entry : firstSnapshot.entrySet()) {
+         if (map.has(entry.getKey())) {
+            map.add(entry.getKey(), copyJsonElement(entry.getValue()));
+         }
+      }
+      map.add("M_Profiles", this.buildProfilesJson());
+      if (this.getName() != null && json != null) {
+         json.add(this.getName(), map);
+         return json;
+      }
+      return map;
+   }
+
+   @Override
+   public void deserialize(ConfigSerializerProvider configSerializerProvider, JsonObject json, boolean flag, UnaryFunction unaryFunction) {
+      super.deserialize(configSerializerProvider, json, flag, unaryFunction);
+      try {
+         if (Boolean.TRUE.equals(unaryFunction.apply(this.mT))) {
+            JsonObject moduleObject = json;
+            if (this.getName() != null) {
+               JsonElement moduleElement = json.get(this.getName());
+               if (moduleElement != null && moduleElement.isJsonObject()) {
+                  moduleObject = moduleElement.getAsJsonObject();
+               }
+            }
+            JsonElement profilesElement = moduleObject.get("M_Profiles");
+            if (profilesElement != null && profilesElement.isJsonObject()) {
+               this.loadProfilesFromJson(profilesElement.getAsJsonObject(), unaryFunction);
+            } else {
+               this.resetProfiles();
+            }
+         }
+      } catch (Throwable e) {
+         System.err.println("[OpenAugustus] Failed to read profiles for module " + this.getName());
+         e.printStackTrace();
+         this.resetProfiles();
+      }
+   }
+
+   public int getProfileCount() {
+      return Math.max(1, this.profileSnapshots.size());
+   }
+
+   public int getActiveProfile() {
+      if (this.profileSnapshots.size() <= 1) {
+         return 0;
+      }
+      if (this.activeProfile < 0 || this.activeProfile >= this.profileSnapshots.size()) {
+         this.activeProfile = 0;
+      }
+      return this.activeProfile;
+   }
+
+   public static String getProfileName(int index) {
+      return index >= 0 && index < PROFILE_NAMES.length ? PROFILE_NAMES[index] : "Profile " + (index + 1);
+   }
+
+   public void switchProfile(int index) {
+      if (this.profileSnapshots.size() <= 1 || index < 0 || index >= this.profileSnapshots.size()) {
+         return;
+      }
+      if (index == this.activeProfile) {
+         return;
+      }
+      this.syncActiveProfile();
+      this.activeProfile = index;
+      this.bindingKey = false;
+      this.applyProfileSnapshot(this.profileSnapshots.get(index), false);
+   }
+
+   public int duplicateProfile() {
+      return this.duplicateProfile(this.getActiveProfile());
+   }
+
+   public int duplicateProfile(int index) {
+      if (this.profileSnapshots.isEmpty()) {
+         this.profileSnapshots.add(this.serializeProfileSnapshot());
+         this.activeProfile = 0;
+      } else {
+         this.syncActiveProfile();
+      }
+      if (this.profileSnapshots.size() >= MAX_PROFILES) {
+         return -1;
+      }
+      int previousActive = this.getActiveProfile();
+      int sourceIndex = index >= 0 && index < this.profileSnapshots.size() ? index : previousActive;
+      JsonObject copy = copyJsonObject(this.profileSnapshots.get(sourceIndex));
+      copy.addProperty("M_K", Integer.valueOf(0));
+      this.profileSnapshots.add(copy);
+      this.activeProfile = this.profileSnapshots.size() - 1;
+      this.bindingKey = false;
+      this.setKeyCode(0);
+      if (sourceIndex != previousActive) {
+         this.applyProfileSnapshot(this.profileSnapshots.get(this.activeProfile), false);
+      }
+      return this.activeProfile;
+   }
+
+   public boolean deleteProfile(int index) {
+      if (this.profileSnapshots.size() <= 1 || index < 0 || index >= this.profileSnapshots.size()) {
+         return false;
+      }
+      this.syncActiveProfile();
+      int active = this.getActiveProfile();
+      this.profileSnapshots.remove(index);
+      int newActive;
+      if (active == index) {
+         newActive = Math.min(index, this.profileSnapshots.size() - 1);
+      } else if (active > index) {
+         newActive = active - 1;
+      } else {
+         newActive = active;
+      }
+      this.activeProfile = newActive;
+      this.bindingKey = false;
+      if (active == index) {
+         this.applyProfileSnapshot(this.profileSnapshots.get(newActive), false);
+      }
+      return true;
+   }
+
+   public boolean applyImportedSettings(JsonObject settingsJson, int profileIndex) {
+      if (settingsJson == null) {
+         return false;
+      }
+      try {
+         JsonObject settings = copyJsonObject(settingsJson);
+         JsonElement moduleElement = this.getName() != null ? settings.get(this.getName()) : null;
+         if (moduleElement != null && moduleElement.isJsonObject()) {
+            moduleElement.getAsJsonObject().remove("M_Profiles");
+         }
+         settings.remove("M_Profiles");
+         if (this.profileSnapshots.isEmpty()) {
+            this.profileSnapshots.add(this.serializeProfileSnapshot());
+         } else {
+            this.syncActiveProfile();
+         }
+         int previousActive = this.getActiveProfile();
+         int targetProfile = profileIndex >= 0 && profileIndex < this.profileSnapshots.size() ? profileIndex : previousActive;
+         this.bindingKey = false;
+         this.activeProfile = targetProfile;
+         if (targetProfile != previousActive) {
+            this.applyProfileSnapshot(this.profileSnapshots.get(targetProfile), false);
+         }
+         super.deserialize(
+            JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER,
+            settings,
+            false,
+            obj -> Boolean.valueOf(this.isProfileProperty((ConfigProperty)obj).booleanValue())
+         );
+         this.syncActiveProfile();
+         return true;
+      } catch (Throwable e) {
+         System.err.println("[OpenAugustus] Failed to import settings for module " + this.getName());
+         e.printStackTrace();
+         return false;
+      }
+   }
+
+   public int getProfileKeyCode(int index) {
+      if (this.profileSnapshots.size() <= 1 || index == this.getActiveProfile()) {
+         return this.getKeyCode();
+      }
+      if (index < 0 || index >= this.profileSnapshots.size()) {
+         return 0;
+      }
+      try {
+         JsonElement key = this.profileSnapshots.get(index).get("M_K");
+         return key != null && key.isJsonPrimitive() ? key.getAsInt() : 0;
+      } catch (Throwable e) {
+         return 0;
+      }
+   }
+
+   public int findProfileByKey(int keyCode) {
+      if (keyCode == 0) {
+         return -1;
+      }
+      int count = this.getProfileCount();
+      int active = this.getActiveProfile();
+      if (this.getProfileKeyCode(active) == keyCode) {
+         return active;
+      }
+      for (int i = 0; i < count; i++) {
+         if (i != active && this.getProfileKeyCode(i) == keyCode) {
+            return i;
+         }
+      }
+      return -1;
    }
 
    public String getDescription() {

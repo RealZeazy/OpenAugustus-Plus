@@ -84,10 +84,6 @@ public class GuiChat extends GuiScreen {
 
    @Override
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-      if (Augustus.getInstance().getModuleManager().dynamicIsland.handleClick(mouseButton)) {
-         return;
-      }
-
       if (mouseButton == 0) {
          if (this.handleComponentClick(this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY()))) {
             return;

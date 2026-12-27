@@ -1,7 +1,5 @@
 package net.minecraft.client.gui;
 
-import java.awt.Toolkit;
-import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
 import java.util.List;
 import net.augustus.utils.BanMessageParser;
@@ -86,7 +84,7 @@ public class GuiDisconnected extends GuiScreen {
          String str = GuiConnecting.lastServerIp + ":" + GuiConnecting.lastServerPort;
          this.mc.displayGuiScreen(new GuiConnecting(new GuiMultiplayer(AbstractMainMenuScreen.createMainMenuScreen()), this.mc, new ServerData(str, str, false)));
       } else if (button.id == 2) {
-         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(this.message.getFormattedText()), null);
+         GuiScreen.setClipboardString(this.message.getFormattedText());
       } else if (button.id == 3) {
          DnsCacheFlusher.flushDns();
       } else if (button.id == 4) {

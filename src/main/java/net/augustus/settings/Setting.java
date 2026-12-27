@@ -228,6 +228,12 @@ public abstract class Setting extends AbstractFeature {
       return this.visibilityCondition == null || this.visibilityCondition.isVisible();
    }
 
+   public void clearTooltipHover() {
+      this.tooltipHovered = false;
+      this.tooltipAnchorX = -1337;
+      this.tooltipAnchorY = -1337;
+   }
+
    public void drawDescriptionTooltip(int n) {
       if (this.hasDescription() && Augustus.getInstance().getModuleManager().clickGui.settingDescriptions.getValue()) {
          boolean isHovered = RenderUtil.isHovered((float)(this.renderX - 2), (float)this.renderY, (float)n, this.renderFont.getFontHeight(), this.lastMouseX, this.lastMouseY);

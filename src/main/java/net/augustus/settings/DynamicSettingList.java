@@ -336,7 +336,7 @@ public class DynamicSettingList extends Setting {
       return n >= 0 && n < value.size() ? (Setting)value.get(n) : null;
    }
 
-   public void addEntry() {
+   private void addEntry() {
       if (this.canAddEntry()) {
          List value = (List)this.entriesProperty.getValue();
          int nextEntryId2 = this.nextEntryId;

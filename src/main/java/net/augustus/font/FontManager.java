@@ -42,10 +42,6 @@ public class FontManager {
    public static CustomFontUtil consolas30BooleanValue;
    public static CustomFontUtil consolas30TextField;
    public static CustomFontUtil rubikBold32;
-   public static CustomFontUtil rubikGuiTitle;
-   public static CustomFontUtil rubikGuiBold;
-   public static CustomFontUtil rubikGuiBody;
-   public static CustomFontUtil rubikGuiSmall;
    public static HashMap customFormattedFonts;
    public static DynamicFontUtil tahomaArrayList;
    public static DynamicFontUtil productSansArrayList;
@@ -99,10 +95,6 @@ public class FontManager {
       consolas32 = new CustomFontUtil("Consolas32", loadFontResource("consolas.ttf", 32), 1);
       esp32 = new CustomFontUtil("Esp", loadFontResource("esp.ttf", 32), 1);
       rubikBold32 = new CustomFontUtil("RubikBold32", loadFontResource("rubik-bold.ttf", 32), 1);
-      rubikGuiTitle = new CustomFontUtil("RubikGuiTitle", loadFontResource("rubik-bold.ttf", 44), 1);
-      rubikGuiBold = new CustomFontUtil("RubikGuiBold", loadFontResource("rubik-bold.ttf", 27), 1);
-      rubikGuiBody = new CustomFontUtil("RubikGuiBody", loadFontResource("rubik.ttf", 28), 1);
-      rubikGuiSmall = new CustomFontUtil("RubikGuiSmall", loadFontResource("rubik.ttf", 22), 1);
       reloadCustomFonts();
    }
 

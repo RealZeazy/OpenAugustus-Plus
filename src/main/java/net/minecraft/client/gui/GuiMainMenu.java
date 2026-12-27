@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.augustus.modules.Module;
 import net.augustus.ClientManagers;
 import net.augustus.Augustus;
+import net.augustus.viaversion.ViaAugustus;
 import net.augustus.ui.menu.AbstractMainMenuScreen;
 import net.augustus.ui.menu.NicknameScreen;
 import net.minecraft.client.Minecraft;
@@ -160,7 +161,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
       GlStateManager.scale(f, f, f);
       drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256);
       GlStateManager.popMatrix();
-      String str = "Minecraft 1.8.9";
+      String str = "Minecraft 1.8.9 | ViaVersion " + ViaAugustus.targetProtocolVersion.getName();
       if (this.mc.isDemo()) {
          str = str + " Demo";
       }

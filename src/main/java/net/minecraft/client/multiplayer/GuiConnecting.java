@@ -229,7 +229,7 @@ public class GuiConnecting extends GuiScreen {
 
             GuiConnecting.addConnectionStatus(ConnectionStatus.RESOLVING_IP);
             inetAddress = InetAddress.getByName(this.ip);
-            ClientManagers.moduleManager.timerRange.timerBalanceMs = 0L;
+            ClientManagers.moduleManager.timerRange.v1Mode.timerBalanceMs = 0L;
             GuiConnecting.assignNetworkManager(this.guiConnecting, NetworkManager.createNetworkManagerAndConnect(inetAddress, this.port, GuiConnecting.getMcForConnect(this.guiConnecting).gameSettings.isUsingNativeTransport()));
             GuiConnecting.addConnectionStatus(ConnectionStatus.CONNECTING);
             GuiConnecting.accessNetworkManager(this.guiConnecting)

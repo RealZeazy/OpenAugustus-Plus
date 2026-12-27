@@ -1,14 +1,10 @@
 package net.augustus.clickgui;
 
 import java.awt.Color;
-import java.awt.Toolkit;
-import java.awt.datatransfer.Clipboard;
-import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.StringSelection;
-import java.awt.datatransfer.Transferable;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.render.RenderUtil;
 import net.augustus.utils.render.ColorUtil;
+import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
@@ -197,12 +193,7 @@ public class SearchField {
          return;
       }
 
-      try {
-         Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-         clipboard.setContents(new StringSelection(selected), null);
-      } catch (Throwable e) {
-         return;
-      }
+      GuiScreen.setClipboardString(selected);
 
       if (cut) {
          this.deleteSelectionOr(0);
@@ -210,20 +201,8 @@ public class SearchField {
    }
 
    private void paste() {
-      String clipboardText;
-      try {
-         Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-         Transferable contents = clipboard.getContents(null);
-         if (contents == null || !contents.isDataFlavorSupported(DataFlavor.stringFlavor)) {
-            return;
-         }
-
-         clipboardText = (String)contents.getTransferData(DataFlavor.stringFlavor);
-      } catch (Throwable e) {
-         return;
-      }
-
-      if (clipboardText != null) {
+      String clipboardText = GuiScreen.getClipboardString();
+      if (!clipboardText.isEmpty()) {
          this.insert(clipboardText.replaceAll("[\\p{Cntrl}]", ""));
       }
    }
@@ -269,55 +248,14 @@ public class SearchField {
       boolean hovered,
       String counter
    ) {
-      this.drawInternal(x, y, width, height, originX, originY, font, textColor, placeholder, hovered, counter, PADDING, true);
-   }
-
-   /**
-    * Compact variant for the New ClickGui title bar. Leaves room for a leading search icon and does
-    * not paint the legacy underline.
-    */
-   public void drawNew(
-      int x,
-      int y,
-      int width,
-      int height,
-      int originX,
-      int originY,
-      CustomFontUtil font,
-      int textColor,
-      String placeholder,
-      boolean hovered,
-      String counter,
-      int paddingLeft
-   ) {
-      this.drawInternal(x, y, width, height, originX, originY, font, textColor, placeholder, hovered, counter, paddingLeft, false);
-   }
-
-   private void drawInternal(
-      int x,
-      int y,
-      int width,
-      int height,
-      int originX,
-      int originY,
-      CustomFontUtil font,
-      int textColor,
-      String placeholder,
-      boolean hovered,
-      String counter,
-      int paddingLeft,
-      boolean underline
-   ) {
       int dimColor = ColorUtil.applyAlphaMask(textColor, 95);
-      if (underline) {
-         RenderUtil.drawRect(
-            (double)x, (double)(y + height - 2), (double)(x + width), (double)(y + height - 1), this.focused || hovered ? textColor : dimColor
-         );
-      }
+      RenderUtil.drawRect(
+         (double)x, (double)(y + height - 2), (double)(x + width), (double)(y + height - 1), this.focused || hovered ? textColor : dimColor
+      );
 
       boolean hasCounter = counter != null && !counter.isEmpty();
       int rightPadding = hasCounter ? 52 : 12;
-      int textArea = Math.max(12, width - paddingLeft - rightPadding);
+      int textArea = Math.max(12, width - PADDING - rightPadding);
       double caretPixel = font.getStringWidth(this.text.substring(0, Math.max(0, Math.min(this.caret, this.text.length()))));
       double targetScroll = this.scrollX;
       if (caretPixel - targetScroll > (double)textArea) {
@@ -334,14 +272,14 @@ public class SearchField {
          this.scrollX = (float)targetScroll;
       }
 
-      double textX = (double)(x + paddingLeft - Math.round(this.scrollX));
+      double textX = (double)(x + PADDING - Math.round(this.scrollX));
       // Keep the baseline on whole pixels: a half pixel offset samples the glyph atlas between rows
       // and leaves a row of faint specks under the text.
       int textHeight = (int)font.getFontHeight();
       double textY = (double)(y + (height - textHeight) / 2 + 1);
       GL11.glEnable(GL11.GL_SCISSOR_TEST);
       RenderUtil.scissorRectScaled(
-         (float)(originX + x + paddingLeft),
+         (float)(originX + x),
          (float)(originY + y),
          (float)(originX + x + width - rightPadding + 3),
          (float)(originY + y + height),

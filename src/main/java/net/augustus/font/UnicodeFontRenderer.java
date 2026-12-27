@@ -81,36 +81,6 @@ public class UnicodeFontRenderer {
       this.loadGlyphs();
    }
 
-   public void beginStringBatch() {
-      GL11.glPushMatrix();
-      GL11.glScaled((double)(1.0F / this.scaleFactor), (double)(1.0F / this.scaleFactor), 1.0);
-      this.glStateSaver.setBlend(true);
-      this.glStateSaver.setLighting(false);
-      this.glStateSaver.setTexture2D(false);
-      this.glStateSaver.setAlpha(false);
-   }
-
-   public void drawStringBatch(String str, float f, float f2, int n) {
-      if (str != null) {
-         this.unicodeFont.drawString(f * this.scaleFactor, f2 * this.scaleFactor, str, new org.newdawn.slick.Color(n));
-      }
-   }
-
-   public void endStringBatch() {
-      this.loadGlyphs();
-      GL11.glDisable(3553);
-      GL11.glBindTexture(3553, 0);
-      GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-      OpenGlHelper.glBlendFunc(GlStateManager.getBlendSrcFactor(), GlStateManager.getBlendDstFactor(), GlStateManager.getBlendSrcFactorAlpha(), GlStateManager.getBlendDstFactorAlpha());
-      this.glStateSaver.restoreAlpha();
-      this.glStateSaver.restoreTexture2D();
-      this.glStateSaver.restoreLighting();
-      this.glStateSaver.restoreBlend();
-      GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-      GL11.glPopMatrix();
-      GlStateManager.bindTexture(0);
-   }
-
    public float drawString(String str, float f, float f2, int n) {
       if (str == null) {
          return 0.0F;

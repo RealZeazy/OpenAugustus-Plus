@@ -92,8 +92,13 @@ public class FastPlace extends Module implements ClickListener, SilentSlotListen
    @Override
    public void onSilentSlot() {
       if (this.autoSwap.getValue() && FastPlaceItemOption.BLOCKS.isSelected() && this.placedBlockThisTick) {
+         ItemStack heldStack = mc.thePlayer.getCurrentEquippedItem();
+         if (heldStack != null && heldStack.stackSize > 0) {
+            return;
+         }
          for (int i = 8; i >= 0; i--) {
-            if (BlockUtil.isValidScaffoldBlock(mc.thePlayer.inventoryContainer.getSlot(i + 36).getStack())) {
+            ItemStack stack = mc.thePlayer.inventoryContainer.getSlot(i + 36).getStack();
+            if (stack != null && stack.stackSize > 0 && BlockUtil.isValidScaffoldBlock(stack)) {
                SilentSlotManager.requestSlot(this, (byte)-2, i, true);
                SilentSlotManager.realHotbarSlot = i;
                break;

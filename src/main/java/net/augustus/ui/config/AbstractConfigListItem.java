@@ -164,7 +164,7 @@ public abstract class AbstractConfigListItem {
    public void keyTyped(char typedChar, int keyCode) throws IOException {
    }
 
-   public void prepareItem(int n, int n2, int n3, int n4, int n5, int n6, CustomFontUtil customFontUtil) {
+   public void renderItem(int n, int n2, int n3, int n4, int n5, int n6, CustomFontUtil customFontUtil, boolean flag) {
       this.x = n;
       this.y = n2;
       this.lastMouseX = n5;
@@ -172,12 +172,10 @@ public abstract class AbstractConfigListItem {
       this.width = n3;
       this.height = n4;
       this.fontRenderer = customFontUtil;
-      this.cachedNameWidth = (int)customFontUtil.getStringWidth(this.getDisplayName());
-      this.rendered = true;
-   }
+      if (this.cachedNameWidth == -1) {
+         this.cachedNameWidth = (int)customFontUtil.getStringWidth(this.getDisplayName());
+      }
 
-   public void renderItem(int n, int n2, int n3, int n4, int n5, int n6, CustomFontUtil customFontUtil, boolean flag) {
-      this.prepareItem(n, n2, n3, n4, n5, n6, customFontUtil);
       int n7;
       if (flag) {
          n7 = RenderUtil.getHoveredColor(ClientManagers.moduleManager.clickGui.hoverTextColor.getColorInt((byte)0), 0.2, n5, n6, n - 5, n2, this.cachedNameWidth + 10, n4 + 2);
@@ -190,6 +188,7 @@ public abstract class AbstractConfigListItem {
       double d = (double)n;
       double d2 = (double)n2;
       customFontUtil.drawString(this.getDisplayName(), d, d2, n8);
+      this.rendered = true;
    }
 
 

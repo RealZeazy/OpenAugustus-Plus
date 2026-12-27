@@ -2632,6 +2632,7 @@ Top right::Сверху справа;
 ToTeleport::Для телепорта;
 TowerMode::Режим Tower;
 TowerWhileMoving::Tower в движении;
+TowerWhileMovingDiagonal::Tower в движении по диагонали;
 Town Aura Count::Количество частиц мицелия;
 Town AuraDelay::Задержка частиц мицелия;
 Tp::Телепорт;

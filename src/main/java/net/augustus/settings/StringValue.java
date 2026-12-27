@@ -78,55 +78,61 @@ public class StringValue extends Setting {
          customFontUtil = FontManager.consolas30Booleans;
          super.render(n, n2, n3, n4, n5, n6, customFontUtil, flag);
          this.updateLabelWidth();
+         String str = this.getDisplayName() + ": ";
+         int colorInt = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
+         int colorInt2 = ClientManagers.moduleManager.clickGui.hoverTextColor.getColorInt((byte)0);
+         double d = (double)n3;
          if (flag) {
-            String str = this.getDisplayName() + ": ";
-            int colorInt = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
-            int colorInt2 = ClientManagers.moduleManager.clickGui.hoverTextColor.getColorInt((byte)0);
-            double d = (double)n3;
             customFontUtil.drawString(str, d, (double)n4, colorInt);
-            int n7 = n3 + this.labelWidth;
-            int n8 = n4;
-            int n9 = 0;
+         }
+         int n7 = n3 + this.labelWidth;
+         int n8 = n4;
+         int n9 = 0;
 
-            for (String str2 : this.getOptions()) {
-               try {
-                  Integer num = (Integer)this.optionWidthCache.get(str2);
-                  if (num != null) {
-                     if (n7 + num + (n9 < this.getOptions().length - 1 ? SEPARATOR_WIDTH : 0) > n5) {
-                        n8 += (int)(customFontUtil.getFontHeight() + 1.0F);
-                        n7 = n3 + this.labelWidth;
-                     }
+         for (String str2 : this.getOptions()) {
+            try {
+               Integer num = (Integer)this.optionWidthCache.get(str2);
+               if (num != null) {
+                  if (n7 + num + (n9 < this.getOptions().length - 1 ? SEPARATOR_WIDTH : 0) > n5) {
+                     n8 += (int)(customFontUtil.getFontHeight() + 1.0F);
+                     n7 = n3 + this.labelWidth;
+                  }
 
+                  boolean flag3 = n9 < this.getOptions().length - 1;
+                  if (flag) {
                      int n10 = str2.equals(this.getSelectedValue())
                         ? RenderUtil.getHoveredColor(colorInt2, 0.1294, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F))
                         : RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, n7 - 6, n8, num + 12, (int)(customFontUtil.getFontHeight() + 1.0F));
-                     boolean flag3 = n9 < this.getOptions().length - 1;
                      d = (double)n7;
                      customFontUtil.drawString(SettingNameManager.displayOption(this, str2), d, (double)n8, n10);
-                     n7 += num;
-                     if (flag3) {
+                  }
+
+                  n7 += num;
+                  if (flag3) {
+                     if (flag) {
                         d = (double)n7;
                         double d6 = (double)n8;
                         double d7 = d;
                         customFontUtil.drawString(", ", d7, d6, colorInt);
-                        n7 += SEPARATOR_WIDTH;
                      }
 
-                     if (n9 > 150) {
-                        customFontUtil = FontManager.consolas30Default;
-                     }
-
-                     n9++;
+                     n7 += SEPARATOR_WIDTH;
                   }
-               } catch (Exception e) {
-                  String str4 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString((Object[])this.getOptions()) + " " + customFontUtil;
-                  throw new RuntimeException(str4, e);
-               }
-            }
 
-            this.renderedHeight = (int)((float)n8 + customFontUtil.getFontHeight() + 12.0F - (float)n4);
-            this.contentWidth = 150;
+                  if (n9 > 150) {
+                     customFontUtil = FontManager.consolas30Default;
+                  }
+
+                  n9++;
+               }
+            } catch (Exception e) {
+               String str4 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString((Object[])this.getOptions()) + " " + customFontUtil;
+               throw new RuntimeException(str4, e);
+            }
          }
+
+         this.renderedHeight = (int)((float)n8 + customFontUtil.getFontHeight() + 12.0F - (float)n4);
+         this.contentWidth = 150;
       } catch (Exception e2) {
          String str5 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString((Object[])this.getOptions()) + " " + customFontUtil;
          throw new RuntimeException(str5, e2);

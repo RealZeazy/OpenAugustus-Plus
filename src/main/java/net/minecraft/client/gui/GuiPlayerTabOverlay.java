@@ -155,7 +155,7 @@ public class GuiPlayerTabOverlay extends Gui {
 
       int n7 = Math.min(n5 * ((flag ? 9 : 0) + n2 + n6 + 13), n - 50) / n5;
       int n8 = n / 2 - (n7 * n5 + (n5 - 1) * 5) / 2;
-      int n9 = 10 + ClientManagers.moduleManager.dynamicIsland.getVanillaTabListOffset();
+      int n9 = 10;
       int n10 = n7 * n5 + (n5 - 1) * 5;
       List list2 = null;
       List list3 = null;

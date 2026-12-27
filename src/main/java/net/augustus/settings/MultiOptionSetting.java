@@ -86,21 +86,6 @@ public class MultiOptionSetting extends Setting {
       return this.options;
    }
 
-   public void toggleOption(int index) {
-      if (index < 0 || index >= this.options.length) {
-         return;
-      }
-
-      SelectableOption option = this.options[index];
-      if (option == null || !option.isVisible()) {
-         return;
-      }
-
-      option.setSelected(!option.isSelected());
-      this.notifyValueChanged();
-      this.notifyUserChanged();
-   }
-
    @Override
    public Setting withDisplayName(String str) {
       return this.named(str);

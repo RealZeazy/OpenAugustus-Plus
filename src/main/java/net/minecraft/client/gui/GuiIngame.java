@@ -26,7 +26,6 @@ import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.RenderSystemAssetLoader;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.shader.ShaderProgram;
-import net.augustus.utils.shader.LiquidGlass;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -393,8 +392,7 @@ public class GuiIngame extends Gui {
             flag4 = false;
          }
 
-         boolean glass = ClientManagers.moduleManager.scoreboard.isGlassActive();
-         BlurShadowManager.enableOneShotPass(flag3 && !glass, flag4 && !glass);
+         BlurShadowManager.enableOneShotPass(flag3, flag4);
          int n6 = stringWidth;
          String str2 = "";
          ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer(str2);
@@ -403,18 +401,7 @@ public class GuiIngame extends Gui {
          BlurShadowManager.submitRenderTask(
             false,
             shaderRenderPass -> {
-               if (glass && shaderRenderPass == ShaderRenderPass.SHADOW) {
-                  return;
-               }
-
-               boolean glassDrawn = false;
-               if (glass && shaderRenderPass == ShaderRenderPass.NONE && !list3.isEmpty()) {
-                  int top = n7 - (n3 + 1) * this.getFontRenderer().FONT_HEIGHT - 1;
-                  float radius = ClientManagers.moduleManager.scoreboard.rounded.getValue() ? (float)ClientManagers.moduleManager.scoreboard.roundFactor.getValue() : 0.0F;
-                  glassDrawn = LiquidGlass.draw((float)(n5 - 2), (float)top, (float)(n4 - n5 + 2), (float)(n7 - top), radius, ClientManagers.moduleManager.scoreboard.glassStyle());
-               }
-
-               if (!glassDrawn && (!flag || shaderRenderPass != ShaderRenderPass.NONE)) {
+               if (!flag || shaderRenderPass != ShaderRenderPass.NONE) {
                   if (ClientManagers.moduleManager.scoreboard.isToggled() && ClientManagers.moduleManager.scoreboard.rounded.getValue()) {
                      RenderUtil.drawRoundedRect(
                         (float)(n5 - 2), (float)(n7 - n3 * this.getFontRenderer().FONT_HEIGHT), (float)n4, (float)n7, (float)ClientManagers.moduleManager.scoreboard.roundFactor.getValue(), 1, false, false, true, true, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1342177280))
@@ -432,7 +419,7 @@ public class GuiIngame extends Gui {
 
                if (!list3.isEmpty()) {
                   int n15 = n7 - n3 * this.getFontRenderer().FONT_HEIGHT;
-                  if (!glassDrawn && (!flag || shaderRenderPass != ShaderRenderPass.NONE)) {
+                  if (!flag || shaderRenderPass != ShaderRenderPass.NONE) {
                      if (ClientManagers.moduleManager.scoreboard.isToggled() && ClientManagers.moduleManager.scoreboard.rounded.getValue()) {
                         RenderUtil.drawRoundedRect(
                            (float)(n5 - 2), (float)(n15 - this.getFontRenderer().FONT_HEIGHT - 1), (float)n4, (float)(n15 - 1), (float)ClientManagers.moduleManager.scoreboard.roundFactor.getValue(), 1, true, true, false, false, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, 1610612736))

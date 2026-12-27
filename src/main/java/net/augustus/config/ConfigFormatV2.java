@@ -15,6 +15,7 @@ import net.augustus.modules.AbstractFeature;
 import net.augustus.modules.FeatureBase;
 import net.augustus.modules.Module;
 import net.augustus.modules.ModuleManager;
+import net.augustus.modules.Categorys;
 
 public class ConfigFormatV2 implements ModuleConfigCodec {
    private static int[] formatFlags;
@@ -39,6 +40,10 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
       if (!(featureBase instanceof Module)) {
          return true;
       } else {
+         Module module = (Module)featureBase;
+         if (module.getCategorys() == Categorys.RENDER && !ConfigToggles.isRenderModulesLoadingEnabled()) {
+            return false;
+         }
          if (!(configProperty instanceof AbstractFeature)) {
             if (configProperty.getName().equals("M_T")) {
                return ((Module)featureBase).isLoadFromConfig();
@@ -78,7 +83,10 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
       json2.addProperty("Config_Editable", String.valueOf(flag));
       json2.addProperty("Config_Author", str2 != null && str2.length() != 0 ? str2 : "No_Author");
       json.add("Config_Header", json2);
-      JsonObject json3 = ModuleSettingsConfigSection.abstractFeature.serialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, new JsonObject(), var -> shouldSaveProperty((ConfigProperty)var));
+      JsonObject json3 = Module.withFirstProfileSerialization(
+         () -> ModuleSettingsConfigSection.abstractFeature.serialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, new JsonObject(), var -> shouldSaveProperty((ConfigProperty)var))
+      );
+      ConfigMigration.writeLegacyTimerRange(json3);
       json.add("Configuration", json3);
       return json;
    }
@@ -104,7 +112,11 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
             ClickGuiScreen.configEditable = flag;
             ClickGuiScreen.protectedConfigCreator = false;
             JsonObject asJsonObject2 = json.get("Configuration").getAsJsonObject();
+            ConfigMigration.migrateTimerRange(asJsonObject2);
+            Object savedRenderToggle = ConfigToggles.renderModulesLoading.getValue();
             ModuleSettingsConfigSection.abstractFeature.deserialize(JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER, asJsonObject2, true, var -> shouldLoadProperty((ConfigProperty)var));
+            // User configs must never change the client-only Render loading toggle.
+            ConfigToggles.renderModulesLoading.setValue(savedRenderToggle);
          }
       }
    }

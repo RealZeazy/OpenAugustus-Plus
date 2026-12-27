@@ -1,15 +1,15 @@
 package net.augustus.modules.modes.targethud;
 
+import net.augustus.font.CustomFontUtil;
 import net.augustus.font.FontManager;
 import net.augustus.render.RenderUtil;
 import net.augustus.render.StencilUtil;
 import net.augustus.settings.BlurShadowSettings;
 import net.augustus.settings.ColorSetting;
-import net.augustus.settings.StringValue;
+import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.augustus.utils.shader.LiquidGlass;
 import java.awt.Color;
 import java.util.function.BiFunction;
 import net.augustus.modules.render.TargetHud;
@@ -19,12 +19,10 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
-   private static final float CARD_RADIUS = 25.0F;
-   private static final float SHADOW_MASK_INSET = 1.5F;
-   private final StringValue surface;
    private final ColorSetting glassColor;
    private final ColorSetting borderColor;
    private final ColorSetting healthGradientStart;
@@ -34,8 +32,7 @@ public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
    private final ColorSetting glowColor;
 
    public LiquidGlassTargetHudMode(TargetHud targetHud, SettingGroup doubleValue) {
-      super(targetHud, doubleValue, "LiquidGlass", false);
-      this.surface = (StringValue)((StringValue)new StringValue(targetHud, this.getName() + "Surface", "Liquid", new String[]{"Liquid", "Clear", "Frosted", "Hybrid"}, doubleValue).withDisplayName("Surface")).withVisibility(() -> this.isSelected());
+       super(targetHud, doubleValue, "LiquidGlass", false);
       String str = this.getName() + "GlassColor";
       Color color = new Color(255, 255, 255, 40);
       String str2 = str;
@@ -92,15 +89,14 @@ public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
       int halfWidth = this.getHalfWidth();
       int halfHeight = this.getHalfHeight();
       int colorInt = this.glassColor.getColorInt((byte)0);
-      boolean glass = LiquidGlass.isSupported();
-      BlurShadowManager.enableOneShotPass(!glass, !glass && ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
-      BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderGlassCard(colorInt, halfWidth, halfHeight, clientPlayer, networkPlayerInfo, isUpsideDownPlayer, glass, shaderRenderPass));
+      BlurShadowManager.enableOneShotPass(true, ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive());
+      BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderGlassCard(colorInt, halfWidth, halfHeight, clientPlayer, networkPlayerInfo, isUpsideDownPlayer, shaderRenderPass));
       this.renderPlayerName(clientPlayer);
    }
 
    private void renderBorder(int n, int n2) {
       int colorInt = this.borderColor.getColorInt((byte)0);
-      RenderUtil.drawRoundedRectOutline((float)(-n), (float)(-n2), (float)n, (float)n2, CARD_RADIUS, 1, 2, colorInt);
+      RenderUtil.drawRoundedRectOutline((float)(-n), (float)(-n2), (float)n, (float)n2, 25.0F, 1, 2, colorInt);
    }
 
    private void renderAvatar(AbstractClientPlayer clientPlayer, NetworkPlayerInfo networkPlayerInfo, boolean flag) {
@@ -123,17 +119,17 @@ public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
       StencilUtil.initStencilToWrite();
       StencilUtil.beginStencilWrite();
       RenderUtil.drawRoundedRectGl(
-          (float)b2,
-          (float)b3,
-          (float)(b2 + b),
-          (float)(b3 + b),
-          15.0F,
-          1,
-          true,
-          true,
-          true,
-          true,
-          Color.white.getRGB()
+         (float)b2,
+         (float)b3,
+         (float)(b2 + b),
+         (float)(b3 + b),
+         15.0F,
+         1,
+         true,
+         true,
+         true,
+         true,
+         Color.white.getRGB()
       );
       StencilUtil.readStencilBuffer(1);
       GlStateManager.resetColor();
@@ -218,36 +214,9 @@ public class LiquidGlassTargetHudMode extends AbstractTargetHudMode {
       FontManager.rubikBold32.drawString(name2, (double)((byte)-25), (double)((byte)-35), this.textColor.getColorInt((byte)0));
    }
 
-   private LiquidGlass.Style glassStyle(int tint) {
-      LiquidGlass.Style style;
-      switch (this.surface.getSelectedValue()) {
-         case "Clear":
-            style = LiquidGlass.Style.clear();
-            break;
-         case "Frosted":
-            style = LiquidGlass.Style.frosted();
-            break;
-         case "Hybrid":
-            style = LiquidGlass.Style.hybrid();
-            break;
-         default:
-            style = LiquidGlass.Style.liquid();
-            break;
-      }
-
-      style.tint(tint).border(0.0F);
-      return ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive() ? style : style.noShadow();
-   }
-
-   private void renderGlassCard(int n, int n2, int n3, AbstractClientPlayer clientPlayer, NetworkPlayerInfo networkPlayerInfo, boolean flag, boolean glass, ShaderRenderPass shaderRenderPass) {
-      boolean drawn = glass
-          && shaderRenderPass == ShaderRenderPass.NONE
-          && LiquidGlass.draw((float)(-n2), (float)(-n3), (float)(n2 * 2), (float)(n3 * 2), CARD_RADIUS, this.glassStyle(n));
-      if (!drawn && !(glass && shaderRenderPass == ShaderRenderPass.SHADOW)) {
-         int n5 = ((TargetHud)this.parentModule).blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n));
-         RenderUtil.drawRoundedRect((float)(-n2), (float)(-n3), (float)n2, (float)n3, CARD_RADIUS, 1, n5);
-      }
-
+   private void renderGlassCard(int n, int n2, int n3, AbstractClientPlayer clientPlayer, NetworkPlayerInfo networkPlayerInfo, boolean flag, ShaderRenderPass shaderRenderPass) {
+      int n5 = ((TargetHud)this.parentModule).blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n));
+      RenderUtil.drawRoundedRect((float)(-n2), (float)(-n3), (float)n2, (float)n3, 25.0F, 1, n5);
       if (shaderRenderPass == ShaderRenderPass.NONE) {
          this.renderBorder(n2, n3);
       }

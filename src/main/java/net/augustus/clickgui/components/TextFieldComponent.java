@@ -9,12 +9,8 @@ import net.augustus.settings.StringInputMode;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.render.ColorUtil;
 import java.awt.Color;
-import java.awt.Toolkit;
-import java.awt.datatransfer.Clipboard;
-import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.StringSelection;
-import java.awt.datatransfer.Transferable;
 import java.io.IOException;
+import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Keyboard;
 
 public class TextFieldComponent extends GuiComponent {
@@ -36,6 +32,12 @@ public class TextFieldComponent extends GuiComponent {
       this.rebuildTextBuffer(str);
       this.cursorIndex = str.length();
       this.selectionAnchor = this.cursorIndex;
+   }
+
+   public void selectAll() {
+      this.cursorIndex = this.textBuffer.length();
+      this.selectionAnchor = 0;
+      this.cursorBlinkTime = System.currentTimeMillis();
    }
 
    private void insertFilteredText(String str) {
@@ -238,8 +240,7 @@ public class TextFieldComponent extends GuiComponent {
    }
 
    private void setClipboardText(String str) {
-      StringSelection stringSelection = new StringSelection(str);
-      Toolkit.getDefaultToolkit().getSystemClipboard().setContents(stringSelection, null);
+      GuiScreen.setClipboardString(str);
    }
 
    private boolean isShiftDown() {
@@ -285,17 +286,7 @@ public class TextFieldComponent extends GuiComponent {
    }
 
    private String getClipboardText() {
-
-      try {
-         Transferable contents = Toolkit.getDefaultToolkit().getSystemClipboard().getContents(null);
-         if (contents != null && contents.isDataFlavorSupported(DataFlavor.stringFlavor)) {
-            return (String)contents.getTransferData(DataFlavor.stringFlavor);
-         }
-      } catch (Exception e) {
-         e.printStackTrace();
-      }
-
-      return "";
+      return GuiScreen.getClipboardString();
    }
 
    private static boolean hasElapsed(long l, int n) {
@@ -307,14 +298,6 @@ public class TextFieldComponent extends GuiComponent {
 
    public String getText() {
       return this.textBuffer.getCachedText();
-   }
-
-   public boolean isHiddenInput() {
-      return this.inputMode.hidden;
-   }
-
-   public boolean isCharAllowed(char c) {
-      return this.inputMode.isCharAllowed(c);
    }
 
    private String getSelectedText() {

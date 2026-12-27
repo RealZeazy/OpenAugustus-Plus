@@ -76,20 +76,20 @@ public class FriendCommand extends Command {
       Set<String> permaAdded = new HashSet<>();
       for (Object object : midClick.savedFriendsCache) {
          if (object instanceof String) {
-            permaAdded.add((String) object);
+            permaAdded.add((String)object);
          }
       }
 
       for (Object object : midClick.friends2.getSet()) {
          if (object instanceof String) {
-            permaAdded.add((String) object);
+            permaAdded.add((String)object);
          }
       }
 
       Set<String> allFriends = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
       for (Object object : midClick.friends) {
          if (object instanceof String) {
-            allFriends.add((String) object);
+            allFriends.add((String)object);
          }
       }
 

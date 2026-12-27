@@ -272,43 +272,6 @@ public class MultiModeSetting extends Setting implements ModuleToggleListener {
       return this.subModes;
    }
 
-   public int getSubModeCount() {
-      return this.subModes.size();
-   }
-
-   public String getSubModeName(int index) {
-      if (index < 0 || index >= this.subModes.size()) {
-         return "";
-      }
-
-      AbstractSubMode subMode = (AbstractSubMode)this.subModes.get(index);
-      return subMode == null ? "" : subMode.getName();
-   }
-
-   public boolean isSubModeEnabled(int index) {
-      return index >= 0 && index < this.enabledStates.length && this.enabledStates[index];
-   }
-
-   public void toggleSubMode(int index) {
-      if (index < 0 || index >= this.subModes.size() || index >= this.enabledStates.length) {
-         return;
-      }
-
-      AbstractSubMode subMode = (AbstractSubMode)this.subModes.get(index);
-      if (subMode == null) {
-         return;
-      }
-
-      boolean flag = !this.enabledStates[index];
-      this.enabledStates[index] = flag;
-      if (this.ownerModule.isToggled()) {
-         subMode.setEnabled(flag);
-      }
-
-      this.notifyValueChanged();
-      this.notifyUserChanged();
-   }
-
    @Override
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
       if (this.dragToggleState != 0) {

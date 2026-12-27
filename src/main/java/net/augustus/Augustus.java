@@ -19,7 +19,11 @@ import net.augustus.ui.account.AccountManagerScreen;
 import net.augustus.ui.account.SyllableUsernameGenerator;
 import net.augustus.ui.menu.ChangeLogLoader;
 import net.augustus.ui.menu.ClientTabManager;
-import net.augustus.utils.*;
+import net.augustus.utils.MinotarAvatarCache;
+import net.augustus.utils.MouseWheelTracker;
+import net.augustus.utils.PlayerRotationHandler;
+import net.augustus.utils.ProtectorManager;
+import net.augustus.utils.SystemTrayNotifier;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.file.NicknameStorage;
@@ -29,18 +33,15 @@ import net.augustus.utils.rotation.YawPitchHelper;
 import net.augustus.utils.shader.BackgroundShaderManager;
 import net.augustus.viaversion.ViaAugustus;
 import java.awt.Color;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 
 import net.augustus.modules.ModuleManager;
+import net.augustus.utils.TimeHelper;
 import net.minecraft.client.Minecraft;
-import smtc.MediaController;
-import smtc.SmtcNative;
 
 public class Augustus {
    public final boolean devMode;
@@ -108,24 +109,6 @@ public class Augustus {
       starting = true;
 
       try {
-         String osName = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-
-         if (osName.contains("win")) {
-            File lib = new File(ClientPaths.FOLDER_NAME + "/natives/smtc_bridge.dll");
-            ClientFileUtil.extractResource(
-                "smtc/native/win-x64/smtc_bridge.dll",
-                ClientPaths.FOLDER_NAME + "/natives",
-                false
-            );
-
-            System.load(lib.getAbsolutePath());
-            MediaController.getInstance().start();
-         }
-      } catch (Exception e) {
-         e.printStackTrace();
-      }
-
-      try {
          this.initializeClient();
       } catch (Throwable e) {
          e.printStackTrace();
@@ -141,7 +124,9 @@ public class Augustus {
 
       this.username = NicknameStorage.load();
 
-      CompletableFuture.runAsync(Discord.getInstance()::init);
+      CompletableFuture.runAsync(() -> {
+         Discord.getInstance().init();
+      });
 
       initialized = true;
       Setting.notifyListenersOnConfigLoad = true;
@@ -234,8 +219,6 @@ public class Augustus {
       } catch (Throwable e) {
          e.printStackTrace();
       }
-
-      MediaController.getInstance().close();
 
       try {
          if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {

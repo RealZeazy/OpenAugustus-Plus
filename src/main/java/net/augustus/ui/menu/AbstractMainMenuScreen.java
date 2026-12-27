@@ -3,6 +3,7 @@ package net.augustus.ui.menu;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.ui.AugustusGuiScreen;
+import net.augustus.viaversion.ViaAugustus;
 import net.augustus.utils.audio.ClientSounds;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
@@ -30,7 +31,7 @@ public class AbstractMainMenuScreen extends AugustusGuiScreen {
       String str3 = "Created by " + instance.getAuthors();
       float f = (float)(this.width - this.getStringWidth(str3) - 2);
       this.drawString(str3, f, (float)(this.height - this.fontRendererObj.FONT_HEIGHT - 2));
-      String version = instance.getVersion();
+      String version = "Minecraft 1.8.9 | ViaVersion " + ViaAugustus.targetProtocolVersion.getName() + " | " + instance.getVersion();
       float f8 = (float)(this.height - this.fontRendererObj.FONT_HEIGHT - 2);
       this.drawString(version, 2.0F, f8);
    }

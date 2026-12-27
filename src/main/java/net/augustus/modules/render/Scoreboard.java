@@ -10,9 +10,6 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
-import net.augustus.settings.ColorSetting;
-import net.augustus.settings.StringValue;
-import net.augustus.utils.shader.LiquidGlass;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.scoreboard.ScoreObjective;
@@ -29,11 +26,6 @@ public class Scoreboard extends Module implements RenderListener {
    public final DoubleValue positionY;
    public final DoubleValue scale;
    public final BlurShadowSettings blurShadowSettings;
-   private final BooleanValue liquidGlass;
-   private final StringValue glassSurface;
-   private final ColorSetting glassColor;
-
-   private static final float GLASS_LENGTHS = 0.55F;
 
    public Scoreboard() {
        super("Scoreboard", "Spielstandanzeige", new Color(34, 162, 162), Categorys.RENDER);
@@ -50,38 +42,7 @@ public class Scoreboard extends Module implements RenderListener {
       };
       this.positionY = stringValue3.visibleWhen(condition7);
       this.scale = new DoubleValue(this, "Scale", 2.0, 1.0, 4.0, 2).visibleWhen(() -> this.isScaleVisible());
-      this.liquidGlass = (BooleanValue)new BooleanValue(this, "LiquidGlass", true).withVisibility(() -> this.isGlassVisible());
-      this.glassSurface = (StringValue)new StringValue(this, "GlassSurface", "Liquid", new String[]{"Liquid", "Clear", "Frosted", "Hybrid"}).withVisibility(() -> this.isGlassVisible() && this.liquidGlass.getValue());
-      this.glassColor = (ColorSetting)new ColorSetting(this, "GlassColor", new Color(0, 0, 0, 100)).withVisibility(() -> this.isGlassVisible() && this.liquidGlass.getValue());
       this.blurShadowSettings = (BlurShadowSettings)new BlurShadowSettings(this).withCustomShadowColor(Color.black).withVisibility(() -> this.isBlurShadowVisible());
-   }
-
-   public boolean isGlassActive() {
-      return this.isToggled() && this.liquidGlass.getValue() && !this.transparent.getValue() && LiquidGlass.isSupported();
-   }
-
-   public LiquidGlass.Style glassStyle() {
-      LiquidGlass.Style style;
-      switch (this.glassSurface.getSelectedValue()) {
-         case "Clear":
-            style = LiquidGlass.Style.clear();
-            break;
-         case "Frosted":
-            style = LiquidGlass.Style.frosted();
-            break;
-         case "Hybrid":
-            style = LiquidGlass.Style.hybrid();
-            break;
-         default:
-            style = LiquidGlass.Style.liquid();
-            break;
-      }
-      style.tint(this.glassColor.getColorInt(0)).lengthScale(GLASS_LENGTHS);
-      return this.blurShadowSettings.isShadowActive() ? style : style.noShadow();
-   }
-
-   private boolean isGlassVisible() {
-      return !this.remove.getValue() && !this.transparent.getValue();
    }
 
    @Override

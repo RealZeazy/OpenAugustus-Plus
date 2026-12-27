@@ -34,6 +34,7 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.SettingGroup;
+import net.augustus.settings.StringValue;
 import net.augustus.settings.DoubleValue;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -50,6 +51,9 @@ import org.lwjgl.opengl.GL11;
 public class LagRange extends Module implements GameLoopListener, PacketListener, MoveInputListener, RenderListener, TickListener, LoadWorldListener {
    public final DoubleValue predictTicks;
    public final DoubleValue ticks;
+   public final StringValue ticksMode;
+   public final DoubleValue minRange;
+   private int chargeTargetTicks;
    private final BooleanValue correct;
    private final BooleanValue onlyOnGround;
    private final BooleanValue notInLiquid;
@@ -87,6 +91,9 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
        super("LagRange", "LagDistanz", new Color(23, 233, 123), Categorys.LATENCY);
       this.predictTicks = new DoubleValue(this, "PredictTicks", 5.0, 1.0, 7.0, 0);
       this.ticks = new DoubleValue(this, "Ticks", 3.0, 1.0, 7.0, 0);
+      this.ticksMode = new StringValue(this, "Mode", "None", new String[]{"None", "Range"});
+      this.minRange = new DoubleValue(this, "MinRange", 2.0, 1.0, 7.0, 1).visibleWhen(() -> this.ticksMode.getSelectedValue().equals("Range"));
+      this.chargeTargetTicks = 3;
       this.correct = new BooleanValue(this, "Correct", false);
       this.onlyOnGround = new BooleanValue(this, "OnlyOnGround", false);
       this.notInLiquid = new BooleanValue(this, "NotInLiquid", false);
@@ -243,8 +250,10 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
             }
 
             if (elapsedTicks == 1 && (double)(System.currentTimeMillis() - this.lastLagTimeMs) > this.delayBetweenLags.getValue()) {
+               int chargeTicks = this.rollChargeTargetTicks();
                if (this.shouldStartCharge((int)this.predictTicks.getValue(), entity)) {
                   this.charge1Ticks = 0;
+                  this.chargeTargetTicks = chargeTicks;
                   this.lagRangeState = LagRangeState.CHARGE1;
                   this.velocityReceived = false;
                }
@@ -254,7 +263,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
          if (this.lagRangeState == LagRangeState.CHARGE1) {
             this.charge1Ticks += elapsedTicks;
             boolean flag3 = this.shouldReleaseEarly(this.charge1Ticks, entity);
-            if ((double)this.charge1Ticks >= this.ticks.getValue() || flag3 || this.velocityReceived) {
+            if (this.charge1Ticks >= this.chargeTargetTicks || flag3 || this.velocityReceived) {
                this.inHitRangeAfterCharge = false;
                if (this.charge1Ticks >= 1 && !this.velocityReceived) {
                   this.inHitRangeAfterCharge = this.canHitTargetAfterTicks(entity, this.charge1Ticks);
@@ -380,6 +389,15 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
       } else {
          return true;
       }
+   }
+
+   private int rollChargeTargetTicks() {
+      int max = Math.max(1, (int)Math.round(this.ticks.getValue()));
+      if (!this.ticksMode.getSelectedValue().equals("Range")) {
+         return max;
+      }
+      int min = Math.max(1, Math.min(max, (int)Math.round(this.minRange.getValue())));
+      return min + (int)(Math.random() * (double)(max - min + 1));
    }
 
    private boolean shouldStartCharge(int n, EntityLivingBase entity) {

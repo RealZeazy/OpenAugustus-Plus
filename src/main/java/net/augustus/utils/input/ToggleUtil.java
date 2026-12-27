@@ -59,16 +59,40 @@ public class ToggleUtil {
 
       for (Module module : (Iterable<Module>)(Augustus.getInstance().getModuleManager().getModules())) {
          if (n != 0) {
-            if (module.getKeyCode() == n) {
-               boolean flag3 = !flag && module.isToggled() && module.isToggledByKey() && ((double)(l - module.getLastToggleTimeMs()) > holdThresholdMs || module.isKeyHoldMode());
-               if ((flag && !flag2) || flag3) {
+            final int profile = module.findProfileByKey(n);
+            if (profile >= 0) {
+               if (flag && !flag2) {
                   Queue queue = PENDING_TOGGLES;
-                  module.getClass();
-                  queue.add((Runnable)() -> module.toggle());
+                  queue.add((Runnable)() -> {
+                     if (module.getActiveProfile() != profile) {
+                        boolean wasToggled = module.isToggled();
+                        module.switchProfile(profile);
+                        if (wasToggled) {
+                           module.setToggledByKey(false);
+                        } else {
+                           module.toggle();
+                        }
+                     } else {
+                        module.toggle();
+                     }
+                  });
                }
 
                if (!flag) {
-                  module.setToggledByKey(false);
+                  boolean activeKey = module.getProfileKeyCode(module.getActiveProfile()) == n;
+                  boolean flag3 = activeKey
+                     && module.isToggled()
+                     && module.isToggledByKey()
+                     && ((double)(l - module.getLastToggleTimeMs()) > holdThresholdMs || module.isKeyHoldMode());
+                  if (flag3) {
+                     Queue queue = PENDING_TOGGLES;
+                     module.getClass();
+                     queue.add((Runnable)() -> module.toggle());
+                  }
+
+                  if (activeKey) {
+                     module.setToggledByKey(false);
+                  }
                }
             }
          }

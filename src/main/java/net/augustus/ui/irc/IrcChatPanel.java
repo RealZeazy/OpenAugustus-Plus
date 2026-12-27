@@ -2,7 +2,6 @@ package net.augustus.ui.irc;
 
 import net.augustus.ClientManagers;
 import net.augustus.clickgui.ClickGuiWindow;
-import net.augustus.clickgui.NewPanelChrome;
 import net.augustus.clickgui.components.TextFieldComponent;
 import net.augustus.discord.Discord;
 import net.augustus.font.CustomFontUtil;
@@ -13,7 +12,6 @@ import net.augustus.settings.StringInputMode;
 import net.augustus.ui.widgets.SmoothScrollBar;
 import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.render.ColorUtil;
-import net.augustus.utils.shader.RoundRectShader;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.util.EnumChatFormatting;
 import org.lwjgl.opengl.GL11;
@@ -98,161 +96,8 @@ public class IrcChatPanel extends ClickGuiWindow {
       }
    }
 
-   private void drawNewWindowBody(int mouseX, int mouseY) {
-      this.drawNewStatus();
-      int inputTop = this.getHeight() - 66;
-      RoundRectShader.getInstance().drawRoundedRect2(16.0F, (float)inputTop, (float)(this.getWidth() - 32), 1.0F, 0.0F, NewPanelChrome.LINE);
-      this.drawNewMessages(mouseX, mouseY, inputTop);
-      this.drawNewInput(mouseX, mouseY);
-   }
-
-   private void drawNewStatus() {
-      String text;
-      int dotColor;
-      if (this.statusMessage != null && System.currentTimeMillis() - this.statusTime < STATUS_DURATION_MS) {
-         text = this.statusMessage;
-         dotColor = NewPanelChrome.RED;
-      } else {
-         boolean online = Discord.getInstance().isConnectedIRCChat();
-         text = online ? "Online" : "Offline";
-         dotColor = online ? 0xFF55C878 : 0xFF777474;
-      }
-
-      CustomFontUtil font = FontManager.rubikGuiSmall;
-      int maxTextWidth = Math.max(48, this.getWidth() - 118 - 200);
-      while (text.length() > 3 && font.getStringWidth(text) > (float)maxTextWidth) {
-         text = text.substring(0, text.length() - 4) + "...";
-      }
-
-      int textWidth = (int)font.getStringWidth(text);
-      int pillWidth = textWidth + 26;
-      int pillRight = this.getWidth() - 118;
-      int pillLeft = pillRight - pillWidth;
-      int pillTop = 15;
-      int pillHeight = 22;
-      RoundRectShader shader = RoundRectShader.getInstance();
-      int pillBg = dotColor == 0xFF55C878 ? 0xFF1C2E24 : dotColor == NewPanelChrome.RED ? 0xFF3B2424 : 0xFF2B2A2A;
-      shader.drawRoundedRect2((float)pillLeft, (float)pillTop, (float)pillWidth, (float)pillHeight, 11.0F, pillBg);
-      shader.drawRoundedRect2((float)(pillLeft + 9), (float)(pillTop + 8), 6.0F, 6.0F, 3.0F, dotColor);
-      font.drawString(text, pillLeft + 19, pillTop + (pillHeight - (int)font.getFontHeight()) / 2 + 1, NewPanelChrome.TEXT_DIM);
-   }
-
-   private void drawNewMessages(int mouseX, int mouseY, int inputTop) {
-      int left = 18;
-      int right = this.getWidth() - 30;
-      int top = 66;
-      int bottom = inputTop - 10;
-      int viewHeight = bottom - top;
-      if (viewHeight <= 0) {
-         return;
-      }
-
-      this.updateWrappedLines((float)(right - left));
-      List<String> lines = this.wrappedLines;
-      int lineHeight = (int)this.messageFont.getFontHeight() + LINE_SPACING + 1;
-      int contentHeight = lines.size() * lineHeight;
-      int maxScroll = Math.max(0, contentHeight - viewHeight);
-      if (this.stickToBottom) {
-         this.scrollOffset = -maxScroll;
-      }
-
-      this.scrollOffset = this.scrollBar
-         .updateScrollOffset(contentHeight, top, bottom, this.scrollOffset, left, top, right - left, viewHeight, mouseX, mouseY);
-      this.stickToBottom = this.scrollOffset <= -maxScroll;
-      int barLeft = this.getWidth() - 18;
-      this.scrollBar.drawVerticalBar(barLeft, top, barLeft + 5, bottom, top - this.scrollOffset, contentHeight, 0xFF4A4747);
-      GL11.glEnable(GL11.GL_SCISSOR_TEST);
-      RenderUtil.scissorRectScaled(
-         (float)this.getX() + 14.0F, (float)(this.getY() + top), (float)(this.getX() + this.getWidth() - 14), (float)(this.getY() + bottom), 1.0
-      );
-      if (lines.isEmpty()) {
-         boolean online = Discord.getInstance().isConnectedIRCChat();
-         String title = online ? "No messages yet" : "IRC chat is offline";
-         String subtitle = online ? "Say hello in the chat below" : "Enable IRC and IRC-Chat to start chatting";
-         CustomFontUtil titleFont = FontManager.rubikGuiBold;
-         CustomFontUtil small = FontManager.rubikGuiSmall;
-         int centerY = top + viewHeight / 2;
-         titleFont.drawString(title, this.getWidth() / 2.0F - titleFont.getStringWidth(title) / 2.0F, centerY - 18.0F, NewPanelChrome.TEXT_DIM);
-         small.drawString(subtitle, this.getWidth() / 2.0F - small.getStringWidth(subtitle) / 2.0F, centerY + 6.0F, NewPanelChrome.MUTED);
-      } else {
-         float y = (float)(top + this.scrollOffset + Math.max(0, viewHeight - contentHeight));
-
-         for (String line : lines) {
-            if (y + (float)lineHeight >= (float)top && y <= (float)bottom) {
-               this.drawColoredString(line, (float)left, y, 0xFFDDDADA);
-            }
-
-            y += (float)lineHeight;
-         }
-      }
-
-      GL11.glDisable(GL11.GL_SCISSOR_TEST);
-   }
-
-   private void drawNewInput(int mouseX, int mouseY) {
-      if (this.inputField.getText().length() > MAX_MESSAGE_LENGTH) {
-         this.inputField.setText(this.inputField.getText().substring(0, MAX_MESSAGE_LENGTH));
-      }
-
-      CustomFontUtil body = FontManager.rubikGuiBody;
-      int fontHeight = (int)body.getFontHeight();
-      int boxHeight = 42;
-      this.boxLeft = 16;
-      this.boxRight = this.getWidth() - 16;
-      this.boxBottom = this.getHeight() - 14;
-      this.boxTop = this.boxBottom - boxHeight;
-      boolean focused = this.inputField.isFocused();
-      boolean boxHovered = NewPanelChrome.inside(this.boxLeft, this.boxTop, this.boxRight, this.boxBottom, mouseX, mouseY);
-      float hover = NewPanelChrome.animate("ircInputHover", boxHovered ? 1.0F : 0.0F, 18.0F);
-      float focus = NewPanelChrome.animate("ircInputFocus", focused ? 1.0F : 0.0F, 18.0F);
-      RoundRectShader shader = RoundRectShader.getInstance();
-      int boxWidth = this.boxRight - this.boxLeft;
-      shader.drawRoundedRect2((float)this.boxLeft, (float)this.boxTop, (float)boxWidth, (float)boxHeight, 9.0F, NewPanelChrome.INPUT_BG);
-      int border = NewPanelChrome.mixColor(NewPanelChrome.LINE, 0xFF3A3939, hover);
-      border = NewPanelChrome.mixColor(border, 0xFF3E83AE, focus);
-      shader.drawRoundedOutline2((float)this.boxLeft + 0.5F, (float)this.boxTop + 0.5F, (float)boxWidth - 1.0F, (float)boxHeight - 1.0F, 8.5F, 1.0F, border);
-      String sendText = "Send";
-      int sendTextWidth = (int)body.getStringWidth(sendText);
-      int pillWidth = Math.max(58, sendTextWidth + 26);
-      int pillHeight = 28;
-      this.sendRight = this.boxRight - 7;
-      this.sendLeft = this.sendRight - pillWidth;
-      int pillTop = this.boxTop + (boxHeight - pillHeight) / 2;
-      boolean sendHovered = NewPanelChrome.inside(this.sendLeft, pillTop, this.sendRight, pillTop + pillHeight, mouseX, mouseY);
-      float sendHover = NewPanelChrome.animate("ircSendHover", sendHovered ? 1.0F : 0.0F, 18.0F);
-      boolean hasText = !this.inputField.getText().trim().isEmpty();
-      int sendFill = hasText ? NewPanelChrome.mixColor(NewPanelChrome.ACCENT, 0xFF58B4EC, sendHover) : NewPanelChrome.mixColor(0xFF2C2B2B, 0xFF383737, sendHover);
-      shader.drawRoundedRect2((float)this.sendLeft, (float)pillTop, (float)pillWidth, (float)pillHeight, 7.0F, sendFill);
-      int sendColor = hasText ? 0xFFFFFFFF : NewPanelChrome.MUTED;
-      body.drawString(sendText, this.sendLeft + (pillWidth - sendTextWidth) / 2, pillTop + (pillHeight - fontHeight) / 2 + 1, sendColor);
-      int textLeft = this.boxLeft + 14;
-      int textRight = this.sendLeft - 10;
-      int innerWidth = textRight - textLeft;
-      int textY = this.boxTop + (boxHeight - fontHeight) / 2 + 1;
-      if (this.inputField.getText().isEmpty() && !focused) {
-         body.drawString("Type a message...", textLeft, textY, NewPanelChrome.MUTED);
-      }
-
-      GL11.glEnable(GL11.GL_SCISSOR_TEST);
-      RenderUtil.scissorRectScaled(
-         (float)(this.getX() + textLeft - 2), (float)(this.getY() + this.boxTop), (float)(this.getX() + textRight), (float)(this.getY() + this.boxBottom), 1.0
-      );
-      int overflow = Math.max(0, this.inputField.getTextWidth() + 4 - innerWidth);
-      this.inputField.drawTextField(textLeft - overflow, textY, innerWidth, fontHeight, body, 0xFFE8E6E6);
-      GL11.glDisable(GL11.GL_SCISSOR_TEST);
-   }
-
    @Override
    public void drawWindow(int mouseX, int mouseY, float partialTicks) {
-      if (!this.isVisible()) {
-         this.inputField.setFocused(false);
-      }
-
-      if (NewPanelChrome.isNewMode()) {
-         NewPanelChrome.render(this, mouseX, mouseY, "IRC Chat", (mx, my) -> this.drawNewWindowBody(mx, my));
-         return;
-      }
-
       super.drawWindow(mouseX, mouseY, partialTicks);
       if (!this.isVisible()) {
          this.inputField.setFocused(false);
@@ -534,29 +379,15 @@ public class IrcChatPanel extends ClickGuiWindow {
          return;
       }
 
-      int x;
-      int y;
-      if (NewPanelChrome.isNewMode()) {
-         int[] local = NewPanelChrome.mouseClicked(this, mouseX, mouseY, mouseButton);
-         if (!this.isVisible()) {
-            this.inputField.setFocused(false);
-            return;
-         }
-
-         x = local[0];
-         y = local[1];
-      } else {
-         super.mouseClicked(mouseX, mouseY, mouseButton);
-         if (!this.isVisible()) {
-            this.inputField.setFocused(false);
-            return;
-         }
-
-         ScaledResolution sr = new ScaledResolution(mc);
-         x = mouseX * sr.getScaleFactor() - this.getX();
-         y = mouseY * sr.getScaleFactor() - this.getY();
+      super.mouseClicked(mouseX, mouseY, mouseButton);
+      if (!this.isVisible()) {
+         this.inputField.setFocused(false);
+         return;
       }
 
+      ScaledResolution sr = new ScaledResolution(mc);
+      int x = mouseX * sr.getScaleFactor() - this.getX();
+      int y = mouseY * sr.getScaleFactor() - this.getY();
       this.scrollBar.mouseClicked(x, y, mouseButton);
       boolean overBox = x >= this.boxLeft && x < this.boxRight && y >= this.boxTop && y < this.boxBottom;
       if (!overBox) {

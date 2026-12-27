@@ -297,6 +297,7 @@ public class Scaffold
    public final SettingGroup miscellaneous;
    public final StringValue towerMode;
    public final BooleanValue towerWhileMoving;
+   public final BooleanValue towerWhileMovingDiagonal;
    public final DoubleValue constantMotion;
    public final DoubleValue jumpMotion;
    public final StringValue silentMode;
@@ -872,6 +873,7 @@ public class Scaffold
          this, "TowerMode", "Legit", new String[]{"Legit", "Intave1", "Intave2", "NCP", "NCPFast", "Verus", "ConstantMotion", "Jump"}, this.miscellaneous
       );
       this.towerWhileMoving = (BooleanValue)new BooleanValue(this, "TowerWhileMoving", false, this.miscellaneous).withVisibility(() -> this.isTowerWhileMovingVisible());
+      this.towerWhileMovingDiagonal = (BooleanValue)new BooleanValue(this, "TowerWhileMovingDiagonal", false, this.miscellaneous).withVisibility(() -> this.isTowerWhileMovingDiagonalVisible());
       this.constantMotion = new DoubleValue(this, "ConstantMotion", 0.3, 0.01, 0.4, 2, this.miscellaneous).visibleWhen(() -> this.isConstantMotionVisible());
       DoubleValue stringValue15 = new DoubleValue(this, "JumpMotion", 0.5, 0.37, 1.0, 2, this.miscellaneous);
       SettingVisibilityCondition condition103 = () -> {
@@ -1148,7 +1150,7 @@ public class Scaffold
       if (!this.waitingForStartEdge) {
          if (this.canRunScaffoldInCurrentScreen()
             && this.targetBlockPos != null
-            && (this.towerWhileMoving.getValue() && mc.gameSettings.keyBindJump.isKeyDown() || this.isStationaryTowering())
+            && (this.isTowerWhileMovingActive() && mc.gameSettings.keyBindJump.isKeyDown() || this.isStationaryTowering())
             && BlockUtil.isValidScaffoldBlock(mc.thePlayer.getCurrentEquippedItem())) {
             switch (this.towerMode.getSelectedValue()) {
                case "Intave1":
@@ -1724,7 +1726,7 @@ public class Scaffold
             }
 
             if (this.targetBlockPos != null
-               && (this.towerWhileMoving.getValue() && isKeyDown || this.isStationaryTowering())
+               && (this.isTowerWhileMovingActive() && isKeyDown || this.isStationaryTowering())
                && !this.towerMode.getSelectedValue().equals("Intave1")
                && !this.towerMode.getSelectedValue().equals("Intave2")
                && !this.towerMode.getSelectedValue().equals("Legit")) {
@@ -3074,8 +3076,8 @@ public class Scaffold
 
                if (this.recycleRotation.getValue()) {
                   MovingObjectPosition hit = RayCastUtil.rayCast(1.0F, yaw4, pitch2);
-                  boolean flag4 = !this.intave.getValue()
-                     && this.towerWhileMoving.getValue()
+                                             boolean flag4 = !this.intave.getValue()
+                     && this.isTowerWhileMovingActive()
                      && hit.getBlockPos() != null
                      && !mc.thePlayer.onGround
                      && mc.thePlayer.posY - (double)hit.getBlockPos().getY() > 2.0
@@ -3106,7 +3108,7 @@ public class Scaffold
                         MovingObjectPosition hit2 = RayCastUtil.rayCast(1.0F, yaw4, f14);
                         if (hit2 != null) {
                            boolean flag6 = !this.intave.getValue()
-                              && this.towerWhileMoving.getValue()
+                              && this.isTowerWhileMovingActive()
                               && hit2.getBlockPos() != null
                               && !mc.thePlayer.onGround
                               && mc.thePlayer.posY - (double)hit2.getBlockPos().getY() > 2.0
@@ -3450,7 +3452,19 @@ public class Scaffold
    }
 
    private boolean isToweringWhileMoving() {
-      return !mc.thePlayer.onGround && this.towerWhileMoving.getValue() && MoveUtil.isMoving() && mc.thePlayer.posY - mc.thePlayer.lastGroundY > 1.0;
+      return !mc.thePlayer.onGround && this.isTowerWhileMovingActive() && MoveUtil.isMoving() && mc.thePlayer.posY - mc.thePlayer.lastGroundY > 1.0;
+   }
+
+   private boolean isTowerWhileMovingActive() {
+      return this.isTowerWhileMovingVisible()
+         && this.towerWhileMoving.getValue()
+         && (this.towerWhileMovingDiagonal.getValue() || !this.isMovingDiagonally());
+   }
+
+   private boolean isMovingDiagonally() {
+      boolean forwardOrBack = mc.gameSettings.keyBindForward.isKeyDown() || mc.gameSettings.keyBindBack.isKeyDown();
+      boolean leftOrRight = mc.gameSettings.keyBindLeft.isKeyDown() || mc.gameSettings.keyBindRight.isKeyDown();
+      return forwardOrBack && leftOrRight;
    }
 
    private void setMoonWalkLeftStrafe(EventMoveInput event) {
@@ -4328,6 +4342,10 @@ public class Scaffold
 
    private boolean isTowerWhileMovingVisible() {
       return !this.towerMode.getSelectedValue().equals("Legit");
+   }
+
+   private boolean isTowerWhileMovingDiagonalVisible() {
+      return this.isTowerWhileMovingVisible() && this.towerWhileMoving.getValue();
    }
 
    private boolean isTimerSpeedVisible() {

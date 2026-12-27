@@ -6,69 +6,14 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import org.lwjgl.opengl.GL20;
 
 public class RoundRectShader {
    private boolean wasBlendEnabled;
    private boolean wasTexture2DEnabled;
    private final ShaderProgram shaderProgram;
    private final ShaderProgram buttonProgram;
-   private boolean batchActive;
    private boolean wasAlphaEnabled;
-   private int batchSizeLoc;
-   private int batchPositionLoc;
    private static RoundRectShader instance;
-
-   public void beginRoundedRectBatch(float radius, int color) {
-      if (this.batchActive) {
-         return;
-      }
-
-      this.pushGlState();
-      this.shaderProgram.bind();
-      this.batchSizeLoc = this.shaderProgram.getUniformLocation("size");
-      this.batchPositionLoc = this.shaderProgram.getUniformLocation("position");
-      GL20.glUniform1f(this.shaderProgram.getUniformLocation("radius"), radius);
-      float zero = 0.0F;
-      GL20.glUniform4f(this.shaderProgram.getUniformLocation("cornerRadius"), zero, zero, zero, zero);
-      float a = (float)(color >> 24 & 0xFF) / 255.0F;
-      float r = (float)(color >> 16 & 0xFF) / 255.0F;
-      float g = (float)(color >> 8 & 0xFF) / 255.0F;
-      float b = (float)(color & 0xFF) / 255.0F;
-      if (a == 0.0F && color != 0) {
-         a = 1.0F;
-      }
-
-      GL20.glUniform2f(this.shaderProgram.getUniformLocation("color_rg"), r, g);
-      GL20.glUniform2f(this.shaderProgram.getUniformLocation("color_ba"), b, a);
-      GL20.glUniform1i(this.shaderProgram.getUniformLocation("outline"), 0);
-      GL20.glUniform1f(this.shaderProgram.getUniformLocation("lineWidth"), 0.0F);
-      this.batchActive = true;
-   }
-
-   public void queueRoundedRect(float x, float y, float width, float height) {
-      if (!this.batchActive) {
-         return;
-      }
-
-      GL20.glUniform2f(this.batchSizeLoc, width, height);
-      GL20.glUniform2f(this.batchPositionLoc, x, y);
-      this.drawQuad(x, y, width, height);
-   }
-
-   public void endRoundedRectBatch() {
-      if (!this.batchActive) {
-         return;
-      }
-
-      this.shaderProgram.unbind();
-      this.popGlState();
-      this.batchActive = false;
-   }
-
-   public boolean isBatchActive() {
-      return this.batchActive;
-   }
 
    public void drawRoundedRect2(float f, float f2, float f3, float f4, float f5, int n) {
       this.pushGlState();

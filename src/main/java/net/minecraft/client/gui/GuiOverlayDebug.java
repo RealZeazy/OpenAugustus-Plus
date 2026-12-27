@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Objects;
+import net.augustus.viaversion.ViaAugustus;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
@@ -193,7 +194,7 @@ public class GuiOverlayDebug extends Gui {
       if (this.isReducedDebug()) {
          return Lists.newArrayList(
             new String[]{
-               "Minecraft 1.8.9 (" + this.mc.getVersion() + "/" + ClientBrandRetriever.getClientModName() + ")",
+               "Minecraft 1.8.9 (" + this.mc.getVersion() + "/" + ClientBrandRetriever.getClientModName() + ") | ViaVersion " + ViaAugustus.targetProtocolVersion.getName(),
                this.mc.debug,
                this.mc.renderGlobal.getDebugInfoRenders(),
                this.mc.renderGlobal.getDebugInfoEntities(),
@@ -224,7 +225,7 @@ public class GuiOverlayDebug extends Gui {
 
          ArrayList list = Lists.newArrayList(
             new String[]{
-               "Minecraft 1.8.9 (" + this.mc.getVersion() + "/" + ClientBrandRetriever.getClientModName() + ")",
+               "Minecraft 1.8.9 (" + this.mc.getVersion() + "/" + ClientBrandRetriever.getClientModName() + ") | ViaVersion " + ViaAugustus.targetProtocolVersion.getName(),
                this.mc.debug,
                this.mc.renderGlobal.getDebugInfoRenders(),
                this.mc.renderGlobal.getDebugInfoEntities(),

@@ -4,6 +4,7 @@ import net.augustus.ClientManagers;
 import net.augustus.clickgui.components.TextFieldComponent;
 import net.augustus.events.listeners.GuiScaleListener;
 import net.augustus.events.listeners.RenderGuiBackgroundListener;
+import net.augustus.modules.Module;
 import net.augustus.modules.render.ClickGui;
 import net.augustus.render.RenderUtil;
 import net.augustus.render.WindowFadeRenderer;
@@ -20,9 +21,7 @@ import net.augustus.utils.shader.RoundRectShader;
 import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -37,19 +36,6 @@ public class ClickGuiScreen extends GuiScreen {
    private static final int DOCK_HEIGHT = 37;
    private static final int DOCK_PADDING = 6;
    private static final int DOCK_ICON_SIZE = 36;
-   private static final int NEW_DOCK_SLOT = 38;
-   private static final int NEW_DOCK_PADDING = 5;
-   private static final int NEW_DOCK_GAP = 2;
-   private static final int NEW_DOCK_TOP = 8;
-   private static final int NEW_DOCK_RADIUS = 15;
-   private static final int NEW_DOCK_BG = 0xFF232222;
-   private static final int NEW_DOCK_ACTIVE_BG = 0xFF1F3544;
-   private static final int NEW_DOCK_ACCENT = 0xFF52AEEB;
-   private static final int NEW_DOCK_TEXT = 0xFFC2C4C6;
-   private static final Map<Integer, Float> NEW_DOCK_HOVER = new HashMap<>();
-   private static final Map<Integer, Float> NEW_DOCK_OPEN = new HashMap<>();
-   private static final Map<Integer, Float> NEW_DOCK_SELECTED = new HashMap<>();
-   private static long newDockLastFrameNanos;
    private int centerX;
    private final GlStateSaver glStateSaver2;
    private final MainClickGuiWindow mainWindow;
@@ -147,88 +133,6 @@ public class ClickGuiScreen extends GuiScreen {
       return -1;
    }
 
-   private int getNewDockWidth() {
-      int count = this.dockWindows.length;
-      return count * NEW_DOCK_SLOT + Math.max(0, count - 1) * NEW_DOCK_GAP + NEW_DOCK_PADDING * 2;
-   }
-
-   private int getNewDockHeight() {
-      return NEW_DOCK_SLOT + NEW_DOCK_PADDING * 2;
-   }
-
-   private int getNewDockLeft() {
-      return this.centerX - this.getNewDockWidth() / 2;
-   }
-
-   private int getNewDockTop() {
-      return NEW_DOCK_TOP;
-   }
-
-   private int getNewDockSlotLeft(int index) {
-      return this.getNewDockLeft() + NEW_DOCK_PADDING + index * (NEW_DOCK_SLOT + NEW_DOCK_GAP);
-   }
-
-   private int getNewDockSlotTop() {
-      return this.getNewDockTop() + NEW_DOCK_PADDING;
-   }
-
-   private int getNewDockButtonAt(int mouseX, int mouseY) {
-      int top = this.getNewDockSlotTop();
-      for (int i = 0; i < this.dockWindows.length; i++) {
-         int left = this.getNewDockSlotLeft(i);
-         if (this.isMouseOver(left, top, NEW_DOCK_SLOT, NEW_DOCK_SLOT, mouseX, mouseY)) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   private int getNewDockSelectedIndex() {
-      if (this.activeWindow != null && this.activeWindow.isVisible()) {
-         for (int i = 0; i < this.dockWindows.length; i++) {
-            if (this.dockWindows[i] == this.activeWindow) {
-               return i;
-            }
-         }
-      }
-
-      if (this.mainWindow.isVisible()) {
-         return 0;
-      }
-
-      for (int i = 0; i < this.dockWindows.length; i++) {
-         if (this.dockWindows[i].isVisible()) {
-            return i;
-         }
-      }
-
-      return -1;
-   }
-
-   private static float approachDockValue(float current, float target, float factor) {
-      float next = current + (target - current) * factor;
-      return Math.abs(target - next) < 0.002F ? target : next;
-   }
-
-   private static int withDockAlpha(int color, float alpha) {
-      int a = (int)((float)(color >> 24 & 255) * Math.max(0.0F, Math.min(1.0F, alpha)));
-      if (a <= 0) {
-         return 0;
-      }
-
-      return a << 24 | color & 16777215;
-   }
-
-   private static int mixDockColor(int from, int to, float t) {
-      t = Math.max(0.0F, Math.min(1.0F, t));
-      int a = (int)((float)(from >> 24 & 255) + (float)((to >> 24 & 255) - (from >> 24 & 255)) * t);
-      int r = (int)((float)(from >> 16 & 255) + (float)((to >> 16 & 255) - (from >> 16 & 255)) * t);
-      int g = (int)((float)(from >> 8 & 255) + (float)((to >> 8 & 255) - (from >> 8 & 255)) * t);
-      int b = (int)((float)(from & 255) + (float)((to & 255) - (from & 255)) * t);
-      return a << 24 | r << 16 | g << 8 | b;
-   }
-
    @Override
    public void handleKeyboardInput() throws IOException {
       this.mainWindow.handleKeyboardInput();
@@ -252,11 +156,6 @@ public class ClickGuiScreen extends GuiScreen {
          return;
       }
 
-      if (this.mainWindow.isNewValueEditing()) {
-         this.mainWindow.editingKeyTyped(typedChar, keyCode);
-         return;
-      }
-
       if (this.mainWindow.isSearchFocused()) {
          // The search field owns the keyboard while it is focused, so typing never closes the GUI
          // or leaks into the setting fields. Escape clears the query first, then leaves the field.
@@ -264,7 +163,7 @@ public class ClickGuiScreen extends GuiScreen {
          return;
       }
 
-      if ((!this.mainWindow.selectedModule.isBindingKey() || keyCode != 1) && (keyCode != 28 && keyCode != 156 && keyCode != 1 || !this.mainWindow.getSettingsPanel().isAnySettingFocused())) {
+      if ((!this.mainWindow.isAnyModuleBindingKey() || keyCode != 1) && (keyCode != 28 && keyCode != 156 && keyCode != 1 || !this.mainWindow.isAnySettingFocused())) {
          if (keyCode == 1 && ClientManagers.moduleManager.clickGui.animation.getValue()) {
             this.closingScreen = true;
          } else {
@@ -282,6 +181,17 @@ public class ClickGuiScreen extends GuiScreen {
 
    public MainClickGuiWindow getMainWindow() {
       return this.mainWindow;
+   }
+
+   public void openMainWindowWithConfigPreview(Module module, String configName, String subDirectory) {
+      boolean wasVisible = this.mainWindow.isVisible();
+      this.mainWindow.openConfigPreview(module, configName, subDirectory);
+      this.mainWindow.openWindow();
+      this.mainWindow.closed = false;
+      if (!wasVisible) {
+         this.mainWindow.restartOpenAnimation();
+      }
+      this.setActiveWindow(this.mainWindow);
    }
 
    public IrcChatPanel getIrcPanel() {
@@ -309,29 +219,7 @@ public class ClickGuiScreen extends GuiScreen {
       this.screenProgress = 0.0F;
       this.lastScreenAnimationTime = System.currentTimeMillis();
       this.activeWindow = null;
-      WindowFadeRenderer.clearAllSnapshots();
       GuiScreen.NO_TOGGLE_SCREENS.add(Minecraft.getMinecraft().currentScreen);
-   }
-
-   private void captureClosingSnapshots(int mouseX, int mouseY, float partialTicks) {
-      if (!WindowFadeRenderer.canUseSnapshots()) {
-         return;
-      }
-
-      for (ClickGuiWindow window : this.dockWindows) {
-         if (!(window instanceof MainClickGuiWindow)) {
-            continue;
-         }
-
-         boolean closing = this.closingScreen || !window.isVisible();
-         if (!closing) {
-            WindowFadeRenderer.clearSnapshot(window);
-         } else if (window.isRendered() && !WindowFadeRenderer.hasSnapshot(window)) {
-            int captureX = window.getX();
-            int captureY = window.getY();
-            WindowFadeRenderer.captureSnapshot(window, 1.0F, captureX, captureY, () -> window.drawWindow(mouseX, mouseY, partialTicks));
-         }
-      }
    }
 
    @Override
@@ -350,12 +238,8 @@ public class ClickGuiScreen extends GuiScreen {
       for (ClickGuiWindow window : this.dockWindows) {
          window.updateOpenAnimation(this.closingScreen);
          anyVisible |= window.isRendered();
-         if (!window.isRendered()) {
-            WindowFadeRenderer.clearSnapshot(window);
-         }
       }
 
-      this.captureClosingSnapshots(mouseX, mouseY, partialTicks);
       if (anyVisible) {
          RenderGuiBackgroundListener.onRenderGuiBackground2(this);
       }
@@ -368,30 +252,16 @@ public class ClickGuiScreen extends GuiScreen {
       this.framebufferHeight = this.mc.getFramebuffer().framebufferHeight;
       this.centerX = (int)((float)this.framebufferWidth / 2.0F);
       this.centerY = (int)((float)this.framebufferHeight / 2.0F);
-      boolean newGuiMode = ClientManagers.moduleManager.clickGui.isNewGuiMode();
       if (!this.isAnyVisibleWindowFullScreen()) {
-         float dockAlpha = ClientManagers.moduleManager.clickGui.animationFade.getValue()
-            ? ClickGuiWindow.easeFade(this.screenProgress, !this.closingScreen)
-            : 1.0F;
-         if (newGuiMode) {
-            WindowFadeRenderer.render(
-               dockAlpha,
-               this.getNewDockLeft(),
-               Math.max(0, this.getNewDockTop() - 4),
-               this.getNewDockWidth(),
-               this.getNewDockHeight() + 8,
-               () -> this.drawNewDock(sr, scaledMouseX, scaledMouseY)
-            );
-         } else {
-            WindowFadeRenderer.render(
-               dockAlpha,
-               this.getDockLeft(),
-               0,
-               this.getDockRight() - this.getDockLeft(),
-               DOCK_HEIGHT + DOCK_PADDING + 2,
-               () -> this.drawDock(sr, scaledMouseX, scaledMouseY)
-            );
-         }
+         float dockAlpha = ClientManagers.moduleManager.clickGui.animationFade.getValue() ? ClickGuiWindow.easeFade(this.screenProgress, !this.closingScreen) : 1.0F;
+         WindowFadeRenderer.render(
+            dockAlpha,
+            this.getDockLeft(),
+            0,
+            this.getDockRight() - this.getDockLeft(),
+            DOCK_HEIGHT + DOCK_PADDING + 2,
+            () -> this.drawDock(sr, scaledMouseX, scaledMouseY)
+         );
       }
 
       if (this.activeWindow != null && this.activeWindow.isFullScreen() && this.activeWindow.isVisible()) {
@@ -425,148 +295,6 @@ public class ClickGuiScreen extends GuiScreen {
       GlStateManager.popMatrix();
    }
 
-   private void drawNewDock(ScaledResolution sr, int mouseX, int mouseY) {
-      long now = System.nanoTime();
-      float dt;
-      if (newDockLastFrameNanos == 0L) {
-         dt = 0.016F;
-      } else {
-         dt = Math.max(0.004F, Math.min(0.05F, (float)(now - newDockLastFrameNanos) / 1.0E9F));
-      }
-
-      newDockLastFrameNanos = now;
-      GlStateManager.pushMatrix();
-      GlStateManager.scale(1.0 / (double)sr.getScaleFactor(), 1.0 / (double)sr.getScaleFactor(), 1.0);
-      int left = this.getNewDockLeft();
-      int top = this.getNewDockTop();
-      int width = this.getNewDockWidth();
-      int height = this.getNewDockHeight();
-      int hovered = this.closingScreen || this.isOverOpenWindow(mouseX, mouseY) ? -1 : this.getNewDockButtonAt(mouseX, mouseY);
-      int selectedIndex = this.getNewDockSelectedIndex();
-      float factor = (float)(1.0 - Math.exp(-17.0 * (double)dt));
-      RoundRectShader shader = RoundRectShader.getInstance();
-      ClickGui clickGui = ClientManagers.moduleManager.clickGui;
-      float dockFadeAlpha = !clickGui.animationFade.getValue() || this.screenProgress >= 1.0F
-         ? 1.0F
-         : ClickGuiWindow.easeFade(this.screenProgress, !this.closingScreen);
-      boolean dockFadeVisible = dockFadeAlpha > 0.0F;
-      BlurShadowManager.enableOneShotPass(dockFadeVisible && clickGui.clickGui.isBlurActive(), dockFadeVisible && clickGui.clickGui.isShadowActive());
-      BlurShadowManager.submitRenderTask(false, pass -> this.renderNewDockBackgroundPass(left, top, width, height, pass, dockFadeAlpha));
-
-      for (int i = 0; i < this.dockWindows.length; i++) {
-         float hoverTarget = i == hovered ? 1.0F : 0.0F;
-         float openTarget = this.dockWindows[i].isVisible() ? 1.0F : 0.0F;
-         float selectedTarget = i == selectedIndex ? 1.0F : 0.0F;
-         NEW_DOCK_HOVER.put(i, approachDockValue(NEW_DOCK_HOVER.getOrDefault(i, 0.0F), hoverTarget, factor));
-         NEW_DOCK_OPEN.put(i, approachDockValue(NEW_DOCK_OPEN.getOrDefault(i, 0.0F), openTarget, factor));
-         NEW_DOCK_SELECTED.put(i, approachDockValue(NEW_DOCK_SELECTED.getOrDefault(i, 0.0F), selectedTarget, factor));
-      }
-
-      shader.drawRoundedOutline2(
-         (float)left + 0.5F, (float)top + 0.5F, (float)width - 1.0F, (float)height - 1.0F, (float)NEW_DOCK_RADIUS - 0.5F, 1.0F, 0x26FFFFFF
-      );
-      shader.drawRoundedRect2(
-         (float)(left + NEW_DOCK_RADIUS), (float)top + 1.0F, (float)(width - NEW_DOCK_RADIUS * 2), 1.2F, 0.6F, 0x0FFFFFFF
-      );
-      int slotTop = this.getNewDockSlotTop();
-
-      for (int i = 0; i < this.dockWindows.length; i++) {
-         int slotLeft = this.getNewDockSlotLeft(i);
-         float hover = NEW_DOCK_HOVER.getOrDefault(i, 0.0F);
-         float open = NEW_DOCK_OPEN.getOrDefault(i, 0.0F);
-         float selected = NEW_DOCK_SELECTED.getOrDefault(i, 0.0F);
-         if (hover > 0.01F) {
-            float hoverAlpha = hover * (1.0F - 0.75F * selected);
-            if (hoverAlpha > 0.01F) {
-               shader.drawRoundedRect2((float)slotLeft, (float)slotTop, (float)NEW_DOCK_SLOT, (float)NEW_DOCK_SLOT, 10.0F, withDockAlpha(0x14FFFFFF, hoverAlpha));
-            }
-         }
-
-         if (selected > 0.01F) {
-            shader.drawRoundedRect2(
-               (float)(slotLeft - 1), (float)(slotTop - 1), (float)(NEW_DOCK_SLOT + 2), (float)(NEW_DOCK_SLOT + 2), 11.0F, withDockAlpha(0xFF2F90D5, selected * 0.14F)
-            );
-            shader.drawRoundedRect2((float)slotLeft, (float)slotTop, (float)NEW_DOCK_SLOT, (float)NEW_DOCK_SLOT, 10.0F, withDockAlpha(NEW_DOCK_ACTIVE_BG, selected));
-            shader.drawRoundedOutline2(
-               (float)slotLeft + 0.5F, (float)slotTop + 0.5F, (float)NEW_DOCK_SLOT - 1.0F, (float)NEW_DOCK_SLOT - 1.0F, 9.5F, 1.3F, withDockAlpha(0xFF3F9AD4, selected * 0.95F)
-            );
-         }
-
-         if (open > 0.01F) {
-            float lineWidth = 6.0F + 9.0F * open;
-            float lineX = (float)slotLeft + ((float)NEW_DOCK_SLOT - lineWidth) / 2.0F;
-            shader.drawRoundedRect2(lineX, (float)slotTop + 4.5F, lineWidth, 2.4F, 1.2F, withDockAlpha(NEW_DOCK_ACCENT, open));
-         }
-
-         int openColor = mixDockColor(NEW_DOCK_TEXT, 0xFFEBEBEB, open);
-         int hoverColor = mixDockColor(openColor, 0xFFFFFFFF, hover * 0.8F);
-         int iconColor = mixDockColor(hoverColor, NEW_DOCK_ACCENT, selected);
-         float iconScale = 1.0F + 0.07F * hover + 0.045F * selected;
-         float iconCenterX = (float)slotLeft + (float)NEW_DOCK_SLOT / 2.0F;
-         float iconCenterY = (float)slotTop + (float)NEW_DOCK_SLOT / 2.0F;
-         this.drawNewDockIcon(i, iconCenterX, iconCenterY, iconColor, iconScale);
-      }
-
-      GlStateManager.popMatrix();
-   }
-
-   private void renderNewDockBackgroundPass(int left, int top, int width, int height, ShaderRenderPass pass, float alphaScale) {
-      if (pass == ShaderRenderPass.SHADOW) {
-         int shadowColor = ColorUtil.scaleAlpha(ClientManagers.moduleManager.clickGui.clickGui.resolveShadowColor(Color.black.getRGB()), alphaScale);
-         RenderUtil.drawRoundedRect((float)left, (float)top, (float)(left + width), (float)(top + height), (float)NEW_DOCK_RADIUS, (byte)1, shadowColor);
-      } else {
-         RenderUtil.drawRoundedRect2(
-            (float)left, (float)top, (float)(left + width), (float)(top + height), (float)NEW_DOCK_RADIUS, (byte)1, new Color(NEW_DOCK_BG)
-         );
-      }
-   }
-
-   private void drawNewDockIcon(int index, float centerX, float centerY, int color, float scale) {
-      RoundRectShader shader = RoundRectShader.getInstance();
-      if (index == 0) {
-         float size = 8.0F * scale;
-         float gap = 3.0F * scale;
-         float total = size * 2.0F + gap;
-         float startX = centerX - total / 2.0F;
-         float startY = centerY - total / 2.0F;
-         float radius = 2.4F * scale;
-         float stroke = 1.55F * scale;
-         shader.drawRoundedOutline2(startX, startY, size, size, radius, stroke, color);
-         shader.drawRoundedOutline2(startX + size + gap, startY, size, size, radius, stroke, color);
-         shader.drawRoundedOutline2(startX, startY + size + gap, size, size, radius, stroke, color);
-         shader.drawRoundedOutline2(startX + size + gap, startY + size + gap, size, size, radius, stroke, color);
-      } else if (index == 1) {
-         float ringRadius = 7.0F * scale;
-         shader.drawRoundedOutline2(centerX - ringRadius, centerY - ringRadius, ringRadius * 2.0F, ringRadius * 2.0F, ringRadius, 1.6F * scale, color);
-         float innerRadius = 2.6F * scale;
-         shader.drawRoundedOutline2(centerX - innerRadius, centerY - innerRadius, innerRadius * 2.0F, innerRadius * 2.0F, innerRadius, 1.5F * scale, color);
-
-         for (int tooth = 0; tooth < 8; tooth++) {
-            double angle = Math.PI / 4.0 * (double)tooth + Math.PI / 8.0;
-            float cos = (float)Math.cos(angle);
-            float sin = (float)Math.sin(angle);
-            RenderUtil.drawLine2(
-               (int)(centerX + cos * ringRadius * 0.96F),
-               (int)(centerY + sin * ringRadius * 0.96F),
-               (int)(centerX + cos * (ringRadius + 3.1F * scale)),
-               (int)(centerY + sin * (ringRadius + 3.1F * scale)),
-               2.1F * scale,
-               color
-            );
-         }
-      } else {
-         float bubbleWidth = 17.0F * scale;
-         float bubbleHeight = 13.0F * scale;
-         float bubbleX = centerX - bubbleWidth / 2.0F;
-         float bubbleY = centerY - bubbleHeight / 2.0F - 1.5F * scale;
-         shader.drawRoundedOutline2(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 4.0F * scale, 1.6F * scale, color);
-         RenderUtil.drawLine2((int)(bubbleX + 4.8F * scale), (int)(bubbleY + bubbleHeight - 0.3F), (int)(bubbleX + 3.1F * scale), (int)(bubbleY + bubbleHeight + 4.1F * scale), 1.6F * scale, color);
-         RenderUtil.drawLine2((int)(bubbleX + 3.1F * scale), (int)(bubbleY + bubbleHeight + 4.1F * scale), (int)(bubbleX + 8.5F * scale), (int)(bubbleY + bubbleHeight - 0.3F), 1.6F * scale, color);
-         RenderUtil.drawLine2((int)(bubbleX + 5.0F * scale), (int)(bubbleY + 4.4F * scale), (int)(bubbleX + bubbleWidth - 5.0F * scale), (int)(bubbleY + 4.4F * scale), 1.45F * scale, color);
-         RenderUtil.drawLine2((int)(bubbleX + 5.0F * scale), (int)(bubbleY + 8.0F * scale), (int)(bubbleX + bubbleWidth - 8.0F * scale), (int)(bubbleY + 8.0F * scale), 1.45F * scale, color);
-      }
-   }
-
    private void updateScreenAnimation() {
       long now = System.currentTimeMillis();
       float elapsed = (float)Math.min(50L, now - this.lastScreenAnimationTime);
@@ -583,7 +311,6 @@ public class ClickGuiScreen extends GuiScreen {
 
    private void finishClose() {
       this.closingScreen = false;
-      WindowFadeRenderer.clearAllSnapshots();
       this.mc.displayGuiScreen(this.parentScreen);
       if (this.mc.currentScreen == null) {
          this.mc.setIngameFocus();
@@ -591,22 +318,7 @@ public class ClickGuiScreen extends GuiScreen {
    }
 
    private void drawAnimatedWindow(ClickGuiWindow window, int mouseX, int mouseY, float partialTicks) {
-      if (!window.isRendered() || this.closingScreen && window.getOpenProgress() <= 0.0F) {
-         return;
-      }
-
-      if (window instanceof MainClickGuiWindow && WindowFadeRenderer.hasSnapshot(window)) {
-         float fadeAlpha = window.getFadeAlpha();
-         if (fadeAlpha <= 0.001F) {
-            return;
-         }
-
-         window.queueBackgroundEffects(fadeAlpha);
-         WindowFadeRenderer.renderSnapshot(window, fadeAlpha, window.getX(), window.getY(), window.getWidth(), window.getHeight());
-         return;
-      }
-
-      if (!window.isAnimating()) {
+      if (!window.isRendered() || !window.isAnimating()) {
          window.drawWindow(mouseX, mouseY, partialTicks);
          return;
       }
@@ -697,17 +409,12 @@ public class ClickGuiScreen extends GuiScreen {
       ScaledResolution sr = new ScaledResolution(this.mc);
       mouseX *= sr.getScaleFactor();
       mouseY *= sr.getScaleFactor();
-      boolean newGuiMode = ClientManagers.moduleManager.clickGui.isNewGuiMode();
       ClickGuiWindow hoveredWindow = this.getTopWindowAt(mouseX, mouseY);
       if (hoveredWindow != null && hoveredWindow != this.mainWindow) {
          this.mainWindow.unfocusSearch();
       }
 
       if (hoveredWindow != null) {
-         if (hoveredWindow != this.mainWindow) {
-            this.mainWindow.finishNewValueEditing();
-         }
-
          this.setActiveWindow(hoveredWindow);
       }
 
@@ -733,15 +440,11 @@ public class ClickGuiScreen extends GuiScreen {
       }
 
       if (mouseButton == 0 && !this.isAnyVisibleWindowFullScreen()) {
-         int index = newGuiMode ? this.getNewDockButtonAt(mouseX, mouseY) : this.getDockButtonAt(mouseX, mouseY);
+         int index = this.getDockButtonAt(mouseX, mouseY);
          if (index >= 0 && !this.isOverOpenWindow(mouseX, mouseY)) {
             ClickGuiWindow window = this.dockWindows[index];
-            if (window != this.mainWindow) {
-               this.mainWindow.finishNewValueEditing();
-            }
-
             window.toggleWindow(this.dockTitles[index]);
-            this.setActiveWindow(window.isVisible() ? window : this.mainWindow);
+            this.setActiveWindow(window);
             ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
          }
       }
@@ -788,6 +491,7 @@ public class ClickGuiScreen extends GuiScreen {
    @Override
    public void onGuiClosed() {
       this.mainWindow.onClose();
+      this.configPanel.onClose();
       this.ircPanel.unfocusInput();
       // The window layout used to be written only on a clean client shutdown, so a crash or a
       // force close made the windows come back at the last saved (sometimes default) position.

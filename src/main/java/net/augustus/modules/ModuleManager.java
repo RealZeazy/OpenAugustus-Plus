@@ -155,7 +155,6 @@ import net.augustus.modules.render.CustomItemPos;
 import net.augustus.modules.render.CustomSkin;
 import net.augustus.modules.render.CustomZoom;
 import net.augustus.modules.render.DebugInformation;
-import net.augustus.modules.render.DynamicIsland;
 import net.augustus.modules.render.ESP;
 import net.augustus.modules.render.Emojify;
 import net.augustus.modules.render.EntityColor;
@@ -196,7 +195,6 @@ import net.augustus.modules.render.Protector;
 import net.augustus.modules.render.Scoreboard;
 import net.augustus.modules.render.ServerPinger;
 import net.augustus.modules.render.Shadow;
-import net.augustus.modules.render.LiquidGlassModule;
 import net.augustus.modules.render.SkeletonESP;
 import net.augustus.modules.render.StorageESP;
 import net.augustus.modules.render.SwingAnimation;
@@ -223,7 +221,6 @@ import net.augustus.modules.legit.AimBot;
 public class ModuleManager {
    public final Blur blur;
    public final Shadow shadow;
-   public final LiquidGlassModule liquidGlass;
    public final MotionBlur motionBlur;
    public final Velocity velocity;
    public final AntiBot antiBot;
@@ -241,8 +238,6 @@ public class ModuleManager {
    public final KBDisplacement kbDisplacement;
    public final AutoGapple autoGapple;
    public final BowAimbot bowAimbot;
-   public final TimerRangeV2 timerRangeV2;
-   public final TimerRangeV3 timerRangeV3;
    public final KeepSprint keepSprint;
    public final LagRange lagRange;
    public final BackTrack backTrack;
@@ -300,7 +295,6 @@ public class ModuleManager {
    public final LegacyAnimations legacyAnimations;
    public final BlockOverlay blockOverlay;
    public final Coordinates coordinates;
-   public final DynamicIsland dynamicIsland;
    public final CustomHurtCam customHurtCam;
    public final AntiInvisibles antiInvisibles;
    public final FovArrows fovArrows;
@@ -478,7 +472,6 @@ public class ModuleManager {
    public ModuleManager() {
       this.blur = new Blur();
       this.shadow = new Shadow();
-      this.liquidGlass = new LiquidGlassModule();
       this.motionBlur = new MotionBlur();
       this.velocity = new Velocity();
       this.antiBot = new AntiBot();
@@ -496,8 +489,6 @@ public class ModuleManager {
       this.kbDisplacement = new KBDisplacement();
       this.autoGapple = new AutoGapple();
       this.bowAimbot = new BowAimbot();
-      this.timerRangeV2 = new TimerRangeV2();
-      this.timerRangeV3 = new TimerRangeV3();
       this.keepSprint = new KeepSprint();
       this.lagRange = new LagRange();
       this.backTrack = new BackTrack();
@@ -555,7 +546,6 @@ public class ModuleManager {
       this.legacyAnimations = new LegacyAnimations();
       this.blockOverlay = new BlockOverlay();
       this.coordinates = new Coordinates();
-      this.dynamicIsland = new DynamicIsland();
       this.customHurtCam = new CustomHurtCam();
       this.antiInvisibles = new AntiInvisibles();
       this.fovArrows = new FovArrows();

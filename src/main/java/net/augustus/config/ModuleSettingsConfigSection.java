@@ -20,6 +20,11 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
    }
 
    @Override
+   public JsonObject serializeObject() {
+      return Module.withFirstProfileSerialization(super::serializeObject);
+   }
+
+   @Override
    public String getSubDirectory() {
       return "settings";
    }
@@ -64,6 +69,20 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
             return true;
          }
       }
+   }
+
+   @Override
+   public void deserializeObject(JsonObject json) {
+      ConfigMigration.migrateTimerRange(json);
+      super.deserializeObject(json);
+   }
+
+   public boolean deserializeWithFilter(JsonObject json, UnaryFunction configFilter) {
+      if (json == null) {
+         return false;
+      }
+      ConfigMigration.migrateTimerRange(json);
+      return this.getCodec().deserializeFromObject(json, false, configFilter);
    }
 
    @Override

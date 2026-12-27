@@ -42,8 +42,15 @@ public class GuiNewChat extends Gui {
       return this.mc.currentScreen instanceof GuiChat;
    }
 
+   private static boolean noChatLimitActive() {
+      return ClientManagers.moduleManager != null
+         && ClientManagers.moduleManager.chat != null
+         && ClientManagers.moduleManager.chat.isToggled()
+         && ClientManagers.moduleManager.chat.noChatLimit.getValue();
+   }
+
    public void clearChatMessages() {
-      if (!ClientManagers.moduleManager.chat.isToggled() || !ClientManagers.moduleManager.chat.noChatLimit.getValue()) {
+      if (!noChatLimitActive()) {
          this.drawnChatLines.clear();
          this.chatLines.clear();
          this.sentMessages.clear();
@@ -197,7 +204,7 @@ public class GuiNewChat extends Gui {
          this.drawnChatLines.add(0, new ChatLine(n2, component2, n));
       }
 
-      if (!ClientManagers.moduleManager.chat.isToggled() || !ClientManagers.moduleManager.chat.noChatLimit.getValue()) {
+      if (!noChatLimitActive()) {
          while (this.drawnChatLines.size() > 100) {
             this.drawnChatLines.remove(this.drawnChatLines.size() - 1);
          }

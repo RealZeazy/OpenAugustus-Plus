@@ -1,7 +1,7 @@
 package net.augustus.settings;
 
 import java.io.IOException;
-import java.util.Objects;
+import java.util.Locale;
 import net.augustus.modules.Module;
 import net.augustus.clickgui.components.SliderComponent;
 import net.augustus.clickgui.components.TextFieldComponent;
@@ -16,6 +16,7 @@ import net.augustus.Augustus;
 import net.minecraft.util.MathHelper;
 
 public class DoubleValue extends Setting {
+   private static final double SWING_BASE_DURATION_MS = 300.0;
    private final TextFieldComponent textField;
    private int decimalPlaces;
    private boolean wasArrowAdjusting;
@@ -29,6 +30,13 @@ public class DoubleValue extends Setting {
    private double lastSyncedValue;
    private boolean arrowAdjusting;
    private double maxValue;
+   private boolean attackDurationSwap;
+   private boolean altMode;
+   private double altValue;
+   private int altLabelX;
+   private int altLabelY;
+   private int altLabelWidth;
+   private int altLabelHeight;
 
    @Override
    public int getHeight() {
@@ -38,6 +46,139 @@ public class DoubleValue extends Setting {
    public DoubleValue visibleWhen(SettingVisibilityCondition condition) {
       this.visibilityCondition = condition;
       return this;
+   }
+
+   /** Lets the user swap this slider between speed and the resulting attack duration in milliseconds. */
+   public DoubleValue withAttackDurationSwap() {
+      this.attackDurationSwap = true;
+      return this;
+   }
+
+   public boolean isAttackDurationSwap() {
+      return this.attackDurationSwap;
+   }
+
+   private boolean hasAltUnit() {
+      return this.attackDurationSwap;
+   }
+
+   private double getDisplayMin() {
+      if (this.altMode) {
+         if (this.attackDurationSwap) {
+            return this.maxValue > 0.0 ? SWING_BASE_DURATION_MS / this.maxValue : 0.0;
+         }
+      }
+      return this.minValue;
+   }
+
+   private double getDisplayMax() {
+      if (this.altMode) {
+         if (this.attackDurationSwap) {
+            return this.minValue > 0.0 ? SWING_BASE_DURATION_MS / this.minValue : SWING_BASE_DURATION_MS * 100.0;
+         }
+      }
+      return this.maxValue;
+   }
+
+   private int getDisplayDecimals() {
+      return this.altMode ? 0 : this.decimalPlaces;
+   }
+
+   private double getDisplayValue() {
+      return this.altMode ? this.altValue : this.getValue();
+   }
+
+   private void setFromDisplayValue(double displayed, boolean notify) {
+      if (!Double.isFinite(displayed)) {
+         return;
+      }
+      double rounded = this.roundToDecimals(displayed, this.getDisplayDecimals());
+      if (this.altMode) {
+         if (this.altValue == rounded) {
+            return;
+         }
+         this.altValue = rounded;
+         double canonical;
+         if (this.attackDurationSwap) {
+            canonical = rounded == 0.0 ? this.maxValue : SWING_BASE_DURATION_MS / rounded;
+         } else {
+            canonical = rounded;
+         }
+         if (!Double.isFinite(canonical)) {
+            canonical = this.getValue();
+         }
+         if (canonical != this.getValue()) {
+            if (notify) {
+               this.notifyValueChanged();
+               this.notifyUserChanged();
+            }
+            this.setValue(canonical);
+         }
+      } else if (rounded != this.getValue()) {
+         if (notify) {
+            this.notifyValueChanged();
+            this.notifyUserChanged();
+         }
+         this.setValue(rounded);
+      }
+   }
+
+   private String formatDisplayValue() {
+      double shown = this.getDisplayValue();
+      if (this.altMode) {
+         return String.valueOf((long)Math.rint(shown));
+      }
+      return this.formatNumber(shown, this.decimalPlaces);
+   }
+
+   private String formatNumber(double value, int decimals) {
+      if (!Double.isFinite(value)) {
+         return "0";
+      }
+      double rounded = this.roundToDecimals(value, decimals);
+      if (rounded == Math.rint(rounded) && Math.abs(rounded) < 9.0E15) {
+         return String.valueOf((long)rounded);
+      }
+      return String.valueOf(rounded);
+   }
+
+   private String getAltLabelText() {
+      if (this.attackDurationSwap) {
+         if (!this.altMode) {
+            double speed = this.getValue();
+            if (!Double.isFinite(speed) || Math.abs(speed) < 1.0E-6) {
+               return "---ms";
+            }
+            return Math.round(Math.abs(SWING_BASE_DURATION_MS / speed)) + "ms";
+         }
+         double speed = this.getValue();
+         if (!Double.isFinite(speed)) {
+            return "---x";
+         }
+         return String.format(Locale.ROOT, "%.1fx", speed);
+      }
+      return "";
+   }
+
+   private void toggleAltMode() {
+      if (!this.hasAltUnit()) {
+         return;
+      }
+      if (!this.altMode) {
+         double speed = this.getValue();
+         this.altValue = Math.abs(speed) < 1.0E-6 ? this.getDisplayMax() : this.roundToDecimals(SWING_BASE_DURATION_MS / speed, 0);
+         this.altMode = true;
+      } else {
+         this.altMode = false;
+      }
+      this.textField.setText(this.formatDisplayValue());
+      this.lastSyncedValue = this.getValue();
+   }
+
+   private void beginTextEdit() {
+      this.textField.setText(this.formatDisplayValue());
+      this.textField.setFocused(true);
+      this.textField.selectAll();
    }
 
    @Override
@@ -54,31 +195,26 @@ public class DoubleValue extends Setting {
          int colorInt = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
          int colorInt2 = ClientManagers.moduleManager.clickGui.hoverTextColor.getColorInt((byte)0);
          customFontUtil.drawString(str, (double)n3, (double)n4, colorInt);
-         n3 += this.labelWidth;
+         int sliderX = n3 + this.labelWidth;
+         int sliderY = n4 - 2;
          int hoveredColor = RenderUtil.getHoveredColor(
             colorInt,
             0.2,
             n,
             n2,
-            (int)((float)n3 + (float)(200 - this.textField.getTextWidth()) / 2.0F) - 4,
-            n4,
+            (int)((float)sliderX + (float)(200 - this.textField.getTextWidth()) / 2.0F) - 4,
+            n4 - 2,
             this.textField.getTextWidth() + 8,
-            (int)(customFontUtil.getFontHeight() + 1.0F)
+            16
          );
-         if (RenderUtil.isHovered((float)this.slider.getX(), (float)this.slider.getY(), (float)this.slider.getSliderWidth(), (float)this.slider.getSliderHeight(), n, n2)) {
+         boolean sliderHovered = RenderUtil.isHovered((float)this.slider.getX(), (float)this.slider.getY(), (float)this.slider.getSliderWidth(), (float)this.slider.getSliderHeight(), n, n2);
+         if (sliderHovered) {
             if (this.arrowAdjusting
                && (KeyboardInputUtil.isKeyDown(203) || KeyboardInputUtil.isKeyDown(205))
                && System.currentTimeMillis() - this.arrowPressStartTimeMs >= 400L
                && System.currentTimeMillis() - this.lastArrowRepeatTimeMs >= 50L) {
-               double d4 = 1.0 / Math.pow(10.0, (double)Math.min(this.decimalPlaces, 3)) * (double)(KeyboardInputUtil.isKeyDown(203) ? -1 : 1);
-               if (this.getValue() + d4 <= this.maxValue) {
-                  if (this.getValue() + d4 >= this.minValue) {
-                     this.setValue(this.getValue() + d4);
-                     this.notifyValueChanged();
-                     this.notifyUserChanged();
-                  }
-               }
-
+               double step = 1.0 / Math.pow(10.0, (double)Math.min(this.getDisplayDecimals(), 3));
+               this.nudgeDisplayValue((KeyboardInputUtil.isKeyDown(203) ? -1 : 1) * step);
                this.lastArrowRepeatTimeMs = System.currentTimeMillis();
             }
 
@@ -86,12 +222,9 @@ public class DoubleValue extends Setting {
             if (KeyboardInputUtil.isCtrlDown()) {
                int lastDelta = Augustus.getInstance().getMouseWheelTracker().lastDelta;
                if (lastDelta != 0) {
-                  lastDelta = lastDelta > 0 ? 1 : -1;
-                  double d6 = (double)Math.abs(lastDelta) / Math.pow(10.0, (double)Math.min(this.decimalPlaces, 3)) * (double)lastDelta;
-                  if (this.getValue() + d6 <= this.maxValue && this.getValue() + d6 >= this.minValue) {
-                     this.setValue(this.getValue() + d6);
-                     this.notifyValueChanged();
-                     this.notifyUserChanged();
+                  int dir = lastDelta > 0 ? 1 : -1;
+                  double step = 1.0 / Math.pow(10.0, (double)Math.min(this.getDisplayDecimals(), 3)) * (double)dir;
+                  if (this.nudgeDisplayValue(step)) {
                      this.scrollAdjusted = true;
                   }
                }
@@ -103,65 +236,72 @@ public class DoubleValue extends Setting {
          }
 
          int colorInt3 = ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
-         double d11 = this.slider.drawSlider(n3, n4 - 2, (short)200, (byte)20, n, n2, this.getValue(), this.minValue, this.maxValue, this.decimalPlaces, customFontUtil, colorInt3, RenderUtil.getHoveredColor(colorInt2, 0.1294, n, n2, n3, n4 - 2, 200, 20));
-         if (d11 != this.getValue()) {
-            this.notifyValueChanged();
-            this.notifyUserChanged();
+         double shownValue = this.getDisplayValue();
+         double returned = this.slider.drawSlider(
+            sliderX,
+            sliderY,
+            (short)200,
+            (byte)20,
+            n,
+            n2,
+            shownValue,
+            this.getDisplayMin(),
+            this.getDisplayMax(),
+            this.getDisplayDecimals(),
+            customFontUtil,
+            colorInt3,
+            RenderUtil.getHoveredColor(colorInt2, 0.1294, n, n2, sliderX, sliderY, 200, 20)
+         );
+         if (returned != shownValue) {
+            this.setFromDisplayValue(returned, true);
          }
 
-         this.setValue(d11);
-         int n10 = (int)((float)n3 + (float)(200 - this.textField.getTextWidth()) / 2.0F);
-         this.textField.drawTextField(n10, n4, n, n2, customFontUtil, hoveredColor);
-         if (this.textField.isFocused()) {
-            if (!Objects.equals(this.textField.getText(), "")) {
-               if (!this.textField.getText().equals("-") && !this.textField.getText().endsWith("-") && !this.textField.getText().endsWith("E")) {
-                  Double d12 = this.tryParseDouble(this.textField.getText());
-                  if (d12 != null) {
-                     double d13 = d12;
-                     double d15 = this.roundToDecimals(d13, this.decimalPlaces);
-                     if (d15 != this.getValue()) {
-                        this.notifyValueChanged();
-                        this.notifyUserChanged();
-                     }
+         int textX = (int)((float)sliderX + (float)(200 - this.textField.getTextWidth()) / 2.0F);
+         this.textField.drawTextField(textX, n4, n, n2, customFontUtil, hoveredColor);
 
-                     this.setValue(d15);
-                  }
-               } else {
-                  this.setValue(1.7976931348623157E308);
+         if (this.textField.isFocused()) {
+            String text = this.textField.getText();
+            if (text != null && !text.isEmpty() && !text.equals("-") && !text.endsWith("-") && !text.endsWith("E") && !text.endsWith("e")) {
+               Double parsed = this.tryParseDouble(text);
+               if (parsed != null && Double.isFinite(parsed)) {
+                  this.setFromDisplayValue(parsed, true);
                }
             }
          } else {
-            double value2 = this.getValue();
-            Double d17;
-            if (this.textField.getText() != null && !this.textField.getText().isEmpty()) {
-               d17 = this.tryParseDouble(this.textField.getText());
-            } else {
-               d17 = null;
+            String expected = this.formatDisplayValue();
+            if (!expected.equals(this.textField.getText())) {
+               this.textField.setText(expected);
             }
-
-            Double d18 = d17;
-            if (this.lastSyncedValue != value2 || d18 != null && d18 != value2) {
-               int n12 = (int)value2;
-               if ((double)n12 != value2) {
-                  this.textField.setText(String.valueOf(value2));
-               } else {
-                  this.textField.setText(String.valueOf(n12));
-               }
-            } else if (this.textField.getText() != null && this.textField.getText().isEmpty()) {
-               int lastSyncedValue2 = (int)this.lastSyncedValue;
-               if ((double)lastSyncedValue2 != this.lastSyncedValue) {
-                  this.textField.setText(String.valueOf(this.lastSyncedValue));
-               } else {
-                  this.textField.setText(String.valueOf(lastSyncedValue2));
-               }
-            }
-
             this.lastSyncedValue = this.getValue();
          }
 
+         int extraWidth = 0;
+         if (this.hasAltUnit()) {
+            this.altLabelX = sliderX + 204;
+            this.altLabelY = n4 + 1;
+            String altText = this.getAltLabelText();
+            this.altLabelWidth = (int)customFontUtil.getStringWidth(altText) + 4;
+            this.altLabelHeight = (int)customFontUtil.getFontHeight() + 2;
+            boolean altHovered = RenderUtil.isHovered((float)this.altLabelX, (float)this.altLabelY, (float)this.altLabelWidth, (float)this.altLabelHeight, n, n2);
+            customFontUtil.drawString(altText, (double)this.altLabelX, (double)n4, altHovered ? colorInt2 : colorInt);
+            extraWidth = 8 + this.altLabelWidth;
+         } else {
+            this.altLabelWidth = 0;
+         }
+
          this.setFocused(this.textField.isFocused() || this.slider.isDragging());
-         this.contentWidth = n3 + 220;
+         this.contentWidth = sliderX + 200 + extraWidth;
       }
+   }
+
+   private boolean nudgeDisplayValue(double step) {
+      double target = this.getDisplayValue() + step;
+      if (target < this.getDisplayMin() || target > this.getDisplayMax()) {
+         return false;
+      }
+      double before = this.getValue();
+      this.setFromDisplayValue(target, true);
+      return this.getValue() != before || this.altMode && this.altValue == this.roundToDecimals(target, this.getDisplayDecimals());
    }
 
    public TextFieldComponent getTextField() {
@@ -169,9 +309,10 @@ public class DoubleValue extends Setting {
    }
 
    public void setValue(double d) {
-      DoubleProperty doubleProperty = this.v;
-      Double d2 = d;
-      doubleProperty.setValue(d2);
+      if (!Double.isFinite(d)) {
+         return;
+      }
+      this.v.setValue(d);
    }
 
    public void setMaxValue(double d) {
@@ -183,16 +324,22 @@ public class DoubleValue extends Setting {
    }
 
    private double roundToDecimals(double d, int n) {
-      if (n == 0) {
-         return (double)((int)d);
-      } else {
-         double d2 = Math.pow(10.0, (double)n);
-         return (double)Math.round(d * d2) / d2;
+      if (!Double.isFinite(d)) {
+         return d;
       }
+      if (n <= 0) {
+         return Math.rint(d);
+      }
+      double d2 = Math.pow(10.0, (double)n);
+      double scaled = d * d2;
+      if (!Double.isFinite(scaled) || Math.abs(scaled) > 9.0E15) {
+         return d;
+      }
+      return (double)Math.round(scaled) / d2;
    }
 
    private DoubleValue(String str, Module module, SettingGroup doubleValue, double d, double d2, double d3, int n) {
-       super(module, doubleValue, str);
+      super(module, doubleValue, str);
       this.v = new DoubleProperty(this, "V", 0.0);
       this.slider = new SliderComponent();
       this.lastArrowRepeatTimeMs = 0L;
@@ -202,10 +349,9 @@ public class DoubleValue extends Setting {
       this.lastSyncedValue = 0.0;
       this.wasArrowAdjusting = false;
       this.scrollAdjusted = false;
+      this.altValue = d;
       this.setValue(d);
-      DoubleProperty doubleProperty = this.v;
-      Double d4 = d;
-      doubleProperty.setDefaultValue(d4);
+      this.v.setDefaultValue(d);
       this.minValue = d2;
       this.maxValue = d3;
       this.decimalPlaces = n;
@@ -213,7 +359,7 @@ public class DoubleValue extends Setting {
    }
 
    public DoubleValue(String str, double d, double d2, double d3, int n) {
-       this(str, null, null, d, d2, d3, n);
+      this(str, null, null, d, d2, d3, n);
    }
 
    public DoubleValue named(String str) {
@@ -222,12 +368,13 @@ public class DoubleValue extends Setting {
    }
 
    public DoubleValue(Module module, String str, double d, double d2, double d3, int n) {
-       this(str, module, null, d, d2, d3, n);
+      this(str, module, null, d, d2, d3, n);
    }
 
    @Override
    public void resetToDefault() {
       this.v.resetToDefault();
+      this.altMode = false;
    }
 
    public double getMaxValue() {
@@ -311,13 +458,26 @@ public class DoubleValue extends Setting {
    @Override
    public boolean mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       super.mouseClicked(mouseX, mouseY, mouseButton);
-      this.textField.mouseClicked(mouseX, mouseY, mouseButton);
+      this.lastMouseX = mouseX;
+      this.lastMouseY = mouseY;
+      if (this.hasAltUnit()
+         && this.altLabelWidth > 0
+         && RenderUtil.isHovered((float)this.altLabelX, (float)this.altLabelY, (float)this.altLabelWidth, (float)this.altLabelHeight, mouseX, mouseY)) {
+         this.toggleAltMode();
+         return true;
+      }
+      boolean overSlider = RenderUtil.isHovered((float)this.slider.getX(), (float)this.slider.getY(), (float)this.slider.getSliderWidth(), (float)this.slider.getSliderHeight(), mouseX, mouseY);
+      if (mouseButton == 1 && overSlider) {
+         this.beginTextEdit();
+         return true;
+      }
       this.slider.mouseClicked(mouseX, mouseY, mouseButton);
+      this.textField.mouseClicked(mouseX, mouseY, mouseButton);
       return false;
    }
 
    public DoubleValue(Module module, String str, double d, double d2, double d3, int n, SettingGroup doubleValue) {
-       this(str, module, doubleValue, d, d2, d3, n);
+      this(str, module, doubleValue, d, d2, d3, n);
    }
 
    @Override
@@ -332,18 +492,12 @@ public class DoubleValue extends Setting {
          this.arrowAdjusting = true;
          this.arrowPressStartTimeMs = System.currentTimeMillis();
          this.lastArrowRepeatTimeMs = System.currentTimeMillis();
-         double d = 1.0 / Math.pow(10.0, (double)this.decimalPlaces) * (double)(keyCode == 203 ? -1 : 1);
-         if (this.getValue() + d <= this.maxValue && this.getValue() + d >= this.minValue) {
-            this.setValue(this.getValue() + d);
-            this.notifyValueChanged();
-            this.notifyUserChanged();
-         }
+         double step = 1.0 / Math.pow(10.0, (double)Math.min(this.getDisplayDecimals(), 3)) * (double)(keyCode == 203 ? -1 : 1);
+         this.nudgeDisplayValue(step);
       }
    }
 
    public boolean isScrollAdjusted() {
       return this.scrollAdjusted;
    }
-
-
 }

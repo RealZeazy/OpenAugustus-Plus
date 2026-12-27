@@ -138,7 +138,7 @@ public class TabList extends Module implements RenderListener {
 
          int n6 = Math.min(n4 * ((flag ? 9 : 0) + n + n5 + 13), scaledWidth - 50) / n4;
          int n7 = scaledWidth / 2 - (n6 * n4 + (n4 - 1) * 5) / 2;
-         int n8 = 10 + ClientManagers.moduleManager.dynamicIsland.getScaledTabListOffset(this.scale.getValue());
+         int n8 = 10;
          int n9 = n6 * n4 + (n4 - 1) * 5;
          List list2 = null;
          List list3 = null;

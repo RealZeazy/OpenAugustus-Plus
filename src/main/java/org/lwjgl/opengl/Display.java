@@ -196,6 +196,7 @@ public final class Display {
    public static int getHeight() { return height; }
    public static int getScreenWidth() { return screenWidth; }
    public static int getScreenHeight() { return screenHeight; }
+   public static long getWindowHandle() { return window; }
 
    public static boolean wasResized() {
       boolean result = resized;

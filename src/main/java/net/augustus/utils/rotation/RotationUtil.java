@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
-import net.augustus.modules.latency.TimerRangeV2;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.viaversion.ViaAugustus;
@@ -1627,8 +1626,7 @@ public class RotationUtil implements MC {
             flag11 = true;
          }
 
-         TimerRangeV2 timerRangeV2 = Augustus.getInstance().getModuleManager().timerRangeV2;
-         if ((timerRangeV2.hasPredictedTargetBox() || TimerRangeV3.needSnap() || TimeManipulation.needSnap()) && ClientManagers.moduleManager.killAura.timerRangeFix.getValue()) {
+         if ((ClientManagers.moduleManager.timerRange.hasPredictedTargetBoxV2() || TimerRangeV3.needSnap() || TimeManipulation.needSnap()) && ClientManagers.moduleManager.killAura.timerRangeFix.getValue()) {
             Vec3 nearestPointInBox = getNearestPointInBox(getExpandedEntityBox(entity));
             Vec3 vec10 = new Vec3(mc.thePlayer.posX, mc.thePlayer.posY + (double)mc.thePlayer.getEyeHeight(), mc.thePlayer.posZ);
             Rotation rotation8 = new Rotation(f, f2);
@@ -1852,7 +1850,7 @@ public class RotationUtil implements MC {
          Rotation rotation13 = applyGcdFix(f31, f32, f, f2);
          f31 = rotation13.yaw;
          f32 = rotation13.pitch;
-         if ((timerRangeV2.hasPredictedTargetBox() || TimerRangeV3.needSnap() || TimeManipulation.needSnap()) && this.bezierRotationEngine != null && ClientManagers.moduleManager.killAura.timerRangeFix.getValue()) {
+         if ((ClientManagers.moduleManager.timerRange.hasPredictedTargetBoxV2() || TimerRangeV3.needSnap() || TimeManipulation.needSnap()) && this.bezierRotationEngine != null && ClientManagers.moduleManager.killAura.timerRangeFix.getValue()) {
             this.bezierRotationEngine.syncCurrentRotation(f31, f32, false);
             double d69 = (double)f32;
             this.bezierRotationEngine.overrideTargetPitch(d69);
