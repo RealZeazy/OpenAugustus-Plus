@@ -3,6 +3,15 @@ package net.augustus.modules.combat;
 import net.minecraft.util.MovingObjectPosition;
 import net.augustus.ClientManagers;
 import net.augustus.events.EventClick;
+import net.augustus.events.EventPacket;
+import net.augustus.events.listeners.PacketListener;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.init.Items;
+import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
+import net.minecraft.network.play.server.S0EPacketSpawnObject;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
 import net.augustus.events.listeners.ClickListener;
 import net.augustus.events.listeners.TickListener;
 import net.augustus.settings.SettingVisibilityCondition;
@@ -20,7 +29,13 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.projectile.EntityFireball;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 
-public class AntiFireBall extends EntityRotationModule implements ClickListener, TickListener {
+public class AntiFireBall extends EntityRotationModule implements ClickListener, TickListener, PacketListener {
+   private final Set<Integer> ownFireballs = new HashSet<>();
+   private World trackedWorld;
+   private Vec3 launchOrigin;
+   private Vec3 launchDirection;
+   private long launchTime;
+
    public final BooleanValue noRotate;
    public final DoubleValue preAimRange;
    public final DoubleValue delay;
@@ -53,6 +68,7 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
    @Override
    public void onDisable() {
       super.onDisable();
+      resetLaunches(null);
       this.targetFireball = null;
       this.sortedFireballs = null;
    }
@@ -62,10 +78,65 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
       super.updateEventSubscriptions();
       this.toggleEventSubscription((byte)7);
       this.toggleEventSubscription((byte)40);
+      this.toggleEventSubscription((byte)EventPacket.ID);
+   }
+
+   @Override
+   public void onPacket2(EventPacket event) {
+      if (!(event.getPacket() instanceof C08PacketPlayerBlockPlacement) || mc.thePlayer == null || event.isCancelled()) return;
+      C08PacketPlayerBlockPlacement use = (C08PacketPlayerBlockPlacement)event.getPacket();
+      if (use.getStack() == null || use.getStack().getItem() != Items.fire_charge) return;
+
+      if (trackedWorld != mc.theWorld) resetLaunches(mc.theWorld);
+      launchOrigin = mc.thePlayer.getPositionEyes(1.0F);
+      launchDirection = mc.thePlayer.getLookVec();
+      launchTime = System.nanoTime();
+   }
+
+   @Override
+   public void onPacket(EventPacket event) {
+      if (!(event.getPacket() instanceof S0EPacketSpawnObject) || mc.thePlayer == null || event.isCancelled()) return;
+      S0EPacketSpawnObject spawn = (S0EPacketSpawnObject)event.getPacket();
+      if (spawn.getType() != 63 && spawn.getType() != 64) return;
+      if (trackedWorld != mc.theWorld) resetLaunches(mc.theWorld);
+
+      // NetHandlerPlayClient clears the shooter ID before adding the fireball to the world.
+      int shooter = spawn.getData();
+      int id = spawn.getEntityID();
+      ownFireballs.remove(id);
+      if (shooter != 0 && shooter != id) {
+         if (shooter != mc.thePlayer.getEntityId()) return;
+      } else if (!matchesLaunch(spawn)) {
+         return;
+      }
+      ownFireballs.add(id);
+      launchOrigin = null;
+   }
+
+   private boolean matchesLaunch(S0EPacketSpawnObject spawn) {
+      if (launchOrigin == null || System.nanoTime() - launchTime > 750_000_000L) return false;
+      Vec3 offset = new Vec3(spawn.getX() / 32.0, spawn.getY() / 32.0, spawn.getZ() / 32.0).subtract(launchOrigin);
+      if (offset.dotProduct(offset) > 9.0) return false;
+
+      // Some servers omit acceleration too. Only accept a nearby spawn in front of the player.
+      Vec3 direction = new Vec3(spawn.getSpeedX(), spawn.getSpeedY(), spawn.getSpeedZ());
+      if (direction.dotProduct(direction) == 0.0) {
+         return offset.dotProduct(offset) < 0.25 || offset.normalize().dotProduct(launchDirection) > 0.75;
+      }
+      return direction.normalize().dotProduct(launchDirection) > 0.75;
+   }
+
+   private void resetLaunches(World world) {
+      trackedWorld = world;
+      ownFireballs.clear();
+      launchOrigin = null;
+      launchDirection = null;
    }
 
    @Override
    public void onTick() {
+      if (trackedWorld != mc.theWorld) resetLaunches(mc.theWorld);
+      ownFireballs.removeIf(id -> !(mc.theWorld.getEntityByID(id) instanceof EntityFireball));
       long l = b ^ 34658976266996L;
       long l2 = l ^ 31567849911694L;
       l2 = l ^ 54903849138326L;
@@ -112,7 +183,8 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
       l2 = l ^ 45348103242546L;
       int n = (int)(l2 << 48 >>> 48);
       this.rotating = this.canTargetFireball() && !this.noRotate.getValue() && ClientManagers.rotationController.isOwnedBy(this);
-      if (this.canTargetFireball() && !this.noRotate.getValue() && mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY) {
+      if (this.canTargetFireball() && !this.noRotate.getValue() && mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY
+            && mc.objectMouseOver.entityHit == this.targetFireball) {
          TimeHelper timeHelper2 = this.timeHelper;
          if (this.delay.getValue() != 0.0) {
             l2 = (long)(this.delay.getValue() + (double)DefaultRandomGenerator.instance.nextSecureInt((byte)0, (byte)60));
@@ -126,11 +198,11 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
             } else {
                event.addLeftClicks((byte)1);
                char ch = (char)n;
+               Entity target = this.targetFireball;
                Runnable runnable = () -> {
+                  if (mc.objectMouseOver == null || mc.objectMouseOver.entityHit != target) return;
                   mc.thePlayer.swingItem();
-                  if (mc.objectMouseOver.entityHit != null) {
-                     mc.thePlayer.sendQueue.addToSendQueue(new C02PacketUseEntity(mc.objectMouseOver.entityHit, C02PacketUseEntity.Action.ATTACK));
-                  }
+                  mc.thePlayer.sendQueue.addToSendQueue(new C02PacketUseEntity(target, C02PacketUseEntity.Action.ATTACK));
                };
                event.setLeftClickAction(runnable);
             }
@@ -150,6 +222,7 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
 
    private boolean isValidFireball(Entity entity) {
       return entity instanceof EntityFireball
+         && !ownFireballs.contains(entity.getEntityId())
          && (((EntityFireball)entity).shootingEntity == null || !((EntityFireball)entity).shootingEntity.isEntityEqual(mc.thePlayer))
          && (double)entity.ticksExisted > this.ticksExisted.getValue()
          && (double)mc.thePlayer.getDistanceToEntity(entity) < this.preAimRange.getValue()
