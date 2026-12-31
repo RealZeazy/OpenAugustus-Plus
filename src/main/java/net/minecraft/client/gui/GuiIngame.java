@@ -255,7 +255,7 @@ public class GuiIngame extends Gui {
       }
    }
 
-   private void drawVanillaScoreboard(ScoreObjective objective, ScaledResolution resolution, ArrayList<?> scores, int width) {
+   private void drawVanillaScoreboard(ScoreObjective objective, ScaledResolution resolution, ArrayList<?> scores, int width, String title, boolean showTitle) {
       FontRenderer font = this.getFontRenderer();
       int height = scores.size() * font.FONT_HEIGHT;
       int left = resolution.getScaledWidth() - width - 3;
@@ -263,7 +263,6 @@ public class GuiIngame extends Gui {
       int bottom = resolution.getScaledHeight() / 2 + height / 3;
       int top = bottom - height;
 
-      ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer("");
       Tessellator tessellator = Tessellator.getInstance();
       WorldRenderer background = tessellator.getWorldRenderer();
       GlStateManager.enableBlend();
@@ -272,7 +271,7 @@ public class GuiIngame extends Gui {
       try {
          background.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
          scoreboardRect(background, left - 2, right, top - 1, bottom, 80);
-         scoreboardRect(background, left - 2, right, top - 1 - font.FONT_HEIGHT, top - 1, 96);
+         if (showTitle) scoreboardRect(background, left - 2, right, top - 1 - font.FONT_HEIGHT, top - 1, 96);
          tessellator.draw();
       } finally {
          GlStateManager.enableTexture2D();
@@ -281,8 +280,7 @@ public class GuiIngame extends Gui {
 
       try (FontRenderer.HudBatch rows = font.new HudBatch(true)) {
          this.drawScoreRows(rows, objective.getScoreboard(), scores, left, right, bottom, false);
-         String title = scoreboardText(objective.getDisplayName(), true);
-         rows.draw(title, left + width / 2 - font.getStringWidth(title) / 2, top - font.FONT_HEIGHT, -1, false, true);
+         if (showTitle) rows.draw(title, left + width / 2 - scoreWidth(title) / 2, top - font.FONT_HEIGHT, -1, false, false);
       }
    }
 
@@ -299,8 +297,7 @@ public class GuiIngame extends Gui {
       for (Object entry : scores) {
          y -= font.FONT_HEIGHT;
          Score score = (Score)entry;
-         String name = score.getPlayerName();
-         rows.draw(scoreboardText(ScorePlayerTeam.formatPlayerName(board.getPlayersTeam(name), name), false), left, y, -1, shadow, true);
+         rows.draw(scoreboardText(scoreLabel(board, score)), left, y, -1, shadow, false);
          if (!ClientManagers.moduleManager.scoreboard.isToggled()) {
             String points = EnumChatFormatting.RED + "" + score.getScorePoints();
             rows.draw(points, right - font.getStringWidth(points), y, -1, false, true);
@@ -308,17 +305,25 @@ public class GuiIngame extends Gui {
       }
    }
 
-   private static String scoreboardText(String text, boolean title) {
-      if (AntiStrike.DOMAIN_PATTERN.matcher(text).find()) {
-         if (title) ClientManagers.moduleManager.antiStrike.updateScoreboardTitleServer(text);
-         else ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer(text);
-         if (ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.replaceServerName.getValue()) {
-            return TextFormatUtil.extractFormattingCodes(text.split("\\.")[0], (char)167) + "Augustus.top";
-         }
-      } else if (title) {
-         ClientManagers.moduleManager.antiStrike.updateScoreboardTitleServer("");
+   private String scoreboardText(String text) {
+      AntiStrike anti = ClientManagers.moduleManager.antiStrike;
+      if (anti.active() && !ServerTextFilter.hasSocialLink(text) && !AntiStrike.findDomain(text).isEmpty()) {
+         return anti.scoreboard.hide() ? "" : TextFormatUtil.extractFormattingCodes(text.split("\\.")[0], (char)167) + anti.scoreboard.address();
       }
-      return text;
+      return getFontRenderer().filterServerText(text, anti.scoreboard);
+   }
+
+   private static String scoreLabel(Scoreboard board, Object entry) {
+      String name = ((Score)entry).getPlayerName();
+      return ScorePlayerTeam.formatPlayerName(board.getPlayersTeam(name), name);
+   }
+
+   private static boolean blankScore(String text) {
+      return TextFormatUtil.stripFormattingCodes(text, (char)167).trim().isEmpty();
+   }
+
+   private int scoreWidth(String text) {
+      return (int)Math.round(getFontRenderer().getStringWidthFloat(text));
    }
 
    public void renderScoreboard(ScoreObjective scoreObjective, ScaledResolution sr, boolean flag, boolean flag2) {
@@ -333,25 +338,52 @@ public class GuiIngame extends Gui {
             list2 = list;
          }
 
-         int stringWidth = this.getFontRenderer().getStringWidth(scoreObjective.getDisplayName());
+         AntiStrike anti = ClientManagers.moduleManager.antiStrike;
+         anti.updateScoreboardTitleServer(ServerTextFilter.hasSocialLink(scoreObjective.getDisplayName()) ? "" : AntiStrike.findDomain(scoreObjective.getDisplayName()));
+         String domain = "";
+         for (Object entry : list2) {
+            String label = scoreLabel(scoreboard, entry);
+            if (ServerTextFilter.hasSocialLink(label)) continue;
+            String found = AntiStrike.findDomain(label);
+            if (!found.isEmpty()) domain = found;
+         }
+         anti.updateScoreboardLineServer(domain);
+         if (anti.scoreboard.hide() || anti.other.hide()) {
+            // Scores are ordered from the bottom up. Trim the footer separator too.
+            boolean removedFooter = false;
+            for (int i = list2.size() - 1; i >= 0; i--) {
+               String label = scoreLabel(scoreboard, list2.get(i));
+               if (!blankScore(label) && blankScore(scoreboardText(label))) {
+                  list2.remove(i);
+                  if (i == 0) removedFooter = true;
+               }
+            }
+            while (removedFooter && !list2.isEmpty() && blankScore(scoreLabel(scoreboard, list2.get(0)))) {
+               list2.remove(0);
+            }
+            if (list2.isEmpty()) return;
+         }
 
+         String boardTitle = scoreboardText(scoreObjective.getDisplayName());
+         boolean showTitle = !(anti.scoreboard.hide() || anti.other.hide()) || !blankScore(boardTitle);
+         int stringWidth = scoreWidth(boardTitle);
          for (Object obj : list2) {
-            String str = ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(((Score)obj).getPlayerName()), ((Score)obj).getPlayerName())
+            String str = scoreboardText(scoreLabel(scoreboard, obj))
                + (ClientManagers.moduleManager.scoreboard.isToggled() ? "" : ": " + EnumChatFormatting.RED + ((Score)obj).getScorePoints());
-            stringWidth = Math.max(stringWidth, this.getFontRenderer().getStringWidth(str));
+            stringWidth = Math.max(stringWidth, scoreWidth(str));
          }
 
          if (!flag && !flag2 && !list2.isEmpty() && !ClientManagers.moduleManager.scoreboard.isToggled()
             && !ShaderPipeline.shaderPackLoaded && !BlurShadowManager.isInRenderPass()
             && !BlurShadowManager.isBlurEnabled() && !BlurShadowManager.isShadowEnabled() && !BlurShadowManager.isGuiLayerEnabled()) {
-            this.drawVanillaScoreboard(scoreObjective, sr, list2, stringWidth);
+            this.drawVanillaScoreboard(scoreObjective, sr, list2, stringWidth, boardTitle, showTitle);
             return;
          }
 
          int n = list2.size() * this.getFontRenderer().FONT_HEIGHT;
          int n2;
          if (ClientManagers.moduleManager.scoreboard.isToggled()) {
-            n += this.getFontRenderer().FONT_HEIGHT + 1;
+            if (showTitle) n += this.getFontRenderer().FONT_HEIGHT + 1;
             if (ClientManagers.moduleManager.scoreboard.stick.getValue()) {
                double d = ClientManagers.moduleManager.arrayList.font.getSelectedValue().equals("Minecraft") ? ClientManagers.moduleManager.arrayList.scale.getValue() : 1.0;
                n2 = (int)((double)GuiIngameHook.arrayListBottomY * (d / ClientManagers.moduleManager.scoreboard.scale.getValue()) + (double)n);
@@ -396,8 +428,6 @@ public class GuiIngame extends Gui {
          boolean glass = ClientManagers.moduleManager.scoreboard.isGlassActive();
          BlurShadowManager.enableOneShotPass(flag3 && !glass, flag4 && !glass);
          int n6 = stringWidth;
-         String str2 = "";
-         ClientManagers.moduleManager.antiStrike.updateScoreboardLineServer(str2);
          ArrayList list3 = list2;
          int n7 = n2;
          BlurShadowManager.submitRenderTask(
@@ -409,7 +439,7 @@ public class GuiIngame extends Gui {
 
                boolean glassDrawn = false;
                if (glass && shaderRenderPass == ShaderRenderPass.NONE && !list3.isEmpty()) {
-                  int top = n7 - (n3 + 1) * this.getFontRenderer().FONT_HEIGHT - 1;
+                  int top = n7 - (n3 + (showTitle ? 1 : 0)) * this.getFontRenderer().FONT_HEIGHT - 1;
                   float radius = ClientManagers.moduleManager.scoreboard.rounded.getValue() ? (float)ClientManagers.moduleManager.scoreboard.roundFactor.getValue() : 0.0F;
                   glassDrawn = LiquidGlass.draw((float)(n5 - 2), (float)top, (float)(n4 - n5 + 2), (float)(n7 - top), radius, ClientManagers.moduleManager.scoreboard.glassStyle());
                }
@@ -430,7 +460,7 @@ public class GuiIngame extends Gui {
                   }
                }
 
-               if (!list3.isEmpty()) {
+               if (showTitle && !list3.isEmpty()) {
                   int n15 = n7 - n3 * this.getFontRenderer().FONT_HEIGHT;
                   if (!glassDrawn && (!flag || shaderRenderPass != ShaderRenderPass.NONE)) {
                      if (ClientManagers.moduleManager.scoreboard.isToggled() && ClientManagers.moduleManager.scoreboard.rounded.getValue()) {
@@ -451,8 +481,7 @@ public class GuiIngame extends Gui {
                      }
                   }
 
-                  String displayName = scoreboardText(scoreObjective.getDisplayName(), true);
-                  this.getFontRenderer().drawStringInt(displayName, n5 + n6 / 2 - this.getFontRenderer().getStringWidth(displayName) / 2, n15 - this.getFontRenderer().FONT_HEIGHT, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, (byte)-1)), flag2);
+                  this.getFontRenderer().drawStringInternal(boardTitle, n5 + n6 / 2 - scoreWidth(boardTitle) / 2, n15 - this.getFontRenderer().FONT_HEIGHT, ClientManagers.moduleManager.scoreboard.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, (byte)-1)), flag2, false, true, false, 1.0F);
                }
             }
          );

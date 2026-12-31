@@ -80,9 +80,9 @@ public class GuiNewChat extends Gui {
 
                   for (IChatComponent component : (Iterable<IChatComponent>)(chatLine.getChatComponent())) {
                      if (component instanceof ChatComponentText) {
-                        n7 += this.mc
-                           .fontRendererObj
-                           .getStringWidth(GuiUtilRenderComponents.removeTextColorsIfConfigured(((ChatComponentText)component).getChatComponentText_TextValue(), false));
+                        String visible = GuiUtilRenderComponents.removeTextColorsIfConfigured(
+                           ((ChatComponentText)component).getChatComponentText_TextValue(), false);
+                        n7 += (int)Math.round(this.mc.fontRendererObj.getStringWidthFloat(visible));
                         if (n7 > n3) {
                            return component;
                         }
@@ -181,11 +181,11 @@ public class GuiNewChat extends Gui {
    }
 
    private void setChatLine(IChatComponent component, int n, int n2, boolean flag) {
-      if (n != 0) {
+      if (!flag && n != 0) {
          this.deleteChatLine(n);
       }
 
-      List list = GuiUtilRenderComponents.splitText(component, MathHelper.floor_float((float)this.getChatWidth() / this.getChatScale()), this.mc.fontRendererObj, false, false);
+      List list = GuiUtilRenderComponents.splitText(component, MathHelper.floor_float((float)this.getChatWidth() / this.getChatScale()), this.mc.fontRendererObj, false, false, ClientManagers.moduleManager.antiStrike.chat);
       boolean chatOpen = this.getChatOpen();
 
       for (IChatComponent component2 : (Iterable<IChatComponent>)(list)) {
@@ -204,11 +204,12 @@ public class GuiNewChat extends Gui {
 
          if (!flag) {
             this.chatLines.add(0, new ChatLine(n2, component, n));
-
             while (this.chatLines.size() > 100) {
                this.chatLines.remove(this.chatLines.size() - 1);
             }
          }
+      } else if (!flag) {
+         this.chatLines.add(0, new ChatLine(n2, component, n));
       }
    }
 
@@ -216,8 +217,16 @@ public class GuiNewChat extends Gui {
       return this.sentMessages;
    }
 
+   private String lastChatMask;
+
    public void drawChatCustom(int n, boolean flag, boolean flag2, int n2) {
       if (this.mc.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN) {
+         net.augustus.modules.render.AntiStrike anti = ClientManagers.moduleManager.antiStrike;
+         String mask = anti.active() ? anti.chat.address() + "\0" + anti.chat.name() + "\0" + anti.other.address() + "\0" + anti.useAdvancedFilter.getValue() : "";
+         if (!mask.equals(lastChatMask)) {
+            if (lastChatMask != null) refreshChat();
+            lastChatMask = mask;
+         }
          int lineCount = this.getLineCount();
          int n3 = 0;
          int size = this.drawnChatLines.size();

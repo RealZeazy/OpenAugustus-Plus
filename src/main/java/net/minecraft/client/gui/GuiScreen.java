@@ -360,6 +360,19 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
    }
 
    public void drawHoveringText(List list, int n, int n2) {
+      boolean masked = this.mc.thePlayer != null && ClientManagers.moduleManager.antiStrike.active();
+      if (masked) {
+         net.augustus.modules.render.AntiStrike.Replacement mask = ClientManagers.moduleManager.antiStrike.tooltip;
+         List<String> visible = new java.util.ArrayList<>();
+         for (Object row : list) {
+            String original = (String)row;
+            String filtered = this.fontRendererObj.filterServerText(original, mask);
+            if ((mask.hide() || ClientManagers.moduleManager.antiStrike.other.hide()) && !original.equals(filtered)
+                  && net.augustus.utils.TextFormatUtil.stripFormattingCodes(filtered, '§').trim().isEmpty()) continue;
+            visible.add(filtered);
+         }
+         list = visible;
+      }
       if (!list.isEmpty()) {
          GlStateManager.disableRescaleNormal();
          RenderHelper.disableStandardItemLighting();
@@ -368,7 +381,7 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
          int n3 = 0;
 
          for (String str : (Iterable<String>)(list)) {
-            int stringWidth = this.fontRendererObj.getStringWidth(str);
+            int stringWidth = masked ? (int)Math.round(this.fontRendererObj.getStringWidthFloat(str)) : this.fontRendererObj.getStringWidth(str);
             if (stringWidth > n3) {
                n3 = stringWidth;
             }
@@ -406,7 +419,7 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
 
          for (int i = 0; i < list.size(); i++) {
             String str2 = (String)list.get(i);
-            this.fontRendererObj.drawStringWithShadow(str2, (float)n4, (float)n5, -1);
+            this.fontRendererObj.drawStringInternal(str2, n4, n5, -1, true, !masked, true, false, 1.0F);
             if (i == 0) {
                n5 += 2;
             }

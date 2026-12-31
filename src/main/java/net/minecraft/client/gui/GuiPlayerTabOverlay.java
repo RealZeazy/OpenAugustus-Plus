@@ -118,16 +118,17 @@ public class GuiPlayerTabOverlay extends Gui {
    }
 
    public void renderPlayerlist(int n, Scoreboard scoreboard, ScoreObjective scoreObjective) {
+      TabListText tabText = new TabListText(this.mc.fontRendererObj);
       NetHandlerPlayClient sendQueue = this.mc.thePlayer.sendQueue;
       List list = ENTRY_ORDERING.sortedCopy(sendQueue.getPlayerInfoMap());
       int n2 = 0;
       int n3 = 0;
 
       for (NetworkPlayerInfo networkPlayerInfo : (Iterable<NetworkPlayerInfo>)(list)) {
-         int stringWidth = this.mc.fontRendererObj.getStringWidth(getPlayerName(networkPlayerInfo) + " " + networkPlayerInfo.getResponseTime());
+         int stringWidth = tabText.width(tabText.filter(getPlayerName(networkPlayerInfo)) + " " + networkPlayerInfo.getResponseTime());
          n2 = Math.max(n2, stringWidth);
          if (scoreObjective != null && scoreObjective.getRenderType() != IScoreObjectiveCriteria.EnumRenderType.HEARTS) {
-            stringWidth = this.mc.fontRendererObj.getStringWidth(" " + scoreboard.getValueFromObjective(networkPlayerInfo.getGameProfile().getName(), scoreObjective).getScorePoints());
+            stringWidth = tabText.width(" " + scoreboard.getValueFromObjective(networkPlayerInfo.getGameProfile().getName(), scoreObjective).getScorePoints());
             n3 = Math.max(n3, stringWidth);
          }
       }
@@ -160,29 +161,29 @@ public class GuiPlayerTabOverlay extends Gui {
       List list2 = null;
       List list3 = null;
       if (this.header != null) {
-         list2 = this.mc.fontRendererObj.listFormattedStringToWidth(this.header.getFormattedText(), n - 50);
+         list2 = tabText.lines(this.header, n - 50);
 
          for (String str : (Iterable<String>)(list2)) {
-            n10 = Math.max(n10, this.mc.fontRendererObj.getStringWidth(str));
+            n10 = Math.max(n10, tabText.width(str));
          }
       }
 
       if (this.footer != null) {
-         list3 = this.mc.fontRendererObj.listFormattedStringToWidth(this.footer.getFormattedText(), n - 50);
+         list3 = tabText.lines(this.footer, n - 50);
 
          for (String str2 : (Iterable<String>)(list3)) {
-            n10 = Math.max(n10, this.mc.fontRendererObj.getStringWidth(str2));
+            n10 = Math.max(n10, tabText.width(str2));
          }
       }
 
-      if (list2 != null) {
+      if (list2 != null && !list2.isEmpty()) {
          RenderUtil.drawRect3(
             n / 2 - n10 / 2 - 1, n9 - 1, n / 2 + n10 / 2 + 1, n9 + list2.size() * this.mc.fontRendererObj.FONT_HEIGHT, -2147483648
          );
 
          for (String str3 : (Iterable<String>)(list2)) {
-            int stringWidth2 = this.mc.fontRendererObj.getStringWidth(str3);
-            this.mc.fontRendererObj.drawStringWithShadow(str3, (float)(n / 2 - stringWidth2 / 2), (float)n9, -1);
+            int stringWidth2 = tabText.width(str3);
+            tabText.draw(str3, (float)(n / 2 - stringWidth2 / 2), (float)n9, -1, true);
             n9 += this.mc.fontRendererObj.FONT_HEIGHT;
          }
 
@@ -203,7 +204,7 @@ public class GuiPlayerTabOverlay extends Gui {
          GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
          if (i < list.size()) {
             NetworkPlayerInfo networkPlayerInfo2 = (NetworkPlayerInfo)list.get(i);
-            Object playerName = getPlayerName(networkPlayerInfo2);
+            Object playerName = tabText.filter(getPlayerName(networkPlayerInfo2));
             GameProfile gameProfile = networkPlayerInfo2.getGameProfile();
             if (flag) {
                EntityPlayer playerEntityByUUID = this.mc.theWorld.getPlayerEntityByUUID(gameProfile.getId());
@@ -225,9 +226,9 @@ public class GuiPlayerTabOverlay extends Gui {
 
             if (networkPlayerInfo2.getGameType() == WorldSettings.GameType.SPECTATOR) {
                playerName = EnumChatFormatting.ITALIC.toString() + playerName;
-               this.mc.fontRendererObj.drawStringWithShadow((String)playerName, (float)n13, (float)n14, -1862270977);
+               tabText.draw((String)playerName, (float)n13, (float)n14, -1862270977, true);
             } else {
-               this.mc.fontRendererObj.drawStringWithShadow((String)playerName, (float)n13, (float)n14, -1);
+               tabText.draw((String)playerName, (float)n13, (float)n14, -1, true);
             }
 
             if (scoreObjective != null && networkPlayerInfo2.getGameType() != WorldSettings.GameType.SPECTATOR) {
@@ -242,15 +243,15 @@ public class GuiPlayerTabOverlay extends Gui {
          }
       }
 
-      if (list3 != null) {
+      if (list3 != null && !list3.isEmpty()) {
          n9 = n9 + n4 * 9 + 1;
          RenderUtil.drawRect3(
             n / 2 - n10 / 2 - 1, n9 - 1, n / 2 + n10 / 2 + 1, n9 + list3.size() * this.mc.fontRendererObj.FONT_HEIGHT, -2147483648
          );
 
          for (String str4 : (Iterable<String>)(list3)) {
-            int stringWidth3 = this.mc.fontRendererObj.getStringWidth(str4);
-            this.mc.fontRendererObj.drawStringWithShadow(str4, (float)(n / 2 - stringWidth3 / 2), (float)n9, -1);
+            int stringWidth3 = tabText.width(str4);
+            tabText.draw(str4, (float)(n / 2 - stringWidth3 / 2), (float)n9, -1, true);
             n9 += this.mc.fontRendererObj.FONT_HEIGHT;
          }
       }

@@ -1,6 +1,8 @@
 package net.augustus.modules.render;
 
 import java.awt.Color;
+import net.augustus.settings.StringValue;
+import net.augustus.settings.TextInputSetting;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.augustus.modules.Categorys;
@@ -27,11 +29,57 @@ public class AntiStrike extends Module implements PacketListener {
    private String scoreboardLineServerName;
    public static final Pattern DOMAIN_PATTERN = Pattern.compile("(?:\\b[a-zA-Z0-9\\p{L}_-]+(?:\\.[a-zA-Z0-9\\p{L}_-]+)*\\.[a-zA-Z\\p{L}]{2,}\\b)", 64);
    public static final Pattern COLOR_CODE_PATTERN = Pattern.compile("(?:§(?:[0-9]|a|b|c|d|e|f|k|l|m|n|o|r|)|)*", 66);
+   public final Replacement chat;
+   public final Replacement scoreboard;
+   public final Replacement tabList;
+   public final Replacement tooltip;
+   public final Replacement other;
+
+   public final class Replacement {
+      private final StringValue mode;
+      private final TextInputSetting address;
+      private final TextInputSetting name;
+
+      Replacement(String section) {
+         mode = (StringValue)new StringValue(AntiStrike.this, section + " Mode", "Default",
+            new String[]{"Default", "Custom", "Hide"}).withVisibility(() -> replaceServerName.getValue());
+         address = (TextInputSetting)new TextInputSetting(AntiStrike.this, section + " Server IP", "Augustus.top")
+            .withVisibility(this::custom);
+         name = (TextInputSetting)new TextInputSetting(AntiStrike.this, section + " Server Name", "Augustus")
+            .withVisibility(this::custom);
+      }
+
+      private boolean custom() {
+         return replaceServerName.getValue() && "Custom".equals(mode.getSelectedValue());
+      }
+
+      public boolean hide() {
+         return active() && "Hide".equals(mode.getSelectedValue());
+      }
+
+      public String address() {
+         return hide() ? "" : custom() ? address.getValue() : "Augustus.top";
+      }
+
+      public String name() {
+         return hide() ? "" : custom() ? name.getValue() : "Augustus";
+      }
+   }
+
+   public boolean active() {
+      return isToggled() && replaceServerName.getValue();
+   }
+
 
    public AntiStrike() {
        super("AntiStrike", "GegenStrike", new Color(82, 119, 222), Categorys.RENDER);
       this.componentsToHide = new MultiOptionSetting(this, "Components to hide", AntiStrikeComponentOption.values());
       this.replaceServerName = new BooleanValue(this, "Replace server name", true);
+      this.chat = new Replacement("Chat");
+      this.scoreboard = new Replacement("Scoreboard");
+      this.tabList = new Replacement("Tablist");
+      this.tooltip = new Replacement("Tooltip");
+      this.other = new Replacement("Other");
       this.removeColorCodes = new BooleanValue(this, "Remove color codes", false);
       this.useAdvancedFilter = new BooleanValue(this, "Use advanced filter", false);
       this.scoreboardTitleServerIp = "";
@@ -70,28 +118,16 @@ public class AntiStrike extends Module implements PacketListener {
       }
    }
 
-   public void updateScoreboardTitleServer(String str) {
-      if (str != null) {
-         str = COLOR_CODE_PATTERN.matcher(str).replaceAll("");
-         Matcher matcher = DOMAIN_PATTERN.matcher(str);
-         if (matcher.find()) {
-            String[] strings = matcher.group().split("\\.");
-            if (strings.length > 1) {
-               this.scoreboardTitleServerName = TextFormatUtil.findLongestString(strings);
-            } else {
-               this.scoreboardTitleServerName = "";
-            }
-         }
-
-         String[] strings2 = str.split(" ");
-         if (strings2.length > 1) {
-            str = strings2[0];
-         }
-
-         str = TextFormatUtil.stripFormattingCodes(str, (char)167);
-         this.scoreboardTitleServerIp = str;
-      }
+   public static String findDomain(String text) {
+      Matcher m = DOMAIN_PATTERN.matcher(TextFormatUtil.stripFormattingCodes(text, (char)167));
+      return m.find() ? m.group() : "";
    }
+
+   public void updateScoreboardTitleServer(String str) {
+      this.scoreboardTitleServerIp = str;
+      this.scoreboardTitleServerName = str.isEmpty() ? "" : TextFormatUtil.findLongestString(str.split("\\."));
+   }
+
 
    public String getScoreboardTitleServerIp() {
       return this.scoreboardTitleServerIp;
@@ -110,27 +146,10 @@ public class AntiStrike extends Module implements PacketListener {
    }
 
    public void updateScoreboardLineServer(String str) {
-      if (str != null) {
-         str = COLOR_CODE_PATTERN.matcher(str).replaceAll("");
-         Matcher matcher = DOMAIN_PATTERN.matcher(str);
-         if (matcher.find()) {
-            String[] strings = matcher.group().split("\\.");
-            if (strings.length > 1) {
-               this.scoreboardLineServerName = TextFormatUtil.findLongestString(strings);
-            } else {
-               this.scoreboardLineServerName = "";
-            }
-         }
-
-         String[] strings2 = str.split(" ");
-         if (strings2.length > 1) {
-            str = strings2[0];
-         }
-
-         str = TextFormatUtil.stripFormattingCodes(str, (char)167);
-         this.scoreboardLineServerIp = str;
-      }
+      this.scoreboardLineServerIp = str;
+      this.scoreboardLineServerName = str.isEmpty() ? "" : TextFormatUtil.findLongestString(str.split("\\."));
    }
+
 
    public boolean shouldHideChat() {
       return AntiStrikeComponentOption.isOptionSelected(AntiStrikeComponentOption.CHAT) && this.isToggled();

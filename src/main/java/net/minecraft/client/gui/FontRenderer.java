@@ -10,9 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.Random;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.regex.Pattern;
+import net.augustus.modules.render.AntiStrike;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.discord.Discord;
@@ -90,53 +88,8 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
    private int activePage = -1;
    private WorldRenderer nameTagTarget;
    private HudGlyphAtlas hudAtlas;
-   private Pattern serverIpPattern;
-   private Pattern customDomainPattern;
-   private Pattern altDomainPattern;
-   private Pattern playerNamePattern;
-   private Pattern altPlayerNamePattern;
-   private String lastServerIp;
-   private String lastCustomDomain;
-   private String lastAltDomain;
-   private String lastPlayerName;
-   private String lastAltPlayerName;
-   private static char[] REGEX_SPECIAL_CHARS;
+   private final ServerTextFilter serverFilter = new ServerTextFilter();
 
-   private static String replaceWithCachedPattern(String str, String str2, String str3, Supplier supplier, Supplier supplier2, Consumer<Pattern> consumer, boolean flag) {
-      Pattern pattern = (Pattern)supplier.get();
-      if (pattern == null || !((String)supplier2.get()).equals(str2)) {
-         byte b = 82;
-         if (flag) {
-            String str4 = "(?:§(?:[0-9]|a|b|c|d|e|f|k|l|m|n|o|r|)|-)*";
-            StringBuilder sb = new StringBuilder(str2.length() * (str4.length() + 1));
-
-            for (int i = 0; i < str2.length(); i++) {
-               char ch = str2.charAt(i);
-
-               for (char ch2 : REGEX_SPECIAL_CHARS) {
-                  if (ch2 == ch) {
-                     sb.append("\\");
-                     break;
-                  }
-               }
-
-               sb.append(str2.charAt(i));
-               if (ch == '-') {
-                  sb.append('?');
-               }
-
-               sb.append(str4);
-            }
-
-            str2 = sb.substring(0, sb.length() - str4.length()).toString();
-            b = 66;
-         }
-
-         consumer.accept(pattern = Pattern.compile(str2, b));
-      }
-
-      return pattern.matcher(str).replaceAll(str3);
-   }
 
    private int getFormatCodeIndex(String str, int n) {
       char ch = Character.toLowerCase(str.charAt(n));
@@ -233,68 +186,68 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       return this.bidiFlag;
    }
 
-   public String filterText(String str, boolean flag) {
-       if (mc.thePlayer != null) {
-          if (!flag && Discord.isConnected() && Augustus.getInstance().getModuleManager().irc.isToggled()) {
-             for (Profile profile : IRC.profiles) {
-                String name = profile.getInGameName();
-                if (name == null || name.isEmpty() || !str.contains(name)) continue;
-
-                String tag = profile.getFormatedUserName();
-
-                if (str.contains(tag)) continue;
-
-                str = StringUtils.replaceOnce(str, name, tag + " " + name);
-             }
-          }
-
-           if (ClientManagers.moduleManager.protector.isToggled()) {
-               for (String str3 : (Iterable<String>) (Augustus.getInstance().getProtectorManager().trackedNames)) {
-                   if (str.contains(str3)) {
-                       String str4 = (String) Augustus.getInstance().getProtectorManager().nameMappings.get(str3);
-                       if (str4 != null) {
-                           str = StringUtils.replace(str, str3, str4);
-                       }
-                   }
-               }
-           }
-
-           if (ClientManagers.moduleManager.antiStrike.isToggled() && ClientManagers.moduleManager.antiStrike.replaceServerName.getValue()) {
-               boolean value = ClientManagers.moduleManager.antiStrike.useAdvancedFilter.getValue();
-               if (mc.getCurrentServerData() != null && mc.getCurrentServerData().serverIP != null && !mc.getCurrentServerData().serverIP.isEmpty()) {
-                   String serverIP = mc.getCurrentServerData().serverIP;
-                   str = replaceWithCachedPattern(str, serverIP, "Augustus.top", () -> this.serverIpPattern, () -> this.lastServerIp, pattern -> this.serverIpPattern = pattern, value);
-                   this.lastServerIp = serverIP;
-               }
-
-               if (!ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerIp().isEmpty()) {
-                   String str5 = ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerIp();
-                   str = replaceWithCachedPattern(str, str5, "Augustus.top", () -> this.customDomainPattern, () -> this.lastCustomDomain, pattern2 -> this.customDomainPattern = pattern2, value);
-                   this.lastCustomDomain = str5;
-               }
-
-               if (!ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp().isEmpty()) {
-                   String scoreboardLineServerIp = ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp();
-                   str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardLineServerIp(), "Augustus.top", () -> this.altDomainPattern, () -> this.lastAltDomain, pattern3 -> this.altDomainPattern = pattern3, value);
-                   this.lastAltDomain = scoreboardLineServerIp;
-               }
-
-               if (!ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName().isEmpty()) {
-                   String str6 = ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName();
-                   str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardTitleServerName(), "Augustus", () -> this.playerNamePattern, () -> this.lastPlayerName, pattern4 -> this.playerNamePattern = pattern4, value);
-                   this.lastPlayerName = str6;
-               }
-
-               if (!ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName().isEmpty()) {
-                   String str7 = ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName();
-                   str = replaceWithCachedPattern(str, ClientManagers.moduleManager.antiStrike.getScoreboardLineServerName(), "Augustus", () -> this.altPlayerNamePattern, () -> this.lastAltPlayerName, pattern5 -> this.altPlayerNamePattern = pattern5, value);
-                   this.lastAltPlayerName = str7;
-               }
-           }
-       }
-       return str;
-
+      public String filterText(String str, boolean flag) {
+      return filterServerText(str, null, flag);
    }
+
+   private String protectNames(String str, boolean flag) {
+      if (!flag && Discord.isConnected() && Augustus.getInstance().getModuleManager().irc.isToggled()) {
+         for (Profile profile : IRC.profiles) {
+            String name = profile.getInGameName();
+            if (name == null || name.isEmpty() || !str.contains(name)) continue;
+
+            String tag = profile.getFormatedUserName();
+
+            if (str.contains(tag)) continue;
+
+            str = StringUtils.replaceOnce(str, name, tag + " " + name);
+         }
+      }
+
+      if (ClientManagers.moduleManager.protector.isToggled()) {
+         for (String str3 : (Iterable<String>) (Augustus.getInstance().getProtectorManager().trackedNames)) {
+            if (str.contains(str3)) {
+               String str4 = (String) Augustus.getInstance().getProtectorManager().nameMappings.get(str3);
+               if (str4 != null) {
+                  str = StringUtils.replace(str, str3, str4);
+               }
+            }
+         }
+      }
+
+      return str;
+   }
+
+   private void configureFilter(AntiStrike anti) {
+      String host = mc.getCurrentServerData() == null ? "" : mc.getCurrentServerData().serverIP;
+      serverFilter.configure(host, anti.getScoreboardTitleServerIp(), anti.getScoreboardLineServerIp(),
+         anti.getScoreboardTitleServerName(), anti.getScoreboardLineServerName(), anti.useAdvancedFilter.getValue());
+   }
+
+   String filterServerText(String str, AntiStrike.Replacement mask) {
+      return filterServerText(str, mask, false);
+   }
+
+   private String filterServerText(String str, AntiStrike.Replacement mask, boolean flag) {
+      if (mc.thePlayer == null || str == null) return str;
+      str = protectNames(str, flag);
+      AntiStrike anti = ClientManagers.moduleManager.antiStrike;
+      if (!anti.active()) return str;
+      if (mask == null) mask = anti.other;
+      configureFilter(anti);
+      return serverFilter.replace(str, mask.address(), mask.name(), anti.other.address());
+   }
+
+   void filterComponents(String[] parts, AntiStrike.Replacement mask) {
+      if (mc.thePlayer == null) return;
+      for (int i = 0; i < parts.length; i++) parts[i] = protectNames(parts[i], false);
+      AntiStrike anti = ClientManagers.moduleManager.antiStrike;
+      if (!anti.active()) return;
+      if (mask == null) mask = anti.other;
+      configureFilter(anti);
+      serverFilter.replaceParts(parts, mask.address(), mask.name(), anti.other.address());
+   }
+
 
    public String applyTextFilters(String str) {
       return this.filterText(str, false);
@@ -629,7 +582,6 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
       }
 
       unicodePageLocations = new ResourceLocation[256];
-      REGEX_SPECIAL_CHARS = new char[]{'\\', '^', '$', '.', '|', '?', '*', '+', '(', ')', '[', ']', '{', '}'};
    }
 
    private static boolean isFormatColor(char ch) {
@@ -1343,11 +1295,7 @@ public class FontRenderer implements MC, IFontRenderer, IResourceManagerReloadLi
 
    public void clearFilterPatterns() {
       this.widths.clear();
-      this.serverIpPattern = null;
-      this.customDomainPattern = null;
-      this.altDomainPattern = null;
-      this.playerNamePattern = null;
-      this.altPlayerNamePattern = null;
+      serverFilter.clear();
    }
 
    public int drawStringExtended(String str, float f, float f2, int n, boolean flag, boolean flag2, boolean flag3, boolean flag4) {

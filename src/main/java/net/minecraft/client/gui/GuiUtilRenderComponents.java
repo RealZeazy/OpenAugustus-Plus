@@ -10,15 +10,30 @@ import net.minecraft.util.IChatComponent;
 
 public class GuiUtilRenderComponents {
    public static List splitText(IChatComponent component, int n, FontRenderer fontRenderer, boolean flag, boolean flag2) {
+      return splitText(component, n, fontRenderer, flag, flag2, null);
+   }
+
+   static List splitText(IChatComponent component, int n, FontRenderer fontRenderer, boolean flag, boolean flag2,
+                         net.augustus.modules.render.AntiStrike.Replacement replacement) {
       int n2 = 0;
       ChatComponentText chatComponentText = new ChatComponentText("");
       ArrayList list = Lists.newArrayList();
       ArrayList list2 = Lists.newArrayList(component);
+      String[] parts = new String[list2.size()];
+      for (int i = 0; i < parts.length; i++) {
+         parts[i] = ((IChatComponent)list2.get(i)).getUnformattedTextForChat();
+      }
+      fontRenderer.filterComponents(parts, replacement);
+      for (int i = 0; i < parts.length; i++) {
+         IChatComponent original = (IChatComponent)list2.get(i);
+         ChatComponentText copy = new ChatComponentText(parts[i]);
+         copy.setChatStyle(original.getChatStyle());
+         list2.set(i, copy);
+      }
 
       for (int i = 0; i < list2.size(); i++) {
          IChatComponent component2 = (IChatComponent)list2.get(i);
          String unformattedTextForChat = component2.getUnformattedTextForChat();
-         unformattedTextForChat = fontRenderer.applyTextFilters(unformattedTextForChat);
          boolean flag3 = false;
          if (unformattedTextForChat.contains("\n")) {
             int n3 = unformattedTextForChat.indexOf(10);
