@@ -143,6 +143,13 @@ public class TextFieldComponent extends GuiComponent {
       }
    }
 
+   public void focusForEdit() {
+      this.focused = true;
+      this.cursorIndex = this.textBuffer.length();
+      this.selectionAnchor = 0;
+      this.cursorBlinkTime = System.currentTimeMillis();
+   }
+
    public void mouseReleased(int mouseX2, int mouseY2, int state) {
    }
 

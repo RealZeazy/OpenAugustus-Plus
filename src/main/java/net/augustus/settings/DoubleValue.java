@@ -311,7 +311,11 @@ public class DoubleValue extends Setting {
    @Override
    public boolean mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       super.mouseClicked(mouseX, mouseY, mouseButton);
-      this.textField.mouseClicked(mouseX, mouseY, mouseButton);
+      if (mouseButton == 1 && RenderUtil.isHovered((float)this.slider.getX(), (float)this.slider.getY(), (float)this.slider.getSliderWidth(), (float)this.slider.getSliderHeight(), mouseX, mouseY)) {
+         this.textField.focusForEdit();
+      } else {
+         this.textField.mouseClicked(mouseX, mouseY, mouseButton);
+      }
       this.slider.mouseClicked(mouseX, mouseY, mouseButton);
       return false;
    }

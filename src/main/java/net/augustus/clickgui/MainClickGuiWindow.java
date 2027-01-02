@@ -3834,7 +3834,6 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          int decimalPlaces = Math.max(0, setting.getDecimalPlaces());
          double scale = Math.pow(10.0, decimalPlaces);
          double rounded = Math.round(parsed * scale) / scale;
-         rounded = Math.max(setting.getMinValue(), Math.min(setting.getMaxValue(), rounded));
          if (Math.abs(rounded - setting.getValue()) > 1.0E-9) {
             setting.setValue(rounded);
             this.syncNewRangeSetting(setting);
@@ -3871,14 +3870,14 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    }
 
    private void insertNewDoubleChar(char c) {
-      if (this.newEditingDoubleText.length() >= 16) {
+      if (this.newEditingDoubleText.length() >= 32) {
          this.deleteNewDoubleSelection();
       }
 
       int start = this.getNewDoubleSelectionStart();
       int end = this.getNewDoubleSelectionEnd();
       String candidate = this.newEditingDoubleText.substring(0, start) + c + this.newEditingDoubleText.substring(end);
-      if (candidate.length() <= 16 && candidate.matches("-?\\d*\\.?\\d*")) {
+      if (candidate.length() <= 32 && candidate.matches("-?\\d*\\.?\\d*")) {
          this.newEditingDoubleText = candidate;
          this.newEditingDoubleCaret = start + 1;
          this.newEditingDoubleSelectionAnchor = this.newEditingDoubleCaret;
@@ -4235,11 +4234,21 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                this.newDraggingTrackW = hit.auxW;
                this.applyNewDoubleFromMouse(doubleValue, hit.auxX, hit.auxW, localX);
                ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+            } else if (button == 1) {
+               DoubleValue doubleValue = (DoubleValue)hit.target;
+               this.startEditingNewDouble(doubleValue);
+               this.newEditingDoubleSelectionAnchor = 0;
             }
 
             return true;
          case HIT_DOUBLE_VALUE:
-            if (button == 0) {
+            if (button == 1) {
+               DoubleValue doubleValue = (DoubleValue)hit.target;
+               if (this.newEditingDouble != doubleValue) {
+                  this.startEditingNewDouble(doubleValue);
+                  this.newEditingDoubleSelectionAnchor = 0;
+               }
+            } else if (button == 0) {
                DoubleValue doubleValue = (DoubleValue)hit.target;
                long now = System.currentTimeMillis();
                if (this.newEditingDouble == doubleValue) {
