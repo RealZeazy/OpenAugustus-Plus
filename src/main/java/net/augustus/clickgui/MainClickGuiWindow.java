@@ -2,8 +2,10 @@ package net.augustus.clickgui;
 
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
+import com.google.gson.JsonObject;
 import net.augustus.config.ClipboardConfigCodec;
 import net.augustus.config.ConfigManager;
+import net.augustus.config.ConfigPreviewHelper;
 import net.augustus.config.JsonConfigFile;
 import net.augustus.events.listeners.ClickGuiListener;
 import net.augustus.font.CustomFontUtil;
@@ -25,8 +27,11 @@ import net.augustus.settings.SettingChangeListener;
 import net.augustus.settings.SettingVisibilityRegistry;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.TextInputSetting;
+import net.augustus.settings.property.IntegerProperty;
 import net.augustus.settings.property.StringProperty;
 import net.augustus.ui.UiIconResources;
+import net.augustus.ui.config.ConfigSystemPanel;
+import net.augustus.ui.notifications.NotificationLevel;
 import net.augustus.ui.widgets.SmoothScrollBar;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.audio.ClientSounds;
@@ -59,7 +64,9 @@ import net.augustus.modules.EntityRotationModule;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.SettingNameManager;
 import net.augustus.utils.TimeHelper;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
@@ -76,9 +83,27 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    private CustomFontUtil moduleFont;
    public SettingGroup contextMenuSetting;
    private ModuleSettingsPanel settingsPanel;
+   private final IntegerProperty splitPaneWidth;
+   private boolean draggingSplitVertical;
+   private Module secondaryModule;
+   private ModuleSettingsPanel secondarySettingsPanel;
+   private boolean secondaryConfigPreview;
+   private String secondaryConfigPreviewName;
+   private String secondaryConfigPreviewSubDirectory;
+   private JsonObject secondaryConfigPreviewBackup;
+   private ModuleSettingsPanel activeSettingsPanel;
+   private int settingsInteractionOffsetX = 210;
+   private int settingsInteractionOffsetY = 95;
+   private static final int MIN_SETTINGS_PANE_WIDTH = 80;
+   private static final int SETTINGS_X = 210;
+   private static final int SETTINGS_Y = 95;
+   private static final int SPLIT_GAP = 12;
+   private static final String SPLIT_CLOSE_LABEL = "Close";
    private Module hoveredModule;
    private int moduleScrollOffset;
    private Module contextMenuModule;
+   private int contextMenuProfile = -1;
+   private Module previousSelectedModule;
    public Module selectedModule;
    private final ArrayList categoryTabs;
    public int contextMenuY;
@@ -486,6 +511,231 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       }
    }
 
+   private boolean isSettingsSplit() {
+      return this.secondaryModule != null;
+   }
+
+   private int getSettingsAvailableWidth() {
+      return this.getWidth() - SETTINGS_X - this.cornerRadius;
+   }
+
+   private int getSettingsPaneWidth() {
+      int available = this.getSettingsAvailableWidth();
+      if (!this.isSettingsSplit()) {
+         return available;
+      }
+      int min = Math.min(MIN_SETTINGS_PANE_WIDTH, Math.max(1, available - SPLIT_GAP));
+      int maxLeft = Math.max(min, available - SPLIT_GAP - min);
+      int left = (Integer)this.splitPaneWidth.getValue();
+      return MathHelper.clamp_int(left <= 0 ? (available - SPLIT_GAP) / 2 : left, min, maxLeft);
+   }
+
+   private int getSecondarySettingsPaneWidth() {
+      int available = this.getSettingsAvailableWidth();
+      int min = Math.min(MIN_SETTINGS_PANE_WIDTH, Math.max(1, available - SPLIT_GAP));
+      return Math.max(min, available - SPLIT_GAP - this.getSettingsPaneWidth());
+   }
+
+   private int getSecondarySettingsX() {
+      return SETTINGS_X + this.getSettingsPaneWidth() + SPLIT_GAP;
+   }
+
+   private int getSplitDividerX() {
+      return SETTINGS_X + this.getSettingsPaneWidth() + SPLIT_GAP / 2;
+   }
+
+   private int getSplitCloseX(int paneWidth) {
+      return paneWidth - (int)Math.ceil((double)FontManager.consolas30.getStringWidth(SPLIT_CLOSE_LABEL)) - 8;
+   }
+
+   private int getSplitCloseY(ModuleSettingsPanel panel, int panelHeight) {
+      return panelHeight - (int)FontManager.consolas30.getFontHeight() - (panel != null && panel.horizontalScrollVisible ? 14 : 5);
+   }
+
+   private boolean isOverSplitClose(int localX, int localY, ModuleSettingsPanel panel, int paneWidth, int panelHeight) {
+      int closeX = this.getSplitCloseX(paneWidth);
+      int closeY = this.getSplitCloseY(panel, panelHeight);
+      return localX >= closeX - 2 && localX < paneWidth - 6 && localY >= closeY - 2 && localY < panelHeight - 2;
+   }
+
+   private void drawSplitClose(ModuleSettingsPanel panel, int paneWidth, int panelHeight, int color) {
+      FontManager.consolas30.drawString(
+         SPLIT_CLOSE_LABEL,
+         (double)this.getSplitCloseX(paneWidth),
+         (double)this.getSplitCloseY(panel, panelHeight),
+         color
+      );
+   }
+
+   private void closeSplitPane() {
+      this.restoreSecondaryConfigPreviewBackup();
+      this.secondaryModule = null;
+      this.activeSettingsPanel = this.settingsPanel;
+      this.draggingSplitVertical = false;
+   }
+
+   private void restoreSecondaryConfigPreviewBackup() {
+      if (!this.secondaryConfigPreview) {
+         return;
+      }
+      if (this.secondaryConfigPreviewBackup != null && this.secondaryModule != null) {
+         ConfigPreviewHelper.deserializePreviewModule(this.secondaryConfigPreviewBackup, this.secondaryModule);
+      }
+      this.secondaryConfigPreviewBackup = null;
+      this.secondaryConfigPreview = false;
+      this.secondaryConfigPreviewName = null;
+      this.secondaryConfigPreviewSubDirectory = null;
+      if (this.secondarySettingsPanel != null) {
+         this.secondarySettingsPanel.setProfileButtonsEnabled(true);
+         this.secondarySettingsPanel.setHeaderAction(null, null);
+      }
+   }
+
+   private Module findFallbackPrimaryModule(Module excluded) {
+      if (this.selectedCategory2 != null) {
+         for (Object obj : this.selectedCategory2.getModules()) {
+            if (obj instanceof Module) {
+               Module module = (Module)obj;
+               if (module != excluded && !module.isHiddenInGui()) {
+                  return module;
+               }
+            }
+         }
+      }
+      for (Categorys category : Categorys.values()) {
+         if (category.hidden) {
+            continue;
+         }
+         for (Object obj : category.getModules()) {
+            if (obj instanceof Module) {
+               Module module = (Module)obj;
+               if (module != excluded && !module.isHiddenInGui()) {
+                  return module;
+               }
+            }
+         }
+      }
+      return null;
+   }
+
+   public void openConfigPreview(Module module, String configName, String subDirectory) {
+      if (module == null || configName == null || subDirectory == null) {
+         return;
+      }
+      this.restoreSecondaryConfigPreviewBackup();
+      Module preview = ConfigPreviewHelper.createPreviewModule(module);
+      if (preview != null) {
+         if (!ConfigPreviewHelper.loadModuleFromConfig(preview, configName, subDirectory)) {
+            ChatUtil.sendChat3("Failed to preview " + module.getName() + " from config: " + configName);
+            ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE6);
+            return;
+         }
+         this.secondaryConfigPreviewBackup = null;
+         this.secondaryConfigPreview = true;
+         this.secondaryConfigPreviewName = configName;
+         this.secondaryConfigPreviewSubDirectory = subDirectory;
+         this.secondaryModule = preview;
+         preview.setScrollOffsetY(0);
+         preview.setScrollOffsetX(0);
+         this.secondarySettingsPanel.setProfileButtonsEnabled(false);
+         this.secondarySettingsPanel.setHeaderAction("SaveToConfig", this::saveConfigPreview);
+         this.activeSettingsPanel = this.secondarySettingsPanel;
+         this.contextMenuModule = null;
+         this.contextMenuProfile = -1;
+         this.contextMenuCategory = null;
+         this.contextMenuSetting = null;
+         ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+         return;
+      }
+      if (module == this.selectedModule) {
+         Module fallback = this.findFallbackPrimaryModule(module);
+         if (fallback != null) {
+            this.selectedModule = fallback;
+         }
+      }
+      JsonObject backup = ConfigPreviewHelper.serializePreviewModule(module);
+      if (backup == null || !ConfigPreviewHelper.loadModuleFromConfig(module, configName, subDirectory)) {
+         ChatUtil.sendChat3("Failed to preview " + module.getName() + " from config: " + configName);
+         ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE6);
+         return;
+      }
+      this.secondaryConfigPreviewBackup = backup;
+      this.secondaryConfigPreview = true;
+      this.secondaryConfigPreviewName = configName;
+      this.secondaryConfigPreviewSubDirectory = subDirectory;
+      this.secondaryModule = module;
+      module.setScrollOffsetY(0);
+      module.setScrollOffsetX(0);
+      this.secondarySettingsPanel.setProfileButtonsEnabled(false);
+      this.secondarySettingsPanel.setHeaderAction("SaveToConfig", this::saveConfigPreview);
+      this.activeSettingsPanel = this.secondarySettingsPanel;
+      this.contextMenuModule = null;
+      this.contextMenuProfile = -1;
+      this.contextMenuCategory = null;
+      this.contextMenuSetting = null;
+      ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+   }
+
+   private void saveConfigPreview() {
+      if (!this.secondaryConfigPreview || this.secondaryModule == null) {
+         return;
+      }
+      if (ConfigPreviewHelper.saveModuleToConfig(this.secondaryModule, this.secondaryConfigPreviewName, this.secondaryConfigPreviewSubDirectory)) {
+         ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE2);
+         ConfigSystemPanel.notifyConfigStatus(
+            "Saved §c" + this.secondaryModule.getName() + " §7to config §c" + this.secondaryConfigPreviewName,
+            NotificationLevel.INFO
+         );
+         ConfigSystemPanel panel = Augustus.getInstance().getClickGui().getConfigPanel();
+         if (panel != null) {
+            panel.refreshLocalConfigs();
+         }
+      } else {
+         ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE6);
+         ChatUtil.sendChat3("Failed to save " + this.secondaryModule.getName() + " to config: " + this.secondaryConfigPreviewName);
+      }
+   }
+
+   public boolean isAnyModuleBindingKey() {
+      return this.selectedModule != null && this.selectedModule.isBindingKey()
+         || this.secondaryModule != null && this.secondaryModule.isBindingKey();
+   }
+
+   public boolean isAnySettingFocused() {
+      return this.settingsPanel != null && this.settingsPanel.isAnySettingFocused()
+         || this.isSettingsSplit() && this.secondarySettingsPanel != null && this.secondarySettingsPanel.isAnySettingFocused();
+   }
+
+   private void toggleSplitModule(Module module) {
+      if (module == null || this.secondaryModule == module) {
+         this.closeSplitPane();
+      } else {
+         this.restoreSecondaryConfigPreviewBackup();
+         if (module == this.selectedModule) {
+            Module secondary = this.previousSelectedModule != null && this.previousSelectedModule != module
+               ? this.previousSelectedModule
+               : this.findFallbackPrimaryModule(module);
+            this.secondaryModule = secondary != null ? secondary : module;
+         } else {
+            this.secondaryModule = module;
+         }
+      }
+      this.contextMenuModule = null;
+      this.contextMenuProfile = -1;
+      this.contextMenuCategory = null;
+      this.contextMenuSetting = null;
+      this.activeSettingsPanel = this.settingsPanel;
+   }
+
+   private void openProfileContextMenu(Module module, int profileIndex, int mouseX, int mouseY) {
+      this.contextMenuX = MathHelper.clamp_int(this.settingsInteractionOffsetX + mouseX - 2, 0, Math.max(0, this.getWidth() - 130));
+      this.contextMenuY = MathHelper.clamp_int(this.settingsInteractionOffsetY + 24, 0, Math.max(0, this.getHeight() - this.getModuleContextMenuHeight()));
+      this.contextMenuModule = module;
+      this.contextMenuProfile = profileIndex;
+      this.contextMenuCategory = null;
+      this.contextMenuSetting = null;
+   }
+
    private void handleCategoryContextMenuClick(int n, int n2) {
       if (this.contextMenuCategory != null) {
          if (Augustus.getInstance().isConfigEditingEnabled()) {
@@ -602,7 +852,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
             1.0
          );
          int n3 = 0;
-         this.hoveringModuleContextMenu = this.contextMenuModule != null && RenderUtil.isHovered((float)this.contextMenuX, (float)this.contextMenuY, 130.0F, 59.0F, n, n2);
+         this.hoveringModuleContextMenu = this.contextMenuModule != null && RenderUtil.isHovered((float)this.contextMenuX, (float)this.contextMenuY, 130.0F, (float)this.getModuleContextMenuHeight(), n, n2);
          this.hoveringCategoryContextMenu = this.contextMenuCategory != null && RenderUtil.isHovered((float)this.contextMenuX, (float)this.contextMenuY, 130.0F, 78.0F, n, n2);
 
          for (CategoryTabButton categoryTabButton : (Iterable<CategoryTabButton>)(this.categoryTabs)) {
@@ -668,23 +918,63 @@ public class MainClickGuiWindow extends ClickGuiWindow {
             (float)(this.getY() + this.getHeight() - this.cornerRadius),
             1.0
          );
+         int settingsW = this.getSettingsAvailableWidth();
+         int settingsH = this.getHeight() - SETTINGS_Y - this.cornerRadius;
+         int paneW = this.getSettingsPaneWidth();
+         int secondaryPaneW = this.getSecondarySettingsPaneWidth();
          if (Augustus.getInstance().getMouseWheelTracker().lastDelta != 0
-            && RenderUtil.isHovered(210.0F, 95.0F, (float)(this.getWidth() - this.cornerRadius), (float)(this.getHeight() - this.cornerRadius), n, n2)) {
+            && RenderUtil.isHovered((float)SETTINGS_X, (float)SETTINGS_Y, (float)settingsW, (float)settingsH, n, n2)) {
             this.contextMenuSetting = null;
          }
 
-         GL11.glTranslatef(210.0F, 95.0F, 0.0F);
-         ModuleSettingsPanel settingsPanel2 = this.settingsPanel;
-         int n28 = n - 210;
-         n12 = n2 - 95;
-         n6 = this.getWidth() - 210 - this.cornerRadius;
-         n13 = this.getHeight() - 95 - this.cornerRadius;
-         n7 = this.getX() + 210;
-         n8 = this.getY() + 95;
          boolean flag4 = this.hoveringModuleContextMenu;
-         Module selectedModule4 = this.selectedModule;
-         settingsPanel2.drawPanel(n28, n12, n6, n13, n7, n8, this.cornerRadius, selectedModule4, flag4);
-         GL11.glTranslatef(-210.0F, -95.0F, 0.0F);
+         GL11.glPushMatrix();
+         GL11.glTranslatef((float)SETTINGS_X, (float)SETTINGS_Y, 0.0F);
+         this.settingsPanel.drawPanel(
+            n - SETTINGS_X,
+            n2 - SETTINGS_Y,
+            paneW,
+            settingsH,
+            this.getX() + SETTINGS_X,
+            this.getY() + SETTINGS_Y,
+            this.cornerRadius,
+            this.selectedModule,
+            flag4
+         );
+         if (this.isSettingsSplit()) {
+            GL11.glDisable(3089);
+            this.drawSplitClose(this.settingsPanel, paneW, settingsH, colorInt2);
+         }
+         GL11.glPopMatrix();
+         if (this.isSettingsSplit()) {
+            int secondaryX = this.getSecondarySettingsX();
+            int splitX = this.getSplitDividerX();
+            RenderUtil.drawLine2(splitX, SETTINGS_Y, splitX, this.getHeight() - this.cornerRadius, 2.0F, colorInt);
+            GL11.glEnable(3089);
+            RenderUtil.scissorRectScaled(
+               (float)(this.getX() + secondaryX),
+               (float)(this.getY() + SETTINGS_Y),
+               (float)(this.getX() + secondaryX + secondaryPaneW),
+               (float)(this.getY() + SETTINGS_Y + settingsH),
+               1.0
+            );
+            GL11.glPushMatrix();
+            GL11.glTranslatef((float)secondaryX, (float)SETTINGS_Y, 0.0F);
+            this.secondarySettingsPanel.drawPanel(
+               n - secondaryX,
+               n2 - SETTINGS_Y,
+               secondaryPaneW,
+               settingsH,
+               this.getX() + secondaryX,
+               this.getY() + SETTINGS_Y,
+               this.cornerRadius,
+               this.secondaryModule,
+               flag4
+            );
+            GL11.glDisable(3089);
+            this.drawSplitClose(this.secondarySettingsPanel, secondaryPaneW, settingsH, colorInt2);
+            GL11.glPopMatrix();
+         }
          GL11.glDisable(3089);
          n19 = 0;
          if (ClientManagers.moduleManager.clickGui.moduleDescriptions.getValue()) {
@@ -692,6 +982,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
             if (this.isMouseOver((byte)0, (byte)30, (short)195, n7, n, n2)) {
                if (Augustus.getInstance().getMouseWheelTracker().lastDelta != 0) {
                   this.contextMenuModule = null;
+                  this.contextMenuProfile = -1;
                }
 
                boolean flag5 = false;
@@ -2880,13 +3171,22 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       for (Setting setting : (Iterable<Setting>)(this.selectedModule.getSettings())) {
          setting.updateVisibility();
       }
+      if (this.secondaryModule != null) {
+         for (Setting setting : (Iterable<Setting>)(this.secondaryModule.getSettings())) {
+            setting.updateVisibility();
+         }
+      }
+   }
+
+   private int getModuleContextMenuHeight() {
+      return this.contextMenuProfile >= 0 ? 78 : 59;
    }
 
    private void handleModuleContextMenuClick(int n, int n2) {
       if (this.contextMenuModule != null) {
          if (Augustus.getInstance().isConfigEditingEnabled()) {
             if (RenderUtil.isHovered((float)this.contextMenuX, (float)this.contextMenuY, 130.0F, 19.0F, n, n2)) {
-               if (!ClipboardConfigCodec.importModule(this.contextMenuModule)) {
+               if (!ClipboardConfigCodec.importModule(this.contextMenuModule, this.contextMenuProfile)) {
                   ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE6);
                   ChatUtil.sendChat3("Failed to import " + this.contextMenuModule.getName() + " to clipboard");
                }
@@ -2894,6 +3194,25 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                if (!ClipboardConfigCodec.exportModule(this.contextMenuModule)) {
                   ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE6);
                   ChatUtil.sendChat3("Failed to export " + this.contextMenuModule.getName() + " to clipboard");
+               }
+            } else if (RenderUtil.isHovered((float)this.contextMenuX, (float)(this.contextMenuY + 40), 130.0F, 19.0F, n, n2)) {
+               int targetProfile = this.contextMenuProfile >= 0 ? this.contextMenuProfile : this.contextMenuModule.getActiveProfile();
+               int profile = this.contextMenuModule.duplicateProfile(targetProfile);
+               if (profile < 0) {
+                  ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE6);
+                  ChatUtil.sendChat3("Profile limit reached for " + this.contextMenuModule.getName() + " (max 10)");
+               } else {
+                  ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE2);
+               }
+            } else if (this.contextMenuProfile >= 0 && RenderUtil.isHovered((float)this.contextMenuX, (float)(this.contextMenuY + 59), 130.0F, 19.0F, n, n2)) {
+               int targetProfile = this.contextMenuProfile >= 0 ? this.contextMenuProfile : this.contextMenuModule.getActiveProfile();
+               if (!this.contextMenuModule.deleteProfile(targetProfile)) {
+                  ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE6);
+                  ChatUtil.sendChat3("Cannot delete the last profile for " + this.contextMenuModule.getName());
+               } else {
+                  ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE2);
+                  this.contextMenuModule = null;
+                  this.contextMenuProfile = -1;
                }
             }
 
@@ -2964,13 +3283,29 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       }
 
       super.keyTyped(typedChar, keyCode);
-      this.settingsPanel.keyTyped(typedChar, keyCode);
+      ModuleSettingsPanel target = this.settingsPanel;
+      if (this.isSettingsSplit() && this.secondarySettingsPanel != null) {
+         boolean primaryActive = this.settingsPanel.isAnySettingFocused() || this.selectedModule != null && this.selectedModule.isBindingKey();
+         boolean secondaryActive = this.secondarySettingsPanel.isAnySettingFocused() || this.secondaryModule.isBindingKey();
+         if (secondaryActive && !primaryActive
+            || secondaryActive && primaryActive && this.activeSettingsPanel == this.secondarySettingsPanel
+            || !secondaryActive && !primaryActive && this.activeSettingsPanel == this.secondarySettingsPanel) {
+            target = this.secondarySettingsPanel;
+         }
+      }
+      target.keyTyped(typedChar, keyCode);
       ClickGuiListener.onClickGui3();
    }
 
    public void onClose() {
+      this.restoreSecondaryConfigPreviewBackup();
       this.settingsPanel.onClose();
+      if (this.secondarySettingsPanel != null) {
+         this.secondarySettingsPanel.onClose();
+      }
+      this.draggingSplitVertical = false;
       this.contextMenuModule = null;
+      this.contextMenuProfile = -1;
       this.contextMenuCategory = null;
       this.searchField.setFocused(false);
       if (!this.searchField.getText().isEmpty()) {
@@ -2996,6 +3331,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    public void closeWindow() {
       // Hiding the window through its own title bar buttons must release the search field too,
       // otherwise it comes back focused the next time the window is opened from the dock.
+      this.restoreSecondaryConfigPreviewBackup();
       this.searchField.setFocused(false);
       this.cancelNewDoubleEditing();
       this.commitNewTextEditing();
@@ -3030,11 +3366,28 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       mouseX -= this.getX();
       mouseY -= this.getY();
       GL11.glTranslatef((float)this.getX(), (float)this.getY(), 0.0F);
-      GL11.glTranslatef(210.0F, 90.0F, 0.0F);
-      mouseX -= 210;
-      mouseY -= 95;
-      if (!this.hoveringModuleContextMenu) {
-         this.settingsPanel.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+      if (this.draggingSplitVertical) {
+         if (this.isSettingsSplit()) {
+            int available = this.getSettingsAvailableWidth();
+            int maxLeft = Math.max(MIN_SETTINGS_PANE_WIDTH, available - SPLIT_GAP - MIN_SETTINGS_PANE_WIDTH);
+            int left = MathHelper.clamp_int(mouseX - SETTINGS_X - SPLIT_GAP / 2, MIN_SETTINGS_PANE_WIDTH, maxLeft);
+            this.splitPaneWidth.setValue(left);
+         }
+         GL11.glPopMatrix();
+         GL11.glPopMatrix();
+         return;
+      }
+      int panelX = SETTINGS_X;
+      ModuleSettingsPanel panel = this.settingsPanel;
+      if (this.isSettingsSplit() && this.activeSettingsPanel == this.secondarySettingsPanel) {
+         panelX = this.getSecondarySettingsX();
+         panel = this.secondarySettingsPanel;
+      }
+      GL11.glTranslatef((float)panelX, (float)SETTINGS_Y, 0.0F);
+      mouseX -= panelX;
+      mouseY -= SETTINGS_Y;
+      if (!this.hoveringModuleContextMenu && panel != null) {
+         panel.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       }
 
       GL11.glPopMatrix();
@@ -3273,6 +3626,14 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       this.moduleScrollBar = new SmoothScrollBar();
       this.categoryScrollBar = new SmoothScrollBar();
       this.settingsPanel = new ModuleSettingsPanel();
+      this.splitPaneWidth = new IntegerProperty(this, "SplitWidth", 0);
+      this.secondarySettingsPanel = new ModuleSettingsPanel();
+      ModuleSettingsPanel.ProfileClickHandler profileClickHandler = (module, profileIndex, mouseX, mouseY) -> this.openProfileContextMenu(
+         module, profileIndex, mouseX, mouseY
+      );
+      this.settingsPanel.setProfileClickHandler(profileClickHandler);
+      this.secondarySettingsPanel.setProfileClickHandler(profileClickHandler);
+      this.activeSettingsPanel = this.settingsPanel;
       this.moduleScrollOffset = 0;
       this.categoryScrollOffset = 0;
       this.timeHelper = new TimeHelper();
@@ -3341,6 +3702,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       }
 
       super.mouseReleased(mouseX, mouseY, state);
+      this.draggingSplitVertical = false;
       GL11.glPushMatrix();
       GL11.glScaled(1.0 / (double)sr.getScaleFactor(), 1.0 / (double)sr.getScaleFactor(), 1.0);
       mouseX *= sr.getScaleFactor();
@@ -3351,10 +3713,18 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       this.categoryScrollBar.mouseReleased(mouseX, mouseY, state);
       this.moduleScrollBar.mouseReleased(mouseX, mouseY, state);
       GL11.glTranslatef((float)this.getX(), (float)this.getY(), 0.0F);
-      GL11.glTranslatef(210.0F, 90.0F, 0.0F);
-      mouseX -= 210;
-      mouseY -= 95;
-      this.settingsPanel.mouseReleased(mouseX, mouseY, state);
+      int panelX = SETTINGS_X;
+      ModuleSettingsPanel panel = this.settingsPanel;
+      if (this.isSettingsSplit() && this.activeSettingsPanel == this.secondarySettingsPanel) {
+         panelX = this.getSecondarySettingsX();
+         panel = this.secondarySettingsPanel;
+      }
+      GL11.glTranslatef((float)panelX, (float)SETTINGS_Y, 0.0F);
+      mouseX -= panelX;
+      mouseY -= SETTINGS_Y;
+      if (panel != null) {
+         panel.mouseReleased(mouseX, mouseY, state);
+      }
       GL11.glPopMatrix();
       GL11.glPopMatrix();
       ClickGuiListener.onClickGui3();
@@ -3364,8 +3734,9 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       if (!Augustus.getInstance().isConfigEditingEnabled()) {
          Augustus.getInstance().getClass();
       } else {
-         RenderUtil.drawRect6(this.contextMenuX, this.contextMenuY, this.contextMenuX + 130, this.contextMenuY + 40, 40, 39, 3);
-         RenderUtil.drawRectOutline((double)this.contextMenuX, (double)this.contextMenuY, (double)(this.contextMenuX + 130), (double)(this.contextMenuY + 40), 1.0F, Color.BLACK);
+         int menuHeight = this.getModuleContextMenuHeight();
+         RenderUtil.drawRect6(this.contextMenuX, this.contextMenuY, this.contextMenuX + 130, this.contextMenuY + menuHeight, 40, 39, 3);
+         RenderUtil.drawRectOutline((double)this.contextMenuX, (double)this.contextMenuY, (double)(this.contextMenuX + 130), (double)(this.contextMenuY + menuHeight), 1.0F, Color.BLACK);
          int colorInt = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
          CustomFontUtil consolas30 = FontManager.consolas30;
          double d = (double)(this.contextMenuX + 2);
@@ -3381,6 +3752,17 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          double d5 = d2;
          double d6 = d;
          consolas30.drawString(SettingNameManager.translate("Export Settings"), d6, d5, hoveredColor2);
+         consolas30 = FontManager.consolas30;
+         d = (double)(this.contextMenuX + 2);
+         d2 = (double)(this.contextMenuY + 2 + 38);
+         int hoveredColor3 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 40, 130, 19);
+         consolas30.drawString(SettingNameManager.translate("Split"), d, d2, hoveredColor3);
+         if (this.contextMenuProfile >= 0) {
+            d = (double)(this.contextMenuX + 2);
+            d2 = (double)(this.contextMenuY + 2 + 57);
+            int hoveredColor4 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 59, 130, 19);
+            consolas30.drawString(SettingNameManager.translate("Delete"), d, d2, hoveredColor4);
+         }
       }
    }
 
@@ -4504,6 +4886,37 @@ public class MainClickGuiWindow extends ClickGuiWindow {
             GL11.glPopMatrix();
             GL11.glPopMatrix();
          } else {
+            int settingsH = this.getHeight() - SETTINGS_Y - this.cornerRadius;
+            int paneW = this.getSettingsPaneWidth();
+            int secondaryPaneW = this.getSecondarySettingsPaneWidth();
+            int gap = SPLIT_GAP;
+            int localX = mouseX - SETTINGS_X;
+            int localY = mouseY - SETTINGS_Y;
+            if (this.isSettingsSplit() && mouseButton == 0) {
+               if (localY >= 0 && localY < settingsH && this.isOverSplitClose(localX, localY, this.settingsPanel, paneW, settingsH)
+                  || localY >= 0 && localY < settingsH && localX >= paneW + gap && localX < paneW + gap + secondaryPaneW
+                     && this.isOverSplitClose(localX - paneW - gap, localY, this.secondarySettingsPanel, secondaryPaneW, settingsH)) {
+                  this.closeSplitPane();
+                  this.contextMenuModule = null;
+                  this.contextMenuProfile = -1;
+                  this.contextMenuCategory = null;
+                  this.contextMenuSetting = null;
+                  ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+                  GL11.glPopMatrix();
+                  GL11.glPopMatrix();
+                  return;
+               }
+               if (localX >= paneW + gap / 2 - 6 && localX <= paneW + gap / 2 + 6 && localY >= 0 && localY <= settingsH) {
+                  this.draggingSplitVertical = true;
+                  this.contextMenuModule = null;
+                  this.contextMenuProfile = -1;
+                  this.contextMenuCategory = null;
+                  this.contextMenuSetting = null;
+                  GL11.glPopMatrix();
+                  GL11.glPopMatrix();
+                  return;
+               }
+            }
             if ((mouseButton == 1 || mouseButton == 0) && !this.hoveringCategoryContextMenu) {
                this.contextMenuCategory = null;
             }
@@ -4520,6 +4933,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                         this.contextMenuX = mouseX;
                         this.contextMenuY = mouseY;
                         this.contextMenuModule = null;
+                        this.contextMenuProfile = -1;
                      } else if (!this.hoveringCategoryContextMenu) {
                         boolean wasSearching = this.isSearching();
                         this.searchField.setText("");
@@ -4537,12 +4951,10 @@ public class MainClickGuiWindow extends ClickGuiWindow {
 
             if ((mouseButton == 1 || mouseButton == 0) && !this.hoveringModuleContextMenu) {
                this.contextMenuModule = null;
+               this.contextMenuProfile = -1;
             }
 
-            if ((mouseButton == 1 || mouseButton == 0) && !this.hoveringModuleContextMenu) {
-               this.contextMenuModule = null;
-            }
-
+            boolean shiftDown = GuiScreen.isShiftKeyDown();
             for (Module module : this.getVisibleModules()) {
                if (!module.isHiddenInGui()) {
                   int n9 = module.getGuiX() - 2;
@@ -4550,14 +4962,25 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                   n3 = module.getGuiHeight() + 2;
                   if (this.isMouseOver(n9, n, (short)160, n3, mouseX, mouseY)) {
                      if (mouseButton == 1) {
+                        if (shiftDown) {
+                           this.toggleSplitModule(module);
+                           break;
+                        }
                         if (this.selectedModule == module && !(module instanceof ClientAntiCheat)) {
                            this.contextMenuX = mouseX;
                            this.contextMenuY = mouseY;
                            this.contextMenuModule = module;
+                           this.contextMenuProfile = -1;
                            this.contextMenuCategory = null;
                         }
 
-                        this.selectedModule = module;
+                        if (this.selectedModule != module) {
+                           this.previousSelectedModule = this.selectedModule;
+                           this.selectedModule = module;
+                        }
+                        if (this.secondaryModule == module) {
+                           this.closeSplitPane();
+                        }
                         break;
                      }
 
@@ -4580,36 +5003,50 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                this.handleModuleContextMenuClick(mouseX, mouseY);
             }
 
-            GL11.glPushMatrix();
-            GL11.glTranslatef(210.0F, 95.0F, 0.0F);
-            mouseX -= 210;
-            mouseY -= 95;
-            n = this.getWidth() - 210 - this.cornerRadius - (this.settingsPanel.verticalScrollVisible ? 15 : 0);
-            if (this.isMouseOver((byte)0, (byte)0, n, this.getHeight() - 95 - this.cornerRadius - (this.settingsPanel.horizontalScrollVisible ? 15 : 0), mouseX, mouseY) && !this.hoveringModuleContextMenu) {
-               boolean flag;
-               exitBlock: {
-                  if (this.contextMenuSetting != null) {
-                     if (this.contextMenuSetting.mouseClicked(mouseX, mouseY, mouseButton)) {
-                        flag = true;
-                        break exitBlock;
+            if (localY >= 0 && localY < settingsH) {
+               ModuleSettingsPanel panel = null;
+               int panelOffset = 0;
+               if (localX >= 0 && localX < paneW) {
+                  panel = this.settingsPanel;
+               } else if (this.isSettingsSplit() && localX >= paneW + gap && localX < paneW + gap + secondaryPaneW) {
+                  panel = this.secondarySettingsPanel;
+                  panelOffset = paneW + gap;
+               }
+               if (panel != null) {
+                  this.settingsInteractionOffsetX = SETTINGS_X + panelOffset;
+                  this.settingsInteractionOffsetY = SETTINGS_Y;
+                  this.activeSettingsPanel = panel;
+                  int activePaneWidth = panel == this.secondarySettingsPanel ? secondaryPaneW : paneW;
+                  int panelMouseX = localX - panelOffset;
+                  int panelMouseY = localY;
+                  if (!this.hoveringModuleContextMenu) {
+                     int clickWidth = activePaneWidth - (panel.verticalScrollVisible ? 15 : 0);
+                     int clickHeight = settingsH - (panel.horizontalScrollVisible ? 15 : 0);
+                     if (panelMouseX >= 0 && panelMouseX < clickWidth && panelMouseY >= 0 && panelMouseY < clickHeight) {
+                        boolean flag;
+                        exitBlock: {
+                           if (this.contextMenuSetting != null) {
+                              if (this.contextMenuSetting.mouseClicked(panelMouseX, panelMouseY, mouseButton)) {
+                                 flag = true;
+                                 break exitBlock;
+                              }
+                           }
+
+                           flag = false;
+                        }
+
+                        if (!flag) {
+                           panel.mouseClicked(panelMouseX, panelMouseY, mouseButton);
+                        }
+                     }
+
+                     if (panelMouseX >= 0 && panelMouseX < activePaneWidth && panelMouseY >= 0 && panelMouseY < settingsH) {
+                        panel.handleScrollBarClick(panelMouseX, panelMouseY, mouseButton);
                      }
                   }
-
-                  flag = false;
-               }
-
-               if (!flag) {
-                  this.settingsPanel.mouseClicked(mouseX, mouseY, mouseButton);
                }
             }
 
-            n2 = this.getWidth() - 210 - this.cornerRadius;
-            n3 = this.getHeight() - 95 - this.cornerRadius;
-            if (this.isMouseOver((byte)0, (byte)0, n2, n3, mouseX, mouseY) && !this.hoveringModuleContextMenu) {
-               this.settingsPanel.handleScrollBarClick(mouseX, mouseY, mouseButton);
-            }
-
-            GL11.glPopMatrix();
             GL11.glPopMatrix();
             GL11.glPopMatrix();
             ClickGuiListener.onClickGui3();
@@ -4674,6 +5111,9 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    public void setSelectedModule(Module module) {
       if (module != null) {
          this.selectedModule = module;
+         if (this.secondaryModule == module) {
+            this.closeSplitPane();
+         }
       }
    }
 

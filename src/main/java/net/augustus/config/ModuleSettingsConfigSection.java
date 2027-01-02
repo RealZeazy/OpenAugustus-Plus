@@ -20,6 +20,11 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
    }
 
    @Override
+   public JsonObject serializeObject() {
+      return Module.withFirstProfileSerialization(super::serializeObject);
+   }
+
+   @Override
    public String getSubDirectory() {
       return "settings";
    }

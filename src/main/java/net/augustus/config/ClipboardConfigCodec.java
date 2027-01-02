@@ -113,7 +113,7 @@ public class ClipboardConfigCodec {
       String str = categorys.name();
       json.addProperty("ModuleOrCategoryName", str);
       featureListJsonCodec = CODEC;
-      JsonObject json2 = featureListJsonCodec.serializeToObject(obj -> shouldExportCategoryProperty((ConfigProperty)obj));
+      JsonObject json2 = Module.withFirstProfileSerialization(() -> CODEC.serializeToObject(obj -> shouldExportCategoryProperty((ConfigProperty)obj)));
       if (json2 == null) {
          return false;
       } else {
@@ -215,6 +215,10 @@ public class ClipboardConfigCodec {
    }
 
    public static boolean importModule(Module module) {
+      return importModule(module, -1);
+   }
+
+   public static boolean importModule(Module module, int profileIndex) {
 
       try {
          String clipboardString = GuiScreen.getClipboardString();
@@ -228,16 +232,13 @@ public class ClipboardConfigCodec {
             json = json.getAsJsonObject("Values");
          }
 
-         FeatureListJsonCodec featureListJsonCodec = CODEC;
-         featureListJsonCodec.setFeatures2(new Module[]{module});
-         featureListJsonCodec = CODEC;
-         boolean flag2 = featureListJsonCodec.deserializeFromObject(json, true, obj -> true);
-         if (flag2) {
-            ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE2);
-            ChatUtil.sendChat3("Imported " + module.getName() + " successfully from clipboard");
+         if (!module.applyImportedSettings(json, profileIndex)) {
+            return false;
          }
 
-         return flag2;
+         ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE2);
+         ChatUtil.sendChat3("Imported " + module.getName() + " successfully from clipboard");
+         return true;
       } catch (Exception e) {
          return false;
       }
@@ -263,6 +264,10 @@ public class ClipboardConfigCodec {
    }
 
    public static boolean exportModule(Module module) {
+      return exportModule(module, true);
+   }
+
+   public static boolean exportModule(Module module, boolean includeProfiles) {
       FeatureListJsonCodec featureListJsonCodec = CODEC;
       featureListJsonCodec.setFeatures2(new Module[]{module});
       JsonObject json = new JsonObject();
@@ -272,7 +277,9 @@ public class ClipboardConfigCodec {
       UnaryFunction unaryFunction = obj -> {
          return !(((ConfigProperty)obj).getFeatureBase() instanceof Module) || obj instanceof AbstractFeature;
       };
-      JsonObject json2 = featureListJsonCodec.serializeToObject(unaryFunction);
+      JsonObject json2 = includeProfiles
+         ? Module.withFirstProfileSerialization(() -> CODEC.serializeToObject(unaryFunction))
+         : CODEC.serializeToObject(unaryFunction);
       if (json2 == null) {
          return false;
       } else {

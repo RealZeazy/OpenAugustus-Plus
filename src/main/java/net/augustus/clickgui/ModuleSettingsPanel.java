@@ -23,6 +23,14 @@ import net.augustus.settings.SettingNameManager;
 import org.lwjgl.opengl.Display;
 
 public class ModuleSettingsPanel {
+   public interface ProfileClickHandler {
+      void onProfileClick(Module module, int profileIndex, int mouseX, int mouseY);
+   }
+
+   private ProfileClickHandler profileClickHandler;
+   private boolean profileButtonsEnabled = true;
+   private String headerActionLabel;
+   private Runnable headerAction;
    private int panelHeight;
    private int cornerRadius;
    public boolean horizontalScrollVisible = false;
@@ -36,6 +44,36 @@ public class ModuleSettingsPanel {
    private int screenY;
    private CustomFontUtil headerFont;
    private final SmoothScrollBar verticalScrollBar;
+
+   public void setProfileClickHandler(ProfileClickHandler handler) {
+      this.profileClickHandler = handler;
+   }
+
+   public void setProfileButtonsEnabled(boolean flag) {
+      this.profileButtonsEnabled = flag;
+   }
+
+   public void setHeaderAction(String label, Runnable action) {
+      this.headerActionLabel = label;
+      this.headerAction = action;
+   }
+
+   private String getHeaderActionLabel() {
+      return this.headerActionLabel != null ? this.headerActionLabel : SettingNameManager.translate("Reset");
+   }
+
+   private int getHeaderActionLabelWidth() {
+      return (int)Math.ceil((double)this.settingFont.getStringWidth(this.getHeaderActionLabel()));
+   }
+
+   private int getHeaderActionX() {
+      return this.panelWidth - 8 - this.getHeaderActionLabelWidth();
+   }
+
+   private boolean isHeaderActionHovered(int mouseX, int mouseY) {
+      int labelWidth = this.getHeaderActionLabelWidth();
+      return RenderUtil.isHovered((float)(this.getHeaderActionX() - 4), 4.0F, (float)(labelWidth + 8), 17.0F, mouseX, mouseY);
+   }
 
    public ModuleSettingsPanel() {
       this.currentModule = Augustus.getInstance().getModuleManager().velocity;
@@ -52,15 +90,25 @@ public class ModuleSettingsPanel {
    }
 
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-      if (RenderUtil.isHovered((float)(this.panelWidth - 60), 4.0F, 40.0F, 17.0F, mouseX, mouseY)) {
-         for (Setting setting : (Iterable<Setting>)(Augustus.getInstance().getSettingManager().getSettings())) {
-            if (setting.getParentModule() == this.currentModule) {
-               setting.resetToDefault();
+      if (this.handleProfileButtonClick(this.currentModule, mouseX, mouseY, mouseButton)) {
+         return;
+      }
+      if (this.isHeaderActionHovered(mouseX, mouseY)) {
+         if (this.headerAction != null) {
+            this.headerAction.run();
+         } else {
+            for (Setting setting : (Iterable<Setting>)(Augustus.getInstance().getSettingManager().getSettings())) {
+               if (setting.getParentModule() == this.currentModule) {
+                  setting.resetToDefault();
+               }
             }
          }
       } else {
          this.currentModule.handleSettingsMouseClick(mouseX, mouseY, mouseButton);
-         int n = (int)(this.headerFont.getFontHeight() + 7.0F + this.settingFont.getFontHeight() + 9.0F);
+         int headerRows = Math.max(1, this.currentModule.getSettingsHeaderRows());
+         int n = (int)Math.ceil((double)this.headerFont.getFontHeight()) + 10
+            + headerRows * (int)Math.ceil((double)this.settingFont.getFontHeight())
+            + (headerRows - 1) * 6 + 6;
 
          for (Setting setting2 : (Iterable<Setting>)(this.currentModule.getSettings())) {
             setting2.setCachedVisible(setting2.isVisible());
@@ -92,22 +140,33 @@ public class ModuleSettingsPanel {
       this.panelWidth = n3;
       this.panelHeight = n4;
       this.cornerRadius = n7;
-      CustomFontUtil headerFont2 = this.headerFont;
       String str = module.getName2() + ":";
       int colorInt = ClientManagers.moduleManager.clickGui.hoverTextColor.getColorInt((byte)0);
-      double d = 6.0;
-      headerFont2.drawString(str, 0.0, d, colorInt);
-      headerFont2 = this.settingFont;
-      double d3 = (double)(n3 - 60);
-      int hoveredColor = RenderUtil.getHoveredColor(ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0), 0.2, n, n2, n3 - 60, 4, 40, 17);
-      double d4 = 4.0;
-      headerFont2.drawString(SettingNameManager.translate("Reset"), d3, d4, hoveredColor);
-      int n10 = module.renderSettingsHeader((byte)0, (int)(this.headerFont.getFontHeight() + 10.0F), n, n2, this.settingFont, flag);
-      int n11 = (int)(this.headerFont.getFontHeight() + 7.0F + this.settingFont.getFontHeight() + 9.0F);
+      this.headerFont.drawString(str, 0.0, 6.0, colorInt);
+      this.drawProfileButtons(module, n, n2, n3);
+      String headerActionLabel = this.getHeaderActionLabel();
+      int headerActionLabelWidth = this.getHeaderActionLabelWidth();
+      int headerActionX = this.getHeaderActionX();
+      int hoveredColor = RenderUtil.getHoveredColor(
+         ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0),
+         0.2,
+         n,
+         n2,
+         headerActionX - 4,
+         4,
+         headerActionLabelWidth + 8,
+         17
+      );
+      this.settingFont.drawString(headerActionLabel, (double)headerActionX, 4.0, hoveredColor);
+      int n10 = module.renderSettingsHeader((byte)0, (int)(this.headerFont.getFontHeight() + 10.0F), n, n2, this.settingFont, flag, n3);
+      int headerRows = Math.max(1, module.getSettingsHeaderRows());
+      int n11 = (int)Math.ceil((double)this.headerFont.getFontHeight()) + 10
+         + headerRows * (int)Math.ceil((double)this.settingFont.getFontHeight())
+         + (headerRows - 1) * 6 + 6;
       RenderUtil.scissorRectScaled(
          (float)(this.screenX - 3), (float)(this.screenY + n11 - 5), (float)(this.screenX + n3), (float)(this.screenY + this.panelHeight), 1.0
       );
-      int n12 = (int)(this.headerFont.getFontHeight() + 7.0F + this.settingFont.getFontHeight() + 9.0F);
+      int n12 = n11;
 
       for (Setting setting : (Iterable<Setting>)(module.getSettings())) {
          setting.setCachedVisible(setting.isVisible());
@@ -160,6 +219,61 @@ public class ModuleSettingsPanel {
 
    public boolean isAnySettingFocused() {
       return this.anySettingFocused;
+   }
+
+   private void drawProfileButtons(Module module, int mouseX, int mouseY, int panelWidth) {
+      if (!this.profileButtonsEnabled || module == null || module.getProfileCount() <= 1) {
+         return;
+      }
+      int px = (int)this.headerFont.getStringWidth(module.getName2() + ":") + 10;
+      int maxRight = panelWidth - this.getHeaderActionLabelWidth() - 22;
+      int py = 4;
+      int active = module.getActiveProfile();
+      int activeColor = ClientManagers.moduleManager.clickGui.hoverTextColor.getColorInt((byte)0);
+      int baseColor = ClientManagers.moduleManager.clickGui.textColor.getColorInt((byte)0);
+      for (int i = 0; i < module.getProfileCount(); i++) {
+         String label = Module.getProfileName(i);
+         int width = (int)Math.ceil((double)this.settingFont.getStringWidth(label)) + 4;
+         if (px + width > maxRight) {
+            break;
+         }
+         int color = i == active ? activeColor : baseColor;
+         if (RenderUtil.isHovered((float)(px - 2), (float)(py - 2), (float)(width + 4), 18.0F, mouseX, mouseY)) {
+            color = RenderUtil.adjustColorBrightness(color, 0.2);
+         }
+         this.settingFont.drawString(label, (double)px, (double)py, color);
+         if (i == active) {
+            RenderUtil.drawLine2(px, py + (int)this.settingFont.getFontHeight(), px + width - 4, py + (int)this.settingFont.getFontHeight(), 1.5F, color);
+         }
+         px += width + 6;
+      }
+   }
+
+   private boolean handleProfileButtonClick(Module module, int mouseX, int mouseY, int mouseButton) {
+      if (!this.profileButtonsEnabled || module == null || module.getProfileCount() <= 1) {
+         return false;
+      }
+      int px = (int)this.headerFont.getStringWidth(module.getName2() + ":") + 10;
+      int maxRight = this.panelWidth - this.getHeaderActionLabelWidth() - 22;
+      int py = 4;
+      for (int i = 0; i < module.getProfileCount(); i++) {
+         String label = Module.getProfileName(i);
+         int width = (int)Math.ceil((double)this.settingFont.getStringWidth(label)) + 4;
+         if (px + width > maxRight) {
+            break;
+         }
+         if (mouseX >= px - 2 && mouseX < px + width + 2 && mouseY >= py - 2 && mouseY < py + 18) {
+            if (mouseButton == 0 && i != module.getActiveProfile()) {
+               module.switchProfile(i);
+               ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+            } else if (mouseButton == 1 && this.profileClickHandler != null) {
+               this.profileClickHandler.onProfileClick(module, i, mouseX, mouseY);
+            }
+            return true;
+         }
+         px += width + 6;
+      }
+      return false;
    }
 
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {

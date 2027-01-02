@@ -6,7 +6,12 @@ import net.augustus.clickgui.ClickGuiWindow;
 import net.augustus.clickgui.CreateConfigScreen;
 import net.augustus.clickgui.NewPanelChrome;
 import net.augustus.config.ConfigManager;
+import net.augustus.config.ConfigPreviewHelper;
 import net.augustus.config.ModuleConfigStorage;
+import net.augustus.modules.Categorys;
+import net.augustus.modules.Module;
+import net.augustus.modules.render.ClickGui;
+import net.augustus.settings.property.IntegerProperty;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.font.FontManager;
 import net.augustus.render.RenderUtil;
@@ -44,6 +49,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.network.PacketThreadUtil;
 import org.lwjgl.opengl.GL11;
@@ -99,6 +105,59 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    // Reading a config header parses the whole file, and the tree is rescanned after every move, create and delete,
    // so a header is kept until its file changes on disk.
    private final Map<String, CachedHeader> headerCache = new ConcurrentHashMap<>();
+   private boolean configSplitMode;
+   private String splitConfigName;
+   private String splitConfigSubDirectory;
+   private int splitModuleScrollOffset;
+   private final SmoothScrollBar splitModuleScrollBar;
+   private final IntegerProperty splitListWidth;
+   private final IntegerProperty splitHeaderHeight;
+   private boolean draggingSplitListWidth;
+   private boolean draggingSplitHeaderHeight;
+   private boolean splitShowOnlineConfigs;
+   private int splitConfigListScrollOffset;
+   private final SmoothScrollBar splitConfigListScrollBar;
+   private final List<VisibleRow> splitVisibleConfigRows = new ArrayList<>();
+   private final List<SplitTab> splitTabs = new ArrayList<>();
+   private Categorys splitSelectedCategory = Categorys.COMBAT;
+   private final List<SplitCategoryTab> splitCategoryTabs = new ArrayList<>();
+   private final Map<String, Boolean> splitConfigModuleToggles = new HashMap<>();
+
+   private static final class SplitTab {
+      private final String label;
+      private final boolean online;
+      private final int left;
+      private final int right;
+      private final int top;
+      private final int bottom;
+
+      private SplitTab(String label, boolean online, int left, int right, int top, int bottom) {
+         this.label = label;
+         this.online = online;
+         this.left = left;
+         this.right = right;
+         this.top = top;
+         this.bottom = bottom;
+      }
+   }
+
+   private static final class SplitCategoryTab {
+      private final String label;
+      private final Categorys category;
+      private final int left;
+      private final int right;
+      private final int top;
+      private final int bottom;
+
+      private SplitCategoryTab(String label, Categorys category, int left, int right, int top, int bottom) {
+         this.label = label;
+         this.category = category;
+         this.left = left;
+         this.right = right;
+         this.top = top;
+         this.bottom = bottom;
+      }
+   }
 
    private static final class CachedHeader {
       private final long lastModified;
@@ -196,6 +255,9 @@ public class ConfigSystemPanel extends ClickGuiWindow {
 
    public void refreshLocalConfigs() {
       this.scanLocalConfigDirectory();
+      if (this.configSplitMode && this.splitConfigName != null) {
+         this.refreshSplitConfigToggles();
+      }
    }
 
    public void expandFolder(String folder) {
@@ -544,6 +606,20 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
       if (this.isVisible()) {
          super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+         if (this.configSplitMode) {
+            ScaledResolution sr = new ScaledResolution(mc);
+            int localX = mouseX * sr.getScaleFactor() - this.getX();
+            int localY = mouseY * sr.getScaleFactor() - this.getY();
+            if (this.draggingSplitListWidth) {
+               this.splitListWidth.setValue(this.clampSplitListWidth(localX - 19));
+               return;
+            }
+            if (this.draggingSplitHeaderHeight) {
+               this.splitHeaderHeight.setValue(this.clampSplitPaneTop(localY + 3));
+               return;
+            }
+            return;
+         }
          if (clickedMouseButton == 0 && this.dragCandidateKey != null && !this.draggingEntry) {
             ScaledResolution sr = new ScaledResolution(mc);
             int localX = mouseX * sr.getScaleFactor() - this.getX();
@@ -950,7 +1026,13 @@ public class ConfigSystemPanel extends ClickGuiWindow {
 
    public void drawWindow(int n, int n2, float f) {
       if (NewPanelChrome.isNewMode()) {
-         NewPanelChrome.render(this, n, n2, "Configs", (mouseX, mouseY) -> this.drawNewWindowBody(mouseX, mouseY));
+         NewPanelChrome.render(this, n, n2, "Configs", (mouseX, mouseY) -> {
+            if (this.configSplitMode) {
+               this.drawConfigSplitView(mouseX, mouseY);
+            } else {
+               this.drawNewWindowBody(mouseX, mouseY);
+            }
+         });
          return;
       }
 
@@ -965,6 +1047,12 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          n -= this.getX();
          n2 -= this.getY();
          GL11.glTranslatef((float)this.getX(), (float)this.getY(), 0.0F);
+         if (this.configSplitMode) {
+            this.drawConfigSplitView(n, n2);
+            GL11.glPopMatrix();
+            GL11.glPopMatrix();
+            return;
+         }
          int n3 = this.getWidth() / 3;
          int colorInt = ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
          RenderUtil.drawRect3(n3 - 1, 30, n3 + 1, this.getHeight(), colorInt);
@@ -1138,6 +1226,529 @@ public class ConfigSystemPanel extends ClickGuiWindow {
       }
    }
 
+   @Override
+   public void setVisible(boolean flag) {
+      if (!flag && this.configSplitMode) {
+         this.closeConfigSplitView();
+      }
+      super.setVisible(flag);
+   }
+
+   @Override
+   public void closeWindow() {
+      this.closeConfigSplitView();
+      super.closeWindow();
+   }
+
+   public void onClose() {
+      this.closeConfigSplitView();
+   }
+
+   private void openConfigSplitView(AbstractConfigListItem item, boolean online) {
+      if (item == null || item.isFolder()) {
+         return;
+      }
+      if (this.configSplitMode) {
+         this.closeConfigSplitView();
+      }
+      if (online) {
+         this.selectedOnlineConfigName = item.getConfigName();
+         this.selectedConfigName = null;
+         this.splitConfigSubDirectory = "onlineConfigs";
+         this.splitShowOnlineConfigs = true;
+      } else {
+         this.selectedConfigName = item.getSelectionKey();
+         this.selectedOnlineConfigName = null;
+         this.splitConfigSubDirectory = getFolderSubDirectory(item.getParentFolder());
+         this.splitShowOnlineConfigs = false;
+      }
+      this.splitConfigName = item.getConfigName();
+      this.refreshSplitConfigToggles();
+      this.configSplitMode = true;
+      this.splitModuleScrollOffset = 0;
+      this.splitModuleScrollBar.resetPendingScroll();
+      this.splitConfigListScrollOffset = 0;
+      this.splitConfigListScrollBar.resetPendingScroll();
+      ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+   }
+
+   private void closeConfigSplitView() {
+      if (!this.configSplitMode) {
+         return;
+      }
+      this.configSplitMode = false;
+      this.splitConfigName = null;
+      this.splitConfigSubDirectory = null;
+      this.splitModuleScrollOffset = 0;
+      this.splitModuleScrollBar.resetPendingScroll();
+      this.splitConfigListScrollOffset = 0;
+      this.splitConfigListScrollBar.resetPendingScroll();
+      this.draggingSplitListWidth = false;
+      this.draggingSplitHeaderHeight = false;
+      this.splitConfigModuleToggles.clear();
+   }
+
+   private void refreshSplitConfigToggles() {
+      this.splitConfigModuleToggles.clear();
+      if (this.splitConfigName != null && this.splitConfigSubDirectory != null) {
+         this.splitConfigModuleToggles.putAll(ConfigPreviewHelper.readModuleToggles(this.splitConfigName, this.splitConfigSubDirectory));
+      }
+   }
+
+   private void selectSplitConfig(AbstractConfigListItem item, boolean online) {
+      if (item == null || item.isFolder()) {
+         return;
+      }
+      this.splitConfigName = item.getConfigName();
+      this.splitConfigSubDirectory = online ? "onlineConfigs" : getFolderSubDirectory(item.getParentFolder());
+      this.splitShowOnlineConfigs = online;
+      if (online) {
+         this.selectedOnlineConfigName = item.getConfigName();
+         this.selectedConfigName = null;
+      } else {
+         this.selectedConfigName = item.getSelectionKey();
+         this.selectedOnlineConfigName = null;
+      }
+      this.refreshSplitConfigToggles();
+      this.splitConfigListScrollBar.resetPendingScroll();
+   }
+
+   private List<Module> getSplitModules() {
+      List<Module> modules = new ArrayList<>();
+      Categorys category = this.splitSelectedCategory != null ? this.splitSelectedCategory : Categorys.COMBAT;
+      for (Object obj : category.getModules()) {
+         if (obj instanceof Module) {
+            Module module = (Module)obj;
+            if (!module.isHiddenInGui()) {
+               modules.add(module);
+            }
+         }
+      }
+      return modules;
+   }
+
+   private static String getCategoryDisplayName(Categorys category) {
+      String name = category.name();
+      return name.isEmpty() ? name : name.charAt(0) + name.substring(1).toLowerCase();
+   }
+
+   private List<Categorys> getSplitCategories() {
+      List<Categorys> categories = new ArrayList<>();
+      for (Categorys category : Categorys.values()) {
+         if (!category.hidden) {
+            categories.add(category);
+         }
+      }
+      return categories;
+   }
+
+   private CustomFontUtil getSplitCategoryFont() {
+      int available = this.getWidth() - 28;
+      int total = 0;
+      for (Categorys category : this.getSplitCategories()) {
+         total += (int)Math.ceil((double)this.headerFont.getStringWidth(getCategoryDisplayName(category))) + 24;
+      }
+      return total <= available ? this.headerFont : this.itemFont;
+   }
+
+   private CustomFontUtil getSplitConfigTabFont() {
+      int available = Math.max(1, this.getSplitConfigWidth() - 8);
+      int total = (int)Math.ceil((double)this.headerFont.getStringWidth("MyConfigs")) + 12
+         + (int)Math.ceil((double)this.headerFont.getStringWidth("OnlineConfigs")) + 12 + 2;
+      return total <= available ? this.headerFont : this.itemFont;
+   }
+
+   private int getSplitTabHeight() {
+      return (int)Math.ceil((double)this.getSplitCategoryFont().getFontHeight()) + 4;
+   }
+
+   private int getSplitConfigTabHeight() {
+      return (int)Math.ceil((double)this.getSplitConfigTabFont().getFontHeight()) + 4;
+   }
+
+   private int getSplitConfigListTop() {
+      return this.getSplitPaneTop() + this.getSplitConfigTabHeight() + 4;
+   }
+
+   private int getSplitTopInset() {
+      return NewPanelChrome.isNewMode() ? 20 : 0;
+   }
+
+   private int getSplitMinPaneTop() {
+      return 40 + this.getSplitTabHeight() + 10 + this.getSplitTopInset();
+   }
+
+   private int getSplitMaxPaneTop() {
+      return Math.max(this.getSplitMinPaneTop(), this.getHeight() - this.cornerRadius - this.getSplitCloseAreaHeight() - 80);
+   }
+
+   private int clampSplitPaneTop(int value) {
+      return Math.max(this.getSplitMinPaneTop(), Math.min(this.getSplitMaxPaneTop(), value));
+   }
+
+   private int getSplitPaneTop() {
+      int automatic = Math.max(84, 40 + this.getSplitTabHeight() + 6) + this.getSplitTopInset();
+      int stored = (Integer)this.splitHeaderHeight.getValue();
+      return this.clampSplitPaneTop(stored <= 0 ? automatic : stored);
+   }
+
+   private int getSplitCloseAreaHeight() {
+      return (int)Math.ceil((double)this.itemFont.getFontHeight()) + 4;
+   }
+
+   private int getSplitPaneBottom() {
+      return this.getHeight() - this.cornerRadius - this.getSplitCloseAreaHeight();
+   }
+
+   private int clampSplitListWidth(int value) {
+      int max = Math.max(110, this.getWidth() - 14 - 14 - 10 - 160);
+      return Math.max(110, Math.min(max, value));
+   }
+
+   private int getSplitListWidth() {
+      int automatic = Math.max(130, Math.min(210, (int)((float)this.getWidth() * 0.22F)));
+      int stored = (Integer)this.splitListWidth.getValue();
+      return this.clampSplitListWidth(stored <= 0 ? automatic : stored);
+   }
+
+   private int getSplitConfigX() {
+      return 14 + this.getSplitListWidth() + 10;
+   }
+
+   private int getSplitConfigWidth() {
+      return Math.max(1, this.getSplitConfigRight() - this.getSplitConfigX());
+   }
+
+   private int getSplitConfigRight() {
+      return this.getWidth() - 14;
+   }
+
+   private void layoutSplitCategoryTabs() {
+      this.splitCategoryTabs.clear();
+      CustomFontUtil font = this.getSplitCategoryFont();
+      int padding = font == this.headerFont ? 12 : 8;
+      int top = 40 + this.getSplitTopInset();
+      int height = this.getSplitTabHeight();
+      int x = 14;
+      int maxRight = this.getWidth() - 14;
+      for (Categorys category : this.getSplitCategories()) {
+         String label = getCategoryDisplayName(category);
+         int tabWidth = (int)Math.ceil((double)font.getStringWidth(label)) + padding * 2;
+         if (x + tabWidth > maxRight) {
+            break;
+         }
+         this.splitCategoryTabs.add(new SplitCategoryTab(label, category, x, x + tabWidth, top, top + height));
+         x += tabWidth + 2;
+      }
+   }
+
+   private void layoutSplitTabs() {
+      this.splitTabs.clear();
+      CustomFontUtil tabFont = this.getSplitConfigTabFont();
+      int left = this.getSplitConfigX();
+      int right = this.getSplitConfigRight();
+      int top = this.getSplitPaneTop();
+      int height = this.getSplitConfigTabHeight();
+      int padding = tabFont == this.headerFont ? 6 : 4;
+      int x = left;
+      String[] labels = new String[]{"MyConfigs", "OnlineConfigs"};
+      for (int i = 0; i < labels.length; i++) {
+         int tabWidth = (int)Math.ceil((double)tabFont.getStringWidth(labels[i])) + padding * 2;
+         int tabRight = Math.min(right, x + tabWidth);
+         if (x >= right) {
+            break;
+         }
+         this.splitTabs.add(new SplitTab(labels[i], i == 1, x, tabRight, top, top + height));
+         x += tabWidth + 2;
+      }
+   }
+
+   private boolean isOverSplitClose(int mouseX, int mouseY) {
+      int closeH = this.getSplitCloseAreaHeight();
+      int areaY = this.getHeight() - this.cornerRadius - closeH;
+      int closeW = (int)Math.ceil((double)this.itemFont.getStringWidth("Close")) + 12;
+      int closeX = this.getWidth() - this.cornerRadius - closeW;
+      return mouseX >= closeX - 2 && mouseX <= closeX + closeW + 2 && mouseY >= areaY && mouseY <= areaY + closeH;
+   }
+
+   private void drawConfigSplitView(int mouseX, int mouseY) {
+      int width = this.getWidth();
+      int height = this.getHeight();
+      ClickGui clickGui = ClientManagers.moduleManager.clickGui;
+      int headerColor = clickGui.headerColor.getColorInt((byte)0);
+      int textColor = clickGui.textColor.getColorInt((byte)0);
+      int enabledColor = clickGui.enabledColor.getColorInt((byte)0);
+      this.drawClassicOutline();
+      this.layoutSplitCategoryTabs();
+      CustomFontUtil categoryFont = this.getSplitCategoryFont();
+      int categoryPadding = categoryFont == this.headerFont ? 12 : 8;
+      for (SplitCategoryTab tab : this.splitCategoryTabs) {
+         boolean selected = tab.category == this.splitSelectedCategory;
+         int color = RenderUtil.getHoveredColor(textColor, 0.2, mouseX, mouseY, tab.left, tab.top, tab.right - tab.left, tab.bottom - tab.top);
+         categoryFont.drawString(tab.label, (double)(tab.left + categoryPadding), (double)(tab.top + 2), color);
+         if (selected) {
+            RenderUtil.drawLine2(tab.left + 4, tab.bottom - 1, tab.right - 4, tab.bottom - 1, 2.0F, textColor);
+         }
+      }
+      int paneTop = this.getSplitPaneTop();
+      int paneBottom = this.getSplitPaneBottom();
+      int listLeft = 14;
+      int listWidth = this.getSplitListWidth();
+      int listScrollX = listLeft + listWidth - 6;
+      int listTextRight = listScrollX - 2;
+      int configX = this.getSplitConfigX();
+      int configRight = this.getSplitConfigRight();
+      RenderUtil.drawRect3(14, paneTop - 4, width - 14, paneTop - 2, headerColor);
+      RenderUtil.drawRect3(configX - 6, paneTop, configX - 4, paneBottom, headerColor);
+      List<Module> modules = this.getSplitModules();
+      int rowHeight = 22;
+      int contentHeight = modules.size() * rowHeight;
+      int offset = this.splitModuleScrollOffset;
+      GL11.glEnable(3089);
+      RenderUtil.scissorRectScaled(
+         (float)this.getX() + listLeft, (float)this.getY() + paneTop, (float)this.getX() + listTextRight, (float)this.getY() + paneBottom, 1.0
+      );
+      for (int i = 0; i < modules.size(); i++) {
+         Module module = modules.get(i);
+         int y = paneTop + offset + i * rowHeight;
+         if (y + rowHeight < paneTop || y > paneBottom) {
+            continue;
+         }
+         boolean toggled = Boolean.TRUE.equals(this.splitConfigModuleToggles.get(module.getName()));
+         String label = module.getName2();
+         int baseColor = toggled ? enabledColor : textColor;
+         int color = RenderUtil.getHoveredColor(baseColor, 0.2, mouseX, mouseY, listLeft, y, listTextRight - listLeft, rowHeight);
+         this.itemFont.drawString(label, (double)(listLeft + 4), (double)(y + 4), color);
+      }
+      GL11.glDisable(3089);
+      this.splitModuleScrollBar.drawVerticalBar(listScrollX, paneTop, listScrollX + 6, paneBottom, paneTop - offset, contentHeight, headerColor);
+      this.splitModuleScrollOffset = this.splitModuleScrollBar.updateScrollOffset(
+         contentHeight, paneTop, paneBottom, offset, listLeft, paneTop, listWidth, paneBottom - paneTop, mouseX, mouseY
+      );
+      this.layoutSplitTabs();
+      CustomFontUtil tabFont = this.getSplitConfigTabFont();
+      int tabPadding = tabFont == this.headerFont ? 6 : 4;
+      for (SplitTab tab : this.splitTabs) {
+         boolean selected = tab.online == this.splitShowOnlineConfigs;
+         int color = RenderUtil.getHoveredColor(textColor, 0.2, mouseX, mouseY, tab.left, tab.top, tab.right - tab.left, tab.bottom - tab.top);
+         tabFont.drawString(tab.label, (double)(tab.left + tabPadding), (double)(tab.top + 2), color);
+         if (selected) {
+            RenderUtil.drawLine2(tab.left + 4, tab.bottom - 1, tab.right - 4, tab.bottom - 1, 2.0F, textColor);
+         }
+      }
+      this.drawSplitConfigPicker(configX, configRight, this.getSplitConfigListTop(), paneBottom, mouseX, mouseY);
+      int closeH = this.getSplitCloseAreaHeight();
+      int closeAreaY = height - this.cornerRadius - closeH;
+      String closeLabel = "Close";
+      int closeW = (int)Math.ceil((double)this.itemFont.getStringWidth(closeLabel));
+      int closeX = width - this.cornerRadius - closeW - 8;
+      int closeColor = RenderUtil.getHoveredColor(textColor, 0.2, mouseX, mouseY, closeX - 4, closeAreaY, closeW + 8, closeH);
+      this.itemFont.drawString(closeLabel, (double)closeX, (double)(closeAreaY + 2), closeColor);
+   }
+
+   private void drawSplitConfigPicker(int left, int right, int top, int bottom, int mouseX, int mouseY) {
+      int headerColor = ClientManagers.moduleManager.clickGui.headerColor.getColorInt((byte)0);
+      int rowHeight = 25;
+      int fontHeight = (int)this.itemFont.getFontHeight();
+      int itemWidth = right - left - 16;
+      int contentHeight = 0;
+      List<VisibleRow> rows = new ArrayList<>();
+      if (this.splitShowOnlineConfigs) {
+         int offset = this.splitConfigListScrollOffset;
+         GL11.glEnable(3089);
+         RenderUtil.scissorRectScaled(
+            (float)this.getX() + left, (float)this.getY() + top, (float)this.getX() + right - 8, (float)this.getY() + bottom, 1.0
+         );
+         float y = (float)top + (float)offset;
+         for (AbstractConfigListItem item : this.onlineConfigs) {
+            float visibleTop = Math.max(y, (float)top);
+            float visibleBottom = Math.min(y + (float)rowHeight, (float)bottom);
+            if (visibleBottom > visibleTop) {
+               boolean selected = item.getConfigName().equals(this.splitConfigName)
+                  && "onlineConfigs".equals(this.splitConfigSubDirectory);
+               item.renderItem(left + 8, (int)y, itemWidth, fontHeight, mouseX, mouseY, this.itemFont, selected);
+               rows.add(new VisibleRow(item, visibleTop, visibleBottom));
+            }
+            y += (float)rowHeight;
+         }
+         GL11.glDisable(3089);
+         contentHeight = this.onlineConfigs.size() * rowHeight;
+      } else {
+         List<AbstractConfigListItem> items = new ArrayList<>(this.userConfigs);
+         this.updateFolderAnimations(items);
+         Map<String, Float> contentHeights = new HashMap<>();
+         for (int i = items.size() - 1; i >= 0; i--) {
+            AbstractConfigListItem item = items.get(i);
+            float height = (float)rowHeight;
+            if (item instanceof FolderListItem) {
+               String path = ((FolderListItem)item).getFolderPath();
+               height += this.getFolderOpenFactor(path) * contentHeights.getOrDefault(path, 0.0F);
+            }
+            contentHeights.merge(item.getParentFolder(), height, Float::sum);
+         }
+         Deque<FolderBlock> blocks = new ArrayDeque<>();
+         float y = (float)top + (float)this.splitConfigListScrollOffset;
+         float startY = y;
+         GL11.glEnable(3089);
+         RenderUtil.scissorRectScaled(
+            (float)this.getX() + left, (float)this.getY() + top, (float)this.getX() + right - 8, (float)this.getY() + bottom, 1.0
+         );
+         for (AbstractConfigListItem item : items) {
+            while (!blocks.isEmpty() && blocks.peek().depth >= item.getDepth()) {
+               y = blocks.pop().end;
+            }
+            float clipBottom = blocks.isEmpty() ? (float)bottom : blocks.peek().clipBottom;
+            float visibleTop = Math.max(y, (float)top);
+            float visibleBottom = Math.min(y + (float)rowHeight, clipBottom);
+            if (visibleBottom > visibleTop) {
+               RenderUtil.scissorRectScaled(
+                  (float)this.getX() + left,
+                  (float)this.getY() + visibleTop,
+                  (float)this.getX() + right - 8,
+                  (float)this.getY() + visibleBottom,
+                  1.0
+               );
+               boolean selected = !item.isFolder()
+                  && item.getConfigName().equals(this.splitConfigName)
+                  && getFolderSubDirectory(item.getParentFolder()).equals(this.splitConfigSubDirectory);
+               item.renderItem(left + 8 + item.getDepth() * 18, (int)y, Math.max(1, itemWidth - item.getDepth() * 18), fontHeight, mouseX, mouseY, this.itemFont, selected);
+               rows.add(new VisibleRow(item, visibleTop, visibleBottom));
+            }
+            y += (float)rowHeight;
+            if (item instanceof FolderListItem) {
+               String path = ((FolderListItem)item).getFolderPath();
+               float end = y + this.getFolderOpenFactor(path) * contentHeights.getOrDefault(path, 0.0F);
+               blocks.push(new FolderBlock(item.getDepth(), end, Math.min(clipBottom, end)));
+            }
+         }
+         while (!blocks.isEmpty()) {
+            y = blocks.pop().end;
+         }
+         GL11.glDisable(3089);
+         contentHeight = (int)(y - startY);
+      }
+      this.splitVisibleConfigRows.clear();
+      this.splitVisibleConfigRows.addAll(rows);
+      int scrollX = right - 6;
+      this.splitConfigListScrollBar.drawVerticalBar(scrollX, top, scrollX + 6, bottom, top - this.splitConfigListScrollOffset, contentHeight, headerColor);
+      this.splitConfigListScrollOffset = this.splitConfigListScrollBar.updateScrollOffset(
+         contentHeight, top, bottom, this.splitConfigListScrollOffset, left, top, right - left - 8, bottom - top, mouseX, mouseY
+      );
+   }
+
+   private void handleSplitConfigPickerClick(int mouseX, int mouseY, int mouseButton, int left, int right, int top, int bottom) throws IOException {
+      if (mouseButton != 0 && mouseButton != 1) {
+         return;
+      }
+      int scrollX = right - 6;
+      if (mouseX >= scrollX && mouseX < scrollX + 8) {
+         this.splitConfigListScrollBar.mouseClicked(mouseX, mouseY, mouseButton);
+         return;
+      }
+      for (VisibleRow row : this.splitVisibleConfigRows) {
+         if ((float)mouseY >= row.top && (float)mouseY < row.bottom && mouseX >= left && mouseX < right - 8) {
+            AbstractConfigListItem item = row.item;
+            if (item.isFolder()) {
+               if (mouseButton == 0) {
+                  item.loadConfig();
+                  ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+               }
+            } else {
+               this.selectSplitConfig(item, this.onlineConfigs.contains(item));
+               ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+            }
+            return;
+         }
+      }
+   }
+
+   private void handleConfigSplitClick(int mouseX, int mouseY, int mouseButton) throws IOException {
+      if (this.isOverSplitClose(mouseX, mouseY)) {
+         if (mouseButton == 0 || mouseButton == 1) {
+            this.closeConfigSplitView();
+            ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+         }
+         return;
+      }
+      this.layoutSplitCategoryTabs();
+      this.layoutSplitTabs();
+      int paneTop = this.getSplitPaneTop();
+      int paneBottom = this.getSplitPaneBottom();
+      int listLeft = 14;
+      int listWidth = this.getSplitListWidth();
+      int listScrollX = listLeft + listWidth - 6;
+      int listTextRight = listScrollX - 2;
+      int configX = this.getSplitConfigX();
+      int configRight = this.getSplitConfigRight();
+      if (mouseButton == 0) {
+         if (mouseY >= paneTop - 8 && mouseY <= paneTop - 1 && mouseX >= 14 && mouseX <= this.getWidth() - 14) {
+            this.draggingSplitHeaderHeight = true;
+            this.draggingSplitListWidth = false;
+            return;
+         }
+         if (mouseY >= paneTop && mouseY < paneBottom && mouseX >= configX - 8 && mouseX <= configX - 2) {
+            this.draggingSplitListWidth = true;
+            this.draggingSplitHeaderHeight = false;
+            return;
+         }
+      }
+      for (SplitCategoryTab tab : this.splitCategoryTabs) {
+         if (mouseX >= tab.left && mouseX < tab.right && mouseY >= tab.top && mouseY < tab.bottom) {
+            if (this.splitSelectedCategory != tab.category) {
+               this.splitSelectedCategory = tab.category;
+               this.splitModuleScrollOffset = 0;
+               this.splitModuleScrollBar.resetPendingScroll();
+            }
+            if (mouseButton == 0 || mouseButton == 1) {
+               ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+            }
+            return;
+         }
+      }
+      for (SplitTab tab : this.splitTabs) {
+         if (mouseX >= tab.left && mouseX < tab.right && mouseY >= tab.top && mouseY < tab.bottom) {
+            if (this.splitShowOnlineConfigs != tab.online) {
+               this.splitShowOnlineConfigs = tab.online;
+               this.splitConfigListScrollOffset = 0;
+               this.splitConfigListScrollBar.resetPendingScroll();
+            }
+            if (mouseButton == 0 || mouseButton == 1) {
+               ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+            }
+            return;
+         }
+      }
+      if (mouseY >= paneTop && mouseY < paneBottom) {
+         if (mouseX >= listScrollX && mouseX < listScrollX + 8) {
+            this.splitModuleScrollBar.mouseClicked(mouseX, mouseY, mouseButton);
+            return;
+         }
+         if ((mouseButton == 0 || mouseButton == 1) && mouseX >= listLeft && mouseX < listTextRight) {
+            int relativeY = mouseY - paneTop - this.splitModuleScrollOffset;
+            if (relativeY >= 0) {
+               int index = relativeY / 22;
+               List<Module> modules = this.getSplitModules();
+               if (index >= 0 && index < modules.size()) {
+                  Module module = modules.get(index);
+                  if (this.splitConfigName == null) {
+                     notifyConfigStatus("Select a config first", NotificationLevel.ERROR);
+                     return;
+                  }
+                  String configName = this.splitConfigName;
+                  String configSubDirectory = this.splitConfigSubDirectory;
+                  Augustus.getInstance().getClickGui().openMainWindowWithConfigPreview(module, configName, configSubDirectory);
+                  ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
+                  return;
+               }
+            }
+         }
+         if (mouseX >= configX && mouseX < configRight) {
+            this.handleSplitConfigPickerClick(mouseX, mouseY, mouseButton, configX, configRight, this.getSplitConfigListTop(), paneBottom);
+            return;
+         }
+      }
+   }
+
    public ConfigSystemPanel(String str, int n, int n2, int n3, int n4) {
       super(str, n, n2, n3, n4);
       this.userConfigs = new CopyOnWriteArrayList<>();
@@ -1147,6 +1758,12 @@ public class ConfigSystemPanel extends ClickGuiWindow {
       this.userConfigsScrollOffset = 0;
       this.itemFont = FontManager.consolas30;
       this.headerFont = FontManager.consolas32;
+      this.splitModuleScrollBar = new SmoothScrollBar();
+      this.splitListWidth = new IntegerProperty(this, "SplitListWidth", 0);
+      this.splitHeaderHeight = new IntegerProperty(this, "SplitHeaderHeight", 0);
+      this.splitConfigListScrollBar = new SmoothScrollBar();
+      this.splitConfigListScrollOffset = 0;
+      this.splitShowOnlineConfigs = false;
       this.refreshFuture = null;
       DirectoryWatcher directoryWatcher = DirectoryWatchService.watch(CONFIGS_DIRECTORY);
       Consumer consumer = obj -> {
@@ -1160,6 +1777,21 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    public void mouseReleased(int mouseX, int mouseY, int state) {
       if (this.isVisible()) {
          super.mouseReleased(mouseX, mouseY, state);
+      }
+
+      if (this.configSplitMode) {
+         ScaledResolution sr = new ScaledResolution(mc);
+         int localX = mouseX * sr.getScaleFactor() - this.getX();
+         int localY = mouseY * sr.getScaleFactor() - this.getY();
+         this.splitModuleScrollBar.mouseReleased(localX, localY, state);
+         this.splitConfigListScrollBar.mouseReleased(localX, localY, state);
+         boolean dividerChanged = this.draggingSplitListWidth || this.draggingSplitHeaderHeight;
+         this.draggingSplitListWidth = false;
+         this.draggingSplitHeaderHeight = false;
+         if (dividerChanged) {
+            ClickGuiWindow.saveLayout(false);
+         }
+         return;
       }
 
       if (state != 0 || this.dragCandidateKey == null) {
@@ -1198,6 +1830,36 @@ public class ConfigSystemPanel extends ClickGuiWindow {
       int listBottom = this.getHeight() - 16;
       AbstractConfigListItem selectedConfig = this.getSelectedConfig();
       AbstractConfigListItem selectedOnlineConfig = this.getSelectedOnlineConfig();
+      if ((mouseButton == 0 || mouseButton == 1) && GuiScreen.isShiftKeyDown()) {
+         AbstractConfigListItem splitTarget = null;
+         boolean splitOnline = false;
+         if (mouseX >= columnWidth + 6 && mouseX < columnWidth * 2 - 6 && mouseY >= listTop && mouseY < listBottom) {
+            for (VisibleRow row : this.visibleLocalRows) {
+               if ((float)mouseY >= row.top && (float)mouseY < row.bottom && !row.item.isFolder()) {
+                  splitTarget = row.item;
+                  break;
+               }
+            }
+         } else if (mouseX >= 8 && mouseX < columnWidth - 16 && mouseY >= listTop && mouseY < listBottom) {
+            int index = (int)Math.floor((double)(mouseY - listTop - this.onlineConfigsScrollOffset) / (double)NEW_ROW_HEIGHT);
+            if (index >= 0 && index < this.onlineConfigs.size()) {
+               splitTarget = this.onlineConfigs.get(index);
+               splitOnline = true;
+            }
+         }
+         if (splitTarget == null) {
+            if (selectedConfig != null && !selectedConfig.isFolder()) {
+               splitTarget = selectedConfig;
+            } else if (selectedOnlineConfig != null) {
+               splitTarget = selectedOnlineConfig;
+               splitOnline = true;
+            }
+         }
+         if (splitTarget != null) {
+            this.openConfigSplitView(splitTarget, splitOnline);
+            return;
+         }
+      }
 
       for (int i = 0; i < 6; i++) {
          int[] rect = this.getNewActionButtonRect(i);
@@ -1304,7 +1966,11 @@ public class ConfigSystemPanel extends ClickGuiWindow {
       if (NewPanelChrome.isNewMode()) {
          int[] local = NewPanelChrome.mouseClicked(this, mouseX, mouseY, mouseButton);
          if (this.isVisible() && local != null) {
-            this.handleNewMouseClicked(local[0], local[1], mouseButton);
+            if (this.configSplitMode) {
+               this.handleConfigSplitClick(local[0], local[1], mouseButton);
+            } else {
+               this.handleNewMouseClicked(local[0], local[1], mouseButton);
+            }
          }
 
          return;
@@ -1318,6 +1984,44 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          mouseY *= sr.getScaleFactor();
          mouseX -= this.getX();
          mouseY -= this.getY();
+         if (this.configSplitMode) {
+            this.handleConfigSplitClick(mouseX, mouseY, mouseButton);
+            return;
+         }
+         if ((mouseButton == 0 || mouseButton == 1) && GuiScreen.isShiftKeyDown()) {
+            AbstractConfigListItem splitTarget = null;
+            boolean splitOnline = false;
+            if (mouseX >= n + 3 && mouseX <= n * 2 - 3) {
+               for (VisibleRow row : this.visibleLocalRows) {
+                  if ((float)mouseY >= row.top && (float)mouseY < row.bottom && !row.item.isFolder()) {
+                     splitTarget = row.item;
+                     break;
+                  }
+               }
+            } else if (mouseX >= this.cornerRadius && mouseX <= n - 3) {
+               int index = (int)Math.floor((double)(mouseY - 90 - this.onlineConfigsScrollOffset) / 25.0);
+               if (index >= 0 && index < this.onlineConfigs.size()) {
+                  splitTarget = this.onlineConfigs.get(index);
+                  splitOnline = true;
+               }
+            }
+            if (splitTarget == null) {
+               AbstractConfigListItem selected = this.getSelectedConfig();
+               if (selected != null && !selected.isFolder()) {
+                  splitTarget = selected;
+               } else {
+                  AbstractConfigListItem selectedOnline = this.getSelectedOnlineConfig();
+                  if (selectedOnline != null) {
+                     splitTarget = selectedOnline;
+                     splitOnline = true;
+                  }
+               }
+            }
+            if (splitTarget != null) {
+               this.openConfigSplitView(splitTarget, splitOnline);
+               return;
+            }
+         }
          AbstractConfigListItem selectedConfig = this.getSelectedConfig();
          if (!Augustus.getInstance().isConfigEditingEnabled()) {
             Augustus.getInstance().getClass();

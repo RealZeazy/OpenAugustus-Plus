@@ -4,6 +4,7 @@ import net.augustus.ClientManagers;
 import net.augustus.clickgui.components.TextFieldComponent;
 import net.augustus.events.listeners.GuiScaleListener;
 import net.augustus.events.listeners.RenderGuiBackgroundListener;
+import net.augustus.modules.Module;
 import net.augustus.modules.render.ClickGui;
 import net.augustus.render.RenderUtil;
 import net.augustus.render.WindowFadeRenderer;
@@ -264,7 +265,7 @@ public class ClickGuiScreen extends GuiScreen {
          return;
       }
 
-      if ((!this.mainWindow.selectedModule.isBindingKey() || keyCode != 1) && (keyCode != 28 && keyCode != 156 && keyCode != 1 || !this.mainWindow.getSettingsPanel().isAnySettingFocused())) {
+      if ((!this.mainWindow.isAnyModuleBindingKey() || keyCode != 1) && (keyCode != 28 && keyCode != 156 && keyCode != 1 || !this.mainWindow.isAnySettingFocused())) {
          if (keyCode == 1 && ClientManagers.moduleManager.clickGui.animation.getValue()) {
             this.closingScreen = true;
          } else {
@@ -274,6 +275,17 @@ public class ClickGuiScreen extends GuiScreen {
 
       this.mainWindow.keyTyped(typedChar, keyCode);
       this.configPanel.keyTyped(typedChar, keyCode);
+   }
+
+   public void openMainWindowWithConfigPreview(Module module, String configName, String subDirectory) {
+      boolean wasVisible = this.mainWindow.isVisible();
+      this.mainWindow.openConfigPreview(module, configName, subDirectory);
+      this.mainWindow.openWindow();
+      this.mainWindow.closed = false;
+      if (!wasVisible) {
+         this.mainWindow.restartOpenAnimation();
+      }
+      this.setActiveWindow(this.mainWindow);
    }
 
    public ConfigSystemPanel getConfigPanel() {
@@ -788,6 +800,7 @@ public class ClickGuiScreen extends GuiScreen {
    @Override
    public void onGuiClosed() {
       this.mainWindow.onClose();
+      this.configPanel.onClose();
       this.ircPanel.unfocusInput();
       // The window layout used to be written only on a clean client shutdown, so a crash or a
       // force close made the windows come back at the last saved (sometimes default) position.
